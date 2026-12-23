@@ -1,0 +1,524 @@
+//! Read and maintain settings stored by the instance.
+
+mod changes;
+mod named;
+
+use std::time::Duration;
+
+use anyhow::Context as _;
+use clap::{Args, Subcommand, ValueEnum};
+#[cfg(test)]
+use sabnzbd_core::Call;
+use sabnzbd_core::{
+    InstanceConfig, InstanceConfigQuery, MiscSettings, SabnzbdClient, Section, SettingChange,
+    WritableSetting,
+};
+use serde_json::Value;
+
+use self::changes::{NamedEntry, QUOTA_CAVEAT, SaveCategory, SaveRssFeed, SaveServer, SaveSorter};
+use self::named::{PreparedNamedConfig, named_confirmation};
+use crate::{
+    commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
+    diagnostic::{CliError, Status},
+    inputs::{self, LocalFilePath},
+    io::Io,
+    listing,
+    output::{
+        self, ACCEPTANCE, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec, display_category,
+    },
+};
+
+#[derive(Subcommand)]
+pub(crate) enum InstanceConfigCommand {
+    #[command(
+        about = "Read all configuration, one section, or one named entry.",
+        long_about = "Read all configuration, one section, or one named entry. Reading the category list rebuilds the built-in categories if the default category was removed outside this toolkit.",
+        after_help = "Examples:\n  sabnzbd instance-config get\n  sabnzbd instance-config get misc history_limit\n  sabnzbd instance-config get servers --output csv"
+    )]
+    Get {
+        /// Configuration section to read.
+        #[arg(value_enum)]
+        section: Option<Section>,
+        /// Setting or entry name in the selected section.
+        name: Option<String>,
+    },
+    #[command(
+        about = "Replace a setting in a flat section.",
+        long_about = "Replace a setting in a flat section. SABnzbd clamps out-of-range numbers, and only the returned value shows the clamp. Use --value-file for a secret setting.",
+        override_usage = "sabnzbd instance-config set [OPTIONS] <SECTION> <SETTING> <VALUE|--value-file <FILE>> --yes",
+        after_help = "Examples:\n  sabnzbd instance-config set misc history_limit 25 --yes\n  sabnzbd instance-config set misc email_pwd --value-file ./mail-password --yes"
+    )]
+    Set(SetArgs),
+    #[command(
+        about = "Replace the named misc settings with their defaults.",
+        long_about = format!("Replace the named misc settings with their defaults. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config reset-to-default history_limit bandwidth_max --yes"
+    )]
+    ResetToDefault {
+        /// Names of settings in misc.
+        #[arg(required = true, value_name = "SETTING")]
+        settings: Vec<String>,
+        #[command(flatten)]
+        confirmation: Confirmation,
+    },
+    #[command(
+        about = "Save a server in the instance configuration.",
+        long_about = format!("Save a server and replace any supplied settings. A mistyped name creates a second server. The returned result is the only tell. A newly created server has an empty host unless you set one.\n\n{QUOTA_CAVEAT}"),
+        after_help = "Examples:\n  sabnzbd instance-config save-server new-server --host news.example.com --yes"
+    )]
+    SaveServer(Box<SaveServer>),
+    #[command(
+        about = "Save a category in the instance configuration.",
+        long_about = "Save a category and replace any supplied settings. A mistyped name creates a second category. The returned result is the only tell. A newly created category has defaults such as order zero.",
+        after_help = "Examples:\n  sabnzbd instance-config save-category anime --folder Anime --yes"
+    )]
+    SaveCategory(SaveCategory),
+    #[command(
+        about = "Save an RSS feed in the instance configuration.",
+        long_about = "Save an RSS feed and replace any supplied settings. A mistyped name creates a second RSS feed. The returned result is the only tell. A newly created feed has defaults such as an initial accept-all filter.",
+        after_help = "Examples:\n  sabnzbd instance-config save-rss-feed my-feed --url https://example.com/feed.xml --yes"
+    )]
+    SaveRssFeed(SaveRssFeed),
+    #[command(
+        about = "Save a sorter in the instance configuration.",
+        long_about = "Save a sorter and replace any supplied settings. A mistyped name creates a second sorter. The returned result is the only tell. A newly created sorter has defaults such as an empty multipart label.",
+        after_help = "Examples:\n  sabnzbd instance-config save-sorter my-sorter --active --yes"
+    )]
+    SaveSorter(SaveSorter),
+    #[command(
+        about = "Delete a server and its settings.",
+        long_about = format!("Delete a server and its settings. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config delete-server new-server --yes"
+    )]
+    DeleteServer(NamedEntry),
+    #[command(
+        about = "Delete a category and its settings.",
+        long_about = format!("Delete a category and its settings. The default category (*) cannot be deleted. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config delete-category anime --yes"
+    )]
+    DeleteCategory(NamedEntry),
+    #[command(
+        about = "Delete an RSS feed and its settings.",
+        long_about = format!("Delete an RSS feed and its settings. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config delete-rss-feed my-feed --yes"
+    )]
+    DeleteRssFeed(NamedEntry),
+    #[command(
+        about = "Delete a sorter and its settings.",
+        long_about = format!("Delete a sorter and its settings. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config delete-sorter my-sorter --yes"
+    )]
+    DeleteSorter(NamedEntry),
+    #[command(
+        about = "Replace an instance credential or the HTTPS certificates.",
+        long_about = "Replace an instance credential or the HTTPS certificates. Regenerating the API key makes the key the CLI is configured with stop working at once. Key output is a secret.",
+        after_help = "Examples:\n  sabnzbd instance-config regenerate api-key --yes\n  sabnzbd instance-config regenerate certificates --yes"
+    )]
+    Regenerate {
+        /// Credential or certificates to replace.
+        #[arg(value_enum)]
+        target: Regeneration,
+        #[command(flatten)]
+        confirmation: Confirmation,
+    },
+    /// Back up the instance configuration.
+    #[command(after_help = "Examples:\n  sabnzbd instance-config create-backup")]
+    CreateBackup,
+    #[command(
+        about = "Delete the instance's log files.",
+        long_about = format!("Delete the instance's log files. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config delete-logs"
+    )]
+    DeleteLogs,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub(crate) enum Regeneration {
+    ApiKey,
+    NzbKey,
+    Certificates,
+}
+
+#[derive(Args)]
+#[command(group(clap::ArgGroup::new("setting_value").required(true).args(["value", "value_file"])))]
+pub(crate) struct SetArgs {
+    /// Section containing the setting.
+    #[arg(value_enum)]
+    section: Section,
+    /// Name of the setting to replace.
+    setting: String,
+    /// Value for a non-secret setting.
+    #[arg(allow_negative_numbers = true)]
+    value: Option<String>,
+    /// Read a secret from a local file, trimming trailing whitespace.
+    #[arg(long, value_name = "FILE")]
+    value_file: Option<LocalFilePath>,
+    #[command(flatten)]
+    confirmation: Confirmation,
+}
+
+impl SetArgs {
+    fn pre_config_error(&self) -> Option<String> {
+        let method = self.section.save_method()?;
+        let command = method.replace('_', "-");
+        Some(format!(
+            "SECTION: set requires a flat section\nhint: use sabnzbd instance-config {command}"
+        ))
+    }
+
+    fn prepare(self, io: &Io) -> Result<SettingChange, CliError> {
+        let (argument, value): (&str, sabnzbd_core::SettingValue) =
+            match (self.value_file, self.value) {
+                (Some(path), _) => (
+                    "--value-file",
+                    inputs::read_secret_file("--value-file", path.as_path(), io)?.into(),
+                ),
+                (None, Some(value)) => ("VALUE", value.into()),
+                (None, None) => {
+                    return Err(CliError::usage("set requires a value or --value-file"));
+                }
+            };
+        let setting = WritableSetting::new(self.section, &self.setting)
+            .map_err(|error| crate::diagnostic::argument_error("SETTING", error))?;
+        setting
+            .change(value)
+            .map_err(|error| CliError::usage(format!("{argument}: {error}")))
+    }
+}
+
+pub(crate) enum PreparedInstanceConfig {
+    Get(InstanceConfigQuery),
+    Set(SettingChange),
+    ResetToDefault(MiscSettings),
+    Named(Box<PreparedNamedConfig>),
+    Regenerate(Regeneration),
+    CreateBackup,
+    DeleteLogs,
+}
+
+impl InstanceConfigCommand {
+    pub(crate) fn pre_config_error(&self) -> Option<String> {
+        let Self::Set(args) = self else {
+            return None;
+        };
+        args.pre_config_error()
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn calls(&self) -> &'static [Call] {
+        match self {
+            Self::Get { .. } => &[Call::InstanceConfigGet],
+            Self::Set(_) => &[Call::InstanceConfigSet],
+            Self::ResetToDefault { .. } => &[Call::InstanceConfigResetToDefault],
+            Self::SaveServer(_) => &[Call::InstanceConfigSaveServer],
+            Self::SaveCategory(_) => &[Call::InstanceConfigSaveCategory],
+            Self::SaveRssFeed(_) => &[Call::InstanceConfigSaveRssFeed],
+            Self::SaveSorter(_) => &[Call::InstanceConfigSaveSorter],
+            Self::DeleteServer(_) => &[Call::InstanceConfigDeleteServer],
+            Self::DeleteCategory(_) => &[Call::InstanceConfigDeleteCategory],
+            Self::DeleteRssFeed(_) => &[Call::InstanceConfigDeleteRssFeed],
+            Self::DeleteSorter(_) => &[Call::InstanceConfigDeleteSorter],
+            Self::Regenerate { .. } => &[
+                Call::InstanceConfigRegenerateApiKey,
+                Call::InstanceConfigRegenerateNzbKey,
+                Call::InstanceConfigRegenerateCertificates,
+            ],
+            Self::CreateBackup => &[Call::InstanceConfigCreateBackup],
+            Self::DeleteLogs => &[Call::InstanceConfigDeleteLogs],
+        }
+    }
+
+    pub(crate) const fn returns_rows(&self) -> bool {
+        matches!(self, Self::Get { .. })
+    }
+
+    pub(crate) fn confirmation(&self) -> Option<ConfirmationRequirement> {
+        match self {
+            Self::Set(args) => Some(ConfirmationRequirement::new(
+                &args.confirmation,
+                format!("replace a setting in {}", args.section.as_str()),
+            )),
+            Self::ResetToDefault {
+                settings,
+                confirmation,
+            } => Some(ConfirmationRequirement::new(
+                confirmation,
+                format!(
+                    "replace {} misc setting(s) with their defaults",
+                    settings.len()
+                ),
+            )),
+            Self::SaveServer(args) => Some(named_confirmation(&args.entry, "save", "server")),
+            Self::SaveCategory(args) => Some(named_confirmation(&args.entry, "save", "category")),
+            Self::SaveRssFeed(args) => Some(named_confirmation(&args.entry, "save", "RSS feed")),
+            Self::SaveSorter(args) => Some(named_confirmation(&args.entry, "save", "sorter")),
+            Self::DeleteServer(entry) => Some(named_confirmation(entry, "delete", "server")),
+            Self::DeleteCategory(entry) => Some(named_confirmation(entry, "delete", "category")),
+            Self::DeleteRssFeed(entry) => Some(named_confirmation(entry, "delete", "RSS feed")),
+            Self::DeleteSorter(entry) => Some(named_confirmation(entry, "delete", "sorter")),
+            Self::Regenerate {
+                target,
+                confirmation,
+            } => Some(ConfirmationRequirement::new(
+                confirmation,
+                match target {
+                    Regeneration::ApiKey => "replace the API key and invalidate the current key",
+                    Regeneration::NzbKey => {
+                        "replace the NZB key and invalidate the current NZB key"
+                    }
+                    Regeneration::Certificates => "replace the HTTPS certificates if possible",
+                },
+            )),
+            Self::Get { .. } | Self::CreateBackup | Self::DeleteLogs => None,
+        }
+    }
+
+    pub(crate) fn prepare(self, io: &Io) -> Result<PreparedInstanceConfig, CliError> {
+        match self {
+            Self::Get { section, name } => {
+                let mut query = InstanceConfigQuery::new();
+                if let Some(section) = section {
+                    query = query.section(section);
+                }
+                if let Some(name) = name {
+                    query = query.name(name);
+                }
+                Ok(PreparedInstanceConfig::Get(query))
+            }
+            Self::Set(args) => Ok(PreparedInstanceConfig::Set(args.prepare(io)?)),
+            Self::ResetToDefault { settings, .. } => Ok(PreparedInstanceConfig::ResetToDefault(
+                MiscSettings::new(settings)
+                    .map_err(|error| crate::diagnostic::argument_error("SETTING", error))?,
+            )),
+            Self::SaveServer(args) => {
+                let (name, changes) = args.prepare(io)?;
+                Ok(PreparedInstanceConfig::Named(Box::new(
+                    PreparedNamedConfig::SaveServer(name, changes),
+                )))
+            }
+            Self::SaveCategory(args) => {
+                let (name, changes) = args.prepare();
+                Ok(PreparedInstanceConfig::Named(Box::new(
+                    PreparedNamedConfig::SaveCategory(name, changes),
+                )))
+            }
+            Self::SaveRssFeed(args) => {
+                let (name, changes) = args.prepare();
+                Ok(PreparedInstanceConfig::Named(Box::new(
+                    PreparedNamedConfig::SaveRssFeed(name, changes),
+                )))
+            }
+            Self::SaveSorter(args) => {
+                let (name, changes) = args.prepare();
+                Ok(PreparedInstanceConfig::Named(Box::new(
+                    PreparedNamedConfig::SaveSorter(name, changes),
+                )))
+            }
+            Self::DeleteServer(entry) => Ok(PreparedInstanceConfig::Named(Box::new(
+                PreparedNamedConfig::DeleteServer(entry.name),
+            ))),
+            Self::DeleteCategory(entry) => {
+                let name = entry
+                    .name
+                    .try_into()
+                    .map_err(|error| CliError::usage(format!("NAME: {error}")))?;
+                Ok(PreparedInstanceConfig::Named(Box::new(
+                    PreparedNamedConfig::DeleteCategory(name),
+                )))
+            }
+            Self::DeleteRssFeed(entry) => Ok(PreparedInstanceConfig::Named(Box::new(
+                PreparedNamedConfig::DeleteRssFeed(entry.name),
+            ))),
+            Self::DeleteSorter(entry) => Ok(PreparedInstanceConfig::Named(Box::new(
+                PreparedNamedConfig::DeleteSorter(entry.name),
+            ))),
+            Self::Regenerate { target, .. } => Ok(PreparedInstanceConfig::Regenerate(target)),
+            Self::CreateBackup => Ok(PreparedInstanceConfig::CreateBackup),
+            Self::DeleteLogs => Ok(PreparedInstanceConfig::DeleteLogs),
+        }
+    }
+}
+
+impl PreparedInstanceConfig {
+    pub(crate) async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
+        match self {
+            Self::Get(query) => {
+                let config = client.instance_config().get(&query).await?;
+                Ok(CommandOutcome::ok(config_reply(&config)?))
+            }
+            Self::Set(change) => {
+                let stored = client.instance_config().set(change).await?;
+                let value = output::scalar_or_list_text(&serde_json::to_value(&stored.value)?)?;
+                Ok(CommandOutcome::ok(Reply::sentence(
+                    &stored,
+                    format!("Stored value: {value}"),
+                )?))
+            }
+            Self::ResetToDefault(names) => {
+                client.instance_config().reset_to_default(&names).await?;
+                Ok(CommandOutcome::ok(Reply::accepted(
+                    "Requested restoring misc settings to their defaults.",
+                )))
+            }
+            Self::Named(command) => command.run(client).await,
+            Self::Regenerate(target) => target.run(client).await,
+            Self::CreateBackup => {
+                let outcome = client.instance_config().create_backup().await?;
+                CommandOutcome::from_outcome(&outcome)
+            }
+            Self::DeleteLogs => {
+                client.instance_config().delete_logs().await?;
+                Ok(CommandOutcome::ok(Reply::accepted(
+                    "Requested deletion of the instance's log files.",
+                )))
+            }
+        }
+    }
+}
+
+impl Regeneration {
+    async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
+        let handle = client.instance_config();
+        let (name, key) = match self {
+            Self::ApiKey => ("api_key", handle.regenerate_api_key().await?),
+            Self::NzbKey => ("nzb_key", handle.regenerate_nzb_key().await?),
+            Self::Certificates => {
+                let regenerated = handle.regenerate_certificates().await?;
+                let sentence = if regenerated.regenerated {
+                    "Regenerated the HTTPS certificates."
+                } else {
+                    "SABnzbd did not regenerate the HTTPS certificates."
+                };
+                return Ok(CommandOutcome::ok(Reply::sentence(&regenerated, sentence)?)
+                    .with_status(Status::from_outcome(regenerated.regenerated)));
+            }
+        };
+        Ok(CommandOutcome::ok(Reply::raw_secret(name, key.expose())))
+    }
+}
+
+struct ConfigEntryRow {
+    section: String,
+    name: Option<String>,
+    setting: String,
+    value: Value,
+}
+
+const CONFIG_ENTRIES: TableSpec<ConfigEntryRow> = TableSpec {
+    table: &[
+        TableColumn::new("section", "section", |row, ()| Ok(row.section.clone())),
+        TableColumn::new("name", "name", |row, ()| match &row.name {
+            Some(name) if row.section == "categories" => Ok(display_category(name).into()),
+            Some(name) => Ok(name.clone()),
+            None => Ok(String::new()),
+        }),
+        TableColumn::new("setting", "setting", |row, ()| Ok(row.setting.clone())),
+        TableColumn::new("value", "value", |row, ()| {
+            if row.name.is_some() {
+                named_config_value(&row.section, &row.setting, &row.value)
+            } else {
+                output::scalar_or_list_text(&row.value)
+            }
+        }),
+    ],
+    csv: CsvSpec::Columns(&[
+        CsvColumn::new("section", |row, ()| Ok(row.section.clone())),
+        CsvColumn::new("name", |row, ()| Ok(row.name.clone().unwrap_or_default())),
+        CsvColumn::new("setting", |row, ()| Ok(row.setting.clone())),
+        CsvColumn::new("value", |row, ()| output::scalar_or_list_text(&row.value)),
+    ]),
+};
+
+fn config_reply(config: &InstanceConfig) -> Result<Reply, CliError> {
+    let raw = serde_json::to_value(config)?;
+    let sections = raw.as_object().context("expected a configuration object")?;
+    let mut rows = Vec::new();
+    for (section, entries) in sections {
+        match entries {
+            Value::Object(settings) => {
+                for (setting, value) in settings {
+                    rows.push(ConfigEntryRow {
+                        section: section.clone(),
+                        name: None,
+                        setting: setting.clone(),
+                        value: value.clone(),
+                    });
+                }
+            }
+            Value::Array(entries) => append_named_config_rows(&mut rows, section, entries)?,
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+                return Err(
+                    anyhow::anyhow!("expected a configuration section object or list").into(),
+                );
+            }
+        }
+    }
+    let listing = CONFIG_ENTRIES.listing(config, &rows, &())?;
+    Ok(Reply::listing(listing))
+}
+
+fn append_named_config_rows(
+    rows: &mut Vec<ConfigEntryRow>,
+    section: &str,
+    entries: &[Value],
+) -> Result<(), CliError> {
+    for entry in entries {
+        let settings = entry.as_object().context("expected a named config entry")?;
+        let name = settings
+            .get("name")
+            .and_then(Value::as_str)
+            .context("missing configuration entry name")?;
+        for (setting, value) in settings {
+            if setting != "name" && !(section == "rss" && setting == "filters") {
+                rows.push(ConfigEntryRow {
+                    section: section.into(),
+                    name: Some(name.into()),
+                    setting: setting.clone(),
+                    value: value.clone(),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn named_config_value(section: &str, setting: &str, value: &Value) -> Result<String, CliError> {
+    let text = match (section, setting) {
+        ("servers", "timeout_seconds" | "retention_seconds") if !value.is_null() => {
+            let seconds = value.as_u64().context("expected whole seconds")?;
+            listing::duration(Duration::from_secs(seconds))
+        }
+        ("servers", "quota_bytes" | "quota_counted_from_bytes") | ("sorters", "min_size_bytes") => {
+            let bytes = value.as_u64().context("expected whole bytes")?;
+            listing::size(bytes)
+        }
+        ("rss", "category") if !value.is_null() => {
+            display_category(value.as_str().context("expected a category name")?).into()
+        }
+        ("sorters", "categories") => {
+            let categories = value.as_array().context("expected a category list")?;
+            categories
+                .iter()
+                .map(|category| {
+                    category
+                        .as_str()
+                        .map(display_category)
+                        .context("expected a category name")
+                })
+                .collect::<anyhow::Result<Vec<_>>>()?
+                .join(",")
+        }
+        _ => output::scalar_or_list_text(value)?,
+    };
+    Ok(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_entries_table_spec_is_well_formed() -> anyhow::Result<()> {
+        output::assert_table_spec_layout("CONFIG_ENTRIES", &CONFIG_ENTRIES)
+    }
+}

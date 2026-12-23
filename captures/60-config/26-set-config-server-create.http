@@ -1,0 +1,18 @@
+# call: set_config
+# note: an unknown name creates the server
+# body: 26-set-config-server-create.json (362 bytes)
+
+> GET /api?mode=set_config&section=servers&name=backup&host=fakenews&port=563&ssl=1&username=rig-user&password=rig-password&connections=4&priority=2&enable=0&retention=3000&quota=100G&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:09:09 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 362

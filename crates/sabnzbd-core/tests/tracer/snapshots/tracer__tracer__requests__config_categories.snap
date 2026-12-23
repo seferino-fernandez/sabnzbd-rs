@@ -1,0 +1,53 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "categories": [
+    {
+      "folder": null,
+      "indexer_categories": [],
+      "name": "*",
+      "order": 0,
+      "post_processing_level": "delete",
+      "priority": "normal",
+      "script": "None"
+    },
+    {
+      "folder": null,
+      "indexer_categories": [],
+      "name": "movies",
+      "order": 1,
+      "post_processing_level": null,
+      "priority": null,
+      "script": null
+    },
+    {
+      "folder": null,
+      "indexer_categories": [],
+      "name": "tv",
+      "order": 2,
+      "post_processing_level": null,
+      "priority": null,
+      "script": null
+    },
+    {
+      "folder": null,
+      "indexer_categories": [],
+      "name": "audio",
+      "order": 3,
+      "post_processing_level": null,
+      "priority": null,
+      "script": null
+    },
+    {
+      "folder": null,
+      "indexer_categories": [],
+      "name": "software",
+      "order": 4,
+      "post_processing_level": null,
+      "priority": null,
+      "script": null
+    }
+  ]
+}

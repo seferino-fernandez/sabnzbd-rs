@@ -1,0 +1,55 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "change_counter": 164,
+  "day_bytes": 2831155,
+  "job_count": 22,
+  "jobs": [
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "*",
+      "completed_at": "2026-11-22T22:03:30Z",
+      "completed_folder": null,
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": "fakenews/80/0",
+      "failure_message": "URL Fetching failed; File not on server",
+      "id": "59176320-a424-4072-97e2-d4d2612582d3",
+      "md5sum": null,
+      "name": "Rig.Url.Missing - http://fakenews:8000/nzb/nope.nzb",
+      "nzb_name": "http://fakenews:8000/nzb/nope.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "download_only",
+      "post_processing_time_seconds": null,
+      "report": "future",
+      "retryable": true,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 0,
+      "source_url": "http://fakenews:8000/nzb/nope.nzb",
+      "stage_log": [
+        {
+          "lines": [
+            "http://fakenews:8000/nzb/nope.nzb",
+            "URL Fetching failed",
+            " File not on server"
+          ],
+          "stage": "Source"
+        }
+      ],
+      "status": "failed",
+      "temporary_folder": null
+    }
+  ],
+  "month_bytes": 2831155,
+  "post_processing_jobs": 0,
+  "total_bytes": 2831155,
+  "version": "5.1.3",
+  "week_bytes": 2831155
+}

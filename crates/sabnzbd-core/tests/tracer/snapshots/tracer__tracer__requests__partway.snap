@@ -1,0 +1,50 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "active_jobs": 1,
+  "all_paused": false,
+  "cache_bytes": 32768,
+  "cached_articles": 1,
+  "completed_folder_free_bytes": 1288511663636,
+  "completed_folder_total_bytes": 1998233534464,
+  "jobs": [
+    {
+      "added_at": "2026-11-22T22:02:41Z",
+      "average_age_seconds": 95299200,
+      "category": "*",
+      "direct_unpack": null,
+      "id": "745397fa-4954-4481-aa0e-970db15ed158",
+      "labels": [],
+      "missing_bytes": 0,
+      "name": "Rig.Pack.Files",
+      "password": null,
+      "percentage": 30,
+      "position": 0,
+      "post_processing_level": "delete",
+      "priority": "force",
+      "script": null,
+      "size_bytes": 985661,
+      "size_left_bytes": 681574,
+      "status": "downloading",
+      "time_left_seconds": 77
+    }
+  ],
+  "jobs_matching_search": 1,
+  "on_finish_action": null,
+  "pause_time_left_seconds": null,
+  "paused": false,
+  "quota_bytes": null,
+  "quota_left_bytes": null,
+  "size_bytes": 985661,
+  "size_left_bytes": 681574,
+  "speed_bytes_per_second": 8786,
+  "speed_limit_bytes_per_second": null,
+  "status": "downloading",
+  "temporary_folder_free_bytes": 1288511663636,
+  "temporary_folder_total_bytes": 1998233534464,
+  "time_left_seconds": 77,
+  "version": "5.1.3",
+  "warning_count": 20
+}

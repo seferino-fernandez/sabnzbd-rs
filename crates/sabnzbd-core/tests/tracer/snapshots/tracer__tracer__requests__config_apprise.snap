@@ -1,0 +1,39 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "apprise": {
+    "apprise_cats": [
+      "*"
+    ],
+    "apprise_enable": false,
+    "apprise_target_complete": "********",
+    "apprise_target_complete_enable": true,
+    "apprise_target_disk_full": "********",
+    "apprise_target_disk_full_enable": false,
+    "apprise_target_download": "********",
+    "apprise_target_download_enable": false,
+    "apprise_target_error": "********",
+    "apprise_target_error_enable": false,
+    "apprise_target_failed": "********",
+    "apprise_target_failed_enable": true,
+    "apprise_target_new_login": "********",
+    "apprise_target_new_login_enable": true,
+    "apprise_target_other": "********",
+    "apprise_target_other_enable": true,
+    "apprise_target_pause_resume": "********",
+    "apprise_target_pause_resume_enable": false,
+    "apprise_target_pp": "********",
+    "apprise_target_pp_enable": false,
+    "apprise_target_queue_done": "********",
+    "apprise_target_queue_done_enable": false,
+    "apprise_target_quota": "********",
+    "apprise_target_quota_enable": true,
+    "apprise_target_startup": "********",
+    "apprise_target_startup_enable": false,
+    "apprise_target_warning": "********",
+    "apprise_target_warning_enable": false,
+    "apprise_urls": "********"
+  }
+}

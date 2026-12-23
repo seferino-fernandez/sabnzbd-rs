@@ -1,0 +1,18 @@
+# call: showlog
+# note: not JSON: an attachment; ignores output=
+# body: 05-showlog.html.gz (29677 bytes, stored gzip-compressed)
+
+> GET /api?mode=showlog&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:09:41 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Content-Disposition: attachment;filename="sabnzbd.log"
+< Vary: Accept-Encoding
+< Content-Length: 29677

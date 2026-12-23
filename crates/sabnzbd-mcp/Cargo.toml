@@ -1,0 +1,67 @@
+[package]
+name = "sabnzbd-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Model Context Protocol server exposing the SABnzbd API to LLM clients"
+readme = "README.md"
+keywords = ["sabnzbd", "usenet", "nzb", "mcp", "mcp-server"]
+categories = ["command-line-utilities"]
+exclude = ["/tests/", "/src/**/*_tests.rs", "/src/tools/test_support.rs", "/src/**/snapshots/"]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/sabnzbd-mcp-{ target }.{ archive-format }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[[bin]]
+name = "sabnzbd-mcp"
+path = "src/main.rs"
+
+[dependencies]
+sabnzbd-core = { version = "0.1.0", path = "../sabnzbd-core", features = ["config", "schema"] }
+tokio = { workspace = true, features = ["fs"] }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+clap = { workspace = true }
+clap_complete = { workspace = true }
+clap_complete_nushell.workspace = true
+clap_mangen.workspace = true
+clap-verbosity-flag = { workspace = true }
+rmcp = {
+  workspace = true,
+  features = [
+    "server",
+    "transport-io",
+    "schemars",
+    "request-state",
+    "elicitation",
+  ]
+}
+schemars.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+sabnzbd-test-support = { path = "../sabnzbd-test-support" }
+insta.workspace = true
+tokio = { workspace = true, features = ["process", "io-util", "test-util"] }
+base64.workspace = true
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
+wiremock.workspace = true
+
+[lints]
+workspace = true

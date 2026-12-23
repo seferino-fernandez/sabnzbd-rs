@@ -1,0 +1,55 @@
+[package]
+name = "sabnzbd-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Terminal CLI for the SABnzbd API"
+readme = "README.md"
+keywords = ["sabnzbd", "usenet", "nzb", "cli"]
+categories = ["command-line-utilities"]
+exclude = ["tests/", "src/commands/tests.rs", "src/commands/snapshots/"]
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/sabnzbd-{ target }.{ archive-format }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[package.metadata.binstall.overrides.aarch64-pc-windows-msvc]
+pkg-fmt = "zip"
+
+[[bin]]
+name = "sabnzbd"
+path = "src/main.rs"
+
+[dependencies]
+sabnzbd-core = { version = "0.1.0", path = "../sabnzbd-core", features = ["clap", "config"] }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+clap = { workspace = true }
+clap_complete = { workspace = true }
+clap_complete_nushell.workspace = true
+clap_mangen.workspace = true
+clap-verbosity-flag = { workspace = true }
+comfy-table.workspace = true
+jiff = { workspace = true, features = ["tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform", "tzdb-concatenated"] }
+
+[dev-dependencies]
+sabnzbd-test-support = { path = "../sabnzbd-test-support" }
+insta.workspace = true
+assert_cmd.workspace = true
+predicates.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+wiremock.workspace = true
+
+[lints]
+workspace = true

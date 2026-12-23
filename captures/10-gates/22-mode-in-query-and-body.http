@@ -1,0 +1,19 @@
+# call: queue
+# note: open item 4: mode in the query and in the body
+# body: 22-mode-in-query-and-body.html (2057 bytes)
+
+> POST /api?mode=queue HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> Content-Type: application/x-www-form-urlencoded
+> Content-Length: 70
+>
+> mode=queue&limit=1&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+< HTTP/1.1 500 Internal Server Error
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Content-Length: 2057

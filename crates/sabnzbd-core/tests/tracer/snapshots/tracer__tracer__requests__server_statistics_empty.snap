@@ -1,0 +1,11 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "day_bytes": 0,
+  "month_bytes": 0,
+  "servers": {},
+  "total_bytes": 0,
+  "week_bytes": 0
+}

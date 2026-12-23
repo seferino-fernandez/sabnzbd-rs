@@ -1,0 +1,56 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Retry one history job or retry all failed jobs. A retried job comes back under a new ID. An entry the instance cannot retry individually is reported as not found. With --all, the result includes the count of failed retries and the command exits successfully even when some retries fail.
+
+Usage: sabnzbd history retry [OPTIONS] <JOB|--all>
+
+Arguments:
+  [JOB]
+          Job ID as shown by history list
+
+Options:
+      --all
+          Retry all failed jobs
+
+      --nzb <FILE>
+          Upload a replacement NZB from a local file. Requires a job ID. Standard input is unavailable
+
+      --password <PASSWORD>
+          Set the job's archive password. Requires a job ID
+
+  -o, --output <OUTPUT>
+          Output format
+
+          Possible values:
+          - table: Human-readable table (default)
+          - json:  JSON (pretty-printed)
+          - csv:   CSV with a header row. CSV cells are written as data, but because a spreadsheet may evaluate cells starting with `=`, `+`, `-` or `@` as formulas, open the file as text or import it with text columns
+          
+          [default: table]
+
+      --config <CONFIG>
+          Path to the local configuration file (SABNZBD_CONFIG).
+
+      --base-url <BASE_URL>
+          Override the instance base URL
+
+      --api-key <API_KEY>
+          Override the API key for this invocation. Warning: values passed via command-line flags may be visible to other local users in the process list and shell history; prefer SABNZBD_API_KEY or SABNZBD_API_KEY_FILE.
+
+      --nzb-key <NZB_KEY>
+          Override the NZB key for this invocation. Warning: values passed via command-line flags may be visible to other local users in the process list and shell history; prefer SABNZBD_NZB_KEY or SABNZBD_NZB_KEY_FILE.
+
+  -v, --verbose...
+          Increase logging from error: -v warn, -vv info, -vvv debug, -vvvv trace. Overrides SABNZBD_LOG_LEVEL and [log] level. RUST_LOG overrides this flag.
+
+  -q, --quiet...
+          Silence logging from error: -q off. Overrides SABNZBD_LOG_LEVEL and [log] level. RUST_LOG overrides this flag.
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  sabnzbd history retry 2156828d-f499-479f-8eb7-ec1d0ac7af55 --nzb ./replacement.nzb
+  sabnzbd history retry --all --output json

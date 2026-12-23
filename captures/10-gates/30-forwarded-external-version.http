@@ -1,0 +1,18 @@
+# call: version
+# note: even mode=version is refused for an external client at inet_exposure 0
+# body: 30-forwarded-external-version.html (67 bytes)
+
+> GET /api?mode=version&output=json HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> X-Forwarded-For: 8.8.8.8
+>
+
+< HTTP/1.1 403 Forbidden
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Vary: Accept-Encoding
+< Content-Length: 67

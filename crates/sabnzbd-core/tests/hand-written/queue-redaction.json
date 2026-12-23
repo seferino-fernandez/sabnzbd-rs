@@ -1,0 +1,52 @@
+{
+  "queue": {
+    "version": "version held+key&suffix",
+    "status": "status held+key&suffix",
+    "paused": "1",
+    "paused_all": 0,
+    "pause_int": "-1:59",
+    "kbpersec": 1.25,
+    "speedlimit_abs": null,
+    "mb": 2.5,
+    "mbleft": "2.50",
+    "timeleft": "1:02:03:04",
+    "noofslots": 1,
+    "noofslots_total": 1,
+    "diskspace1": "1.25",
+    "diskspace2": 1.25,
+    "diskspacetotal1": 3,
+    "diskspacetotal2": "3",
+    "have_quota": true,
+    "quota": "1.5 G",
+    "left_quota": "512 MB",
+    "cache_art": 7,
+    "cache_size": "2 KB",
+    "have_warnings": "1",
+    "finishaction": "action held+key&suffix",
+    "slots": [
+      {
+        "nzo_id": "job/held+key&suffix",
+        "index": "0",
+        "filename": "password=title https://name:pass@host/path?x=query",
+        "status": "state held+key&suffix",
+        "priority": "priority held+key&suffix",
+        "unpackopts": "level held+key&suffix",
+        "cat": "cat held+key&suffix",
+        "script": "script held+key&suffix",
+        "password": "job held+key&suffix",
+        "labels": [
+          "server password=label-secret",
+          "held+key&suffix"
+        ],
+        "mb": 2,
+        "mbleft": "1.25",
+        "mbmissing": 0.5,
+        "percentage": 38,
+        "direct_unpack": "02/11",
+        "timeleft": "0:00:00",
+        "avg_age": false,
+        "time_added": 0
+      }
+    ]
+  }
+}

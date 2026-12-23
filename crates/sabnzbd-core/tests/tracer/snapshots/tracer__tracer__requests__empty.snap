@@ -1,0 +1,29 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "active_jobs": 0,
+  "all_paused": false,
+  "cache_bytes": 0,
+  "cached_articles": 0,
+  "completed_folder_free_bytes": 1288511663636,
+  "completed_folder_total_bytes": 1998233534464,
+  "jobs": [],
+  "jobs_matching_search": 0,
+  "on_finish_action": null,
+  "pause_time_left_seconds": null,
+  "paused": false,
+  "quota_bytes": null,
+  "quota_left_bytes": null,
+  "size_bytes": 0,
+  "size_left_bytes": 0,
+  "speed_bytes_per_second": 0,
+  "speed_limit_bytes_per_second": null,
+  "status": "idle",
+  "temporary_folder_free_bytes": 1288511663636,
+  "temporary_folder_total_bytes": 1998233534464,
+  "time_left_seconds": 0,
+  "version": "5.1.3",
+  "warning_count": 0
+}

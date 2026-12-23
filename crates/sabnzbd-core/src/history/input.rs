@@ -1,0 +1,185 @@
+use crate::JobId;
+use crate::form::FormParams;
+use crate::input::HistoryJobStatus;
+use crate::input::{CategoryFilter, NonBlank, NonEmpty};
+
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+enum StatusFilter {
+    #[default]
+    All,
+    Statuses(NonEmpty<HistoryJobStatus>),
+    FailedOnly,
+}
+
+/// Optional filters and paging for a history listing.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+#[must_use]
+pub struct HistoryQuery {
+    search: Option<String>,
+    categories: Option<NonEmpty<CategoryFilter>>,
+    status_filter: StatusFilter,
+    job_ids: Option<NonEmpty<JobId>>,
+    archive: bool,
+    start: Option<u32>,
+    limit: Option<std::num::NonZeroU32>,
+}
+
+impl HistoryQuery {
+    /// Creates a query for the entire history.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Narrows the listing to jobs whose name matches.
+    ///
+    /// The instance treats `*` and space as wildcards.
+    pub fn search(mut self, text: impl Into<String>) -> Self {
+        self.search = Some(text.into());
+        self
+    }
+
+    /// Narrows the listing to jobs in the supplied categories.
+    pub fn categories(mut self, values: impl Into<NonEmpty<CategoryFilter>>) -> Self {
+        self.categories = Some(values.into());
+        self
+    }
+
+    /// Narrows the listing to these statuses, replacing any earlier [`Self::failed_only`].
+    pub fn statuses(mut self, values: impl Into<NonEmpty<HistoryJobStatus>>) -> Self {
+        self.status_filter = StatusFilter::Statuses(values.into());
+        self
+    }
+
+    /// Narrows the listing to failed jobs, replacing any earlier [`Self::statuses`].
+    pub fn failed_only(mut self) -> Self {
+        self.status_filter = StatusFilter::FailedOnly;
+        self
+    }
+
+    /// Narrows the listing to specific jobs.
+    #[doc(alias = "nzo_ids")]
+    pub fn job_ids(mut self, values: impl Into<NonEmpty<JobId>>) -> Self {
+        self.job_ids = Some(values.into());
+        self
+    }
+
+    /// Selects the archive in place of the rest of history.
+    pub const fn archive(mut self) -> Self {
+        self.archive = true;
+        self
+    }
+
+    /// Sets how many matching jobs to skip.
+    pub const fn start(mut self, offset: u32) -> Self {
+        self.start = Some(offset);
+        self
+    }
+
+    /// Sets the maximum number of jobs to return.
+    pub const fn limit(mut self, count: std::num::NonZeroU32) -> Self {
+        self.limit = Some(count);
+        self
+    }
+
+    pub(super) fn form(&self) -> FormParams {
+        let mut form = FormParams::new();
+        form.push_search_and_categories(self.search.as_deref(), self.categories.as_ref());
+        match &self.status_filter {
+            StatusFilter::All => {}
+            StatusFilter::Statuses(statuses) => {
+                form.push_joined("status", statuses, |status| status.wire_value());
+            }
+            StatusFilter::FailedOnly => {
+                form.push("failed_only", true);
+            }
+        }
+        form.push_ids_and_start(self.job_ids.as_ref(), self.start)
+            .push("archive", self.archive)
+            .push("limit", self.limit.unwrap_or(std::num::NonZeroU32::MAX));
+        form
+    }
+}
+
+/// Optional filters for deleting or archiving history jobs in bulk.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+#[must_use]
+pub struct HistoryBulkFilter {
+    selection: Option<crate::input::HistorySelection>,
+    search: Option<NonBlank>,
+}
+
+impl HistoryBulkFilter {
+    /// Creates a filter that selects every history job.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Narrows the selection to jobs whose name matches.
+    ///
+    /// The instance treats `*` and space as wildcards. [`NonBlank::new`] refuses an empty or
+    /// whitespace-only search because an empty filter would select every job eligible under the
+    /// status selector.
+    pub fn search(mut self, text: NonBlank) -> Self {
+        self.search = Some(text);
+        self
+    }
+
+    /// Sets the status to select, or `None` for every status.
+    pub const fn only(mut self, status: Option<crate::input::HistorySelection>) -> Self {
+        self.selection = status;
+        self
+    }
+
+    /// Selects failed jobs only, replacing any previous status selection.
+    pub const fn failed_only(mut self) -> Self {
+        self.selection = Some(crate::input::HistorySelection::Failed);
+        self
+    }
+
+    /// Selects completed jobs only, replacing any previous status selection.
+    pub const fn completed_only(mut self) -> Self {
+        self.selection = Some(crate::input::HistorySelection::Completed);
+        self
+    }
+
+    pub(super) fn form(&self, archive: bool, delete_files: bool) -> FormParams {
+        let selector = self
+            .selection
+            .map_or("all", crate::input::HistorySelection::as_str);
+        let mut form = FormParams::single("value", selector);
+        form.push("archive", archive)
+            .push_opt("search", self.search.as_ref())
+            .push_flag("del_files", delete_files);
+        form
+    }
+}
+
+/// Optional replacement NZB and archive password for retrying a history job.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[non_exhaustive]
+#[must_use]
+pub struct RetryOptions {
+    pub(super) password: Option<String>,
+    pub(super) nzb: Option<crate::NzbUpload>,
+}
+
+impl RetryOptions {
+    /// Creates options that reuse the instance's existing job data.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Sets the password for unpacking the job.
+    pub fn password(mut self, password: impl Into<String>) -> Self {
+        self.password = Some(password.into());
+        self
+    }
+
+    /// Sets a replacement NZB to upload with the retry.
+    pub fn nzb(mut self, upload: crate::NzbUpload) -> Self {
+        self.nzb = Some(upload);
+        self
+    }
+}

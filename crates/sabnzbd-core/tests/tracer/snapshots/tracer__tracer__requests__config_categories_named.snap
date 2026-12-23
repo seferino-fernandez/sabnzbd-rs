@@ -1,0 +1,17 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "categories": [
+    {
+      "folder": null,
+      "indexer_categories": [],
+      "name": "tv",
+      "order": 2,
+      "post_processing_level": null,
+      "priority": null,
+      "script": null
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "misc": {
+    "api_key": "********"
+  }
+}

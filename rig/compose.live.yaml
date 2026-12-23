@@ -1,0 +1,45 @@
+# The job and the daemon can have separate filesystems and loopback interfaces.
+services:
+  # Both relays listen on the suite's loopback and publish host-assigned ports.
+  api-port:
+    ports:
+      - "127.0.0.1::9090"
+  https-port:
+    network_mode: service:api-port
+    networks: !reset {}
+    ports: !reset []
+  sabnzbd:
+    # CherryPy probes every descriptor up to this limit before executing the new process.
+    ulimits:
+      nofile: 1024
+    networks:
+      default:
+        aliases: [live-nntp-source]
+    volumes: !override
+      - config:/config
+      - nzb:/nzb:ro
+  fakenews:
+    environment:
+      NNTP_GREETING_DELAY: "0.25"
+    entrypoint: ["python3", "-u", "/fake_news.py"]
+    volumes: !override
+      - nzb:/state/nzb
+  suite:
+    build:
+      context: ..
+      dockerfile: rig/live.Dockerfile
+      args:
+        - RUST_VERSION
+        - CARGO_BUILD_JOBS
+    network_mode: service:api-port
+    volumes:
+      - config:/live/config:ro
+      - nzb:/live/nzb:ro
+    environment:
+      SABNZBD_LIVE_STATE: /live
+      SABNZBD_BASE_URL: invalid-live-test-url
+      SABNZBD_API_KEY: invalid-live-test-key
+
+volumes:
+  config: {}
+  nzb: {}

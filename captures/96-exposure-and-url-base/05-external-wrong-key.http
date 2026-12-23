@@ -1,0 +1,18 @@
+# call: queue
+# note: allowed level, wrong key
+# body: 05-external-wrong-key.html (17 bytes)
+
+> GET /api?mode=queue&output=json&apikey=incorrect-rig-key HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> X-Forwarded-For: 8.8.8.8
+>
+
+< HTTP/1.1 403 Forbidden
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:10:23 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Vary: Accept-Encoding
+< Content-Length: 17

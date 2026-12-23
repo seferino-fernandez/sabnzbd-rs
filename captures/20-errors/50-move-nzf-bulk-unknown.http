@@ -1,0 +1,18 @@
+# call: move_nzf_bulk/top
+# note: reports success for a job that does not exist
+# body: 50-move-nzf-bulk-unknown.json (46 bytes)
+
+> GET /api?mode=move_nzf_bulk&name=top&value=SABnzbd_nzo_doesnotexist&nzf_ids=SABnzbd_nzf_nope&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:27 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 46

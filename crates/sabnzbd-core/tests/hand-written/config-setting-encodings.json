@@ -1,0 +1,1 @@
+{"config":{"misc":{"port":8080,"socks5_proxy_url":"socks5://user:pass@example.org:1080","new_setting":"never-return","pre_check":"1"},"future_section":{"secret":"never-return"}}}

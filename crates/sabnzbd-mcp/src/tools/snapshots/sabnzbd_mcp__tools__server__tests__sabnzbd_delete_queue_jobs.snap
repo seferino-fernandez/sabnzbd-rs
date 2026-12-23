@@ -1,0 +1,14 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "deleted_job_count": 1,
+  "deleted_job_ids": [
+    "8a2c60ee-c893-4beb-9b6b-551263b03c90"
+  ],
+  "not_found_job_count": 1,
+  "not_found_job_ids": [
+    "SABnzbd_nzo_doesnotexist"
+  ]
+}

@@ -1,0 +1,34 @@
+10-gates/12-nzb-key-on-unknown-mode | No public core call for bogus.
+10-gates/13-missing-key-unknown-mode | No public core call for bogus.
+10-gates/17-key-in-json-body | No public core call for (no mode).
+20-errors/01-unknown-mode | No public core call for bogus.
+20-errors/02-empty-mode | No public core call for (no mode).
+20-errors/03-absent-mode | No public core call for (no mode).
+20-errors/04-config-unknown-name | No public core call for config/bogus.
+20-errors/05-warnings-unknown-name | No public core call for warnings/bogus.
+20-errors/36-eval-sort-empty | No public core call for eval_sort.
+20-errors/61-get-config-unknown-section | The requested section does not exist in the public Section type.
+20-errors/66-set-config-protected | The public setter refuses inet_exposure locally. Only this protected setting is echoed.
+20-errors/69-del-config-bad-section | Core has no delete operation for the flat misc section.
+70-control/06-browse | No public core call for browse.
+70-control/07-browse-path | No public core call for browse.
+70-control/08-browse-compact | No public core call for browse.
+70-control/09-browse-files | No public core call for browse.
+70-control/10-browse-hidden | No public core call for browse.
+70-control/11-browse-missing | No public core call for browse.
+70-control/12-eval-sort | No public core call for eval_sort.
+70-control/13-gc-stats | No public core call for gc_stats.
+70-control/14-test-email | No public core call for test_email.
+70-control/15-test-windows | No public core call for test_windows.
+70-control/16-test-notif | No public core call for test_notif.
+70-control/17-test-osd | No public core call for test_osd.
+70-control/18-test-prowl | No public core call for test_prowl.
+70-control/19-test-pushover | No public core call for test_pushover.
+70-control/20-test-pushbullet | No public core call for test_pushbullet.
+70-control/21-test-apprise | No public core call for test_apprise.
+70-control/22-test-nscript | No public core call for test_nscript.
+70-control/23-test-nscript-missing | No public core call for test_nscript.
+90-config-locked/11-config-unknown-name | No public core call for config/bogus.
+95-api-warnings-off/06-unknown-mode | No public core call for bogus.
+95-api-warnings-off/07-set-config-protected | The public setter refuses api_warnings locally. Only this protected setting is echoed.
+96-exposure-and-url-base/04-external-unknown-mode | No public core call for bogus.

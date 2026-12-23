@@ -1,0 +1,1 @@
+{"config":{"servers":[{"name":"quotanews","displayname":"quotanews","host":"fakenews","port":1119,"timeout":60,"username":"","password":"","connections":2,"ssl":0,"ssl_verify":3,"ssl_ciphers":"","enable":1,"required":0,"optional":0,"pipelining_requests":2,"retention":0,"expire_date":"","quota":"","usage_at_start":643656,"priority":0,"notes":""}]}}

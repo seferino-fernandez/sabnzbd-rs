@@ -1,0 +1,70 @@
+---
+source: crates/sabnzbd-core/src/config/tests.rs
+expression: "serde_json::to_string_pretty(local_config_settings()).unwrap()"
+---
+[
+  {
+    "file": "base_url",
+    "environment": "SABNZBD_BASE_URL",
+    "file_indirect": null,
+    "environment_indirect": null,
+    "default": "http://localhost:8080",
+    "secret": false
+  },
+  {
+    "file": "api_key",
+    "environment": "SABNZBD_API_KEY",
+    "file_indirect": "api_key_file",
+    "environment_indirect": "SABNZBD_API_KEY_FILE",
+    "default": null,
+    "secret": true
+  },
+  {
+    "file": "nzb_key",
+    "environment": "SABNZBD_NZB_KEY",
+    "file_indirect": "nzb_key_file",
+    "environment_indirect": "SABNZBD_NZB_KEY_FILE",
+    "default": null,
+    "secret": true
+  },
+  {
+    "file": "http.request_timeout_secs",
+    "environment": "SABNZBD_HTTP_REQUEST_TIMEOUT_SECS",
+    "file_indirect": null,
+    "environment_indirect": null,
+    "default": 30,
+    "secret": false
+  },
+  {
+    "file": "http.connect_timeout_secs",
+    "environment": "SABNZBD_HTTP_CONNECT_TIMEOUT_SECS",
+    "file_indirect": null,
+    "environment_indirect": null,
+    "default": 10,
+    "secret": false
+  },
+  {
+    "file": "http.ca_cert_file",
+    "environment": "SABNZBD_HTTP_CA_CERT_FILE",
+    "file_indirect": null,
+    "environment_indirect": null,
+    "default": null,
+    "secret": false
+  },
+  {
+    "file": "http.danger_accept_invalid_certs",
+    "environment": "SABNZBD_HTTP_DANGER_ACCEPT_INVALID_CERTS",
+    "file_indirect": null,
+    "environment_indirect": null,
+    "default": false,
+    "secret": false
+  },
+  {
+    "file": "log.level",
+    "environment": "SABNZBD_LOG_LEVEL",
+    "file_indirect": null,
+    "environment_indirect": null,
+    "default": "the binary's",
+    "secret": false
+  }
+]

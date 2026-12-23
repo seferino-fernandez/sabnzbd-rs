@@ -1,0 +1,28 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "name": "backup",
+  "display_name": "backup",
+  "host": "fakenews",
+  "port": 563,
+  "timeout_seconds": 60,
+  "username": "rig-user",
+  "password": "********",
+  "connections": 4,
+  "tls": true,
+  "certificate_verification": "strict",
+  "tls_ciphers": null,
+  "enabled": false,
+  "required": false,
+  "optional": false,
+  "articles_per_request": 2,
+  "retention_seconds": 259200000,
+  "account_expiration_date": null,
+  "quota": "100G",
+  "quota_bytes": 107374182400,
+  "quota_counted_from_bytes": 0,
+  "priority": 2,
+  "notes": null
+}

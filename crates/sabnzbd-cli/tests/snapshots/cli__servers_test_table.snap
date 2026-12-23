@@ -1,0 +1,11 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
++---------+------------------------+
+| Setting | Value                  |
++==================================+
+| passed  | true                   |
+|---------+------------------------|
+| message | Connection Successful! |
++---------+------------------------+

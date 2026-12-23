@@ -1,0 +1,10 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+name
+*
+movies
+tv
+audio
+software

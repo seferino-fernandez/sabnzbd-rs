@@ -1,0 +1,32 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "servers": [
+    {
+      "name": "quotanews",
+      "display_name": "quotanews",
+      "host": "fakenews",
+      "port": 1119,
+      "timeout_seconds": 60,
+      "username": null,
+      "password": null,
+      "connections": 4,
+      "tls": false,
+      "certificate_verification": "strict",
+      "tls_ciphers": null,
+      "enabled": true,
+      "required": false,
+      "optional": false,
+      "articles_per_request": 2,
+      "retention_seconds": null,
+      "account_expiration_date": null,
+      "quota": "100G",
+      "quota_bytes": 107374182400,
+      "quota_counted_from_bytes": 214532,
+      "priority": 0,
+      "notes": null
+    }
+  ]
+}

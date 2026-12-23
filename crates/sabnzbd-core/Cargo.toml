@@ -1,0 +1,74 @@
+[package]
+name = "sabnzbd-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Async Rust client library for the SABnzbd API"
+homepage.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/sabnzbd-core"
+readme = "README.md"
+exclude = ["/tests/"]
+keywords = ["sabnzbd", "usenet", "nzb", "api", "client"]
+categories = ["api-bindings", "asynchronous"]
+
+[package.metadata.docs.rs]
+features = ["config", "schema", "clap"]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[features]
+default = ["rustls"]
+rustls = ["reqwest/rustls"]
+config = ["dep:toml", "dep:dirs"]
+
+# Linux, both backends: run. A default client is refused, a client given the
+# instance's `server.cert` connects, a client that accepts invalid certificates connects.
+# rustls on macOS and Windows: a reading of the source, not run.
+# `native-tls` on macOS and Windows: not run.
+# SABnzbd's generated certificate covers only the instance's own machine
+# (`localhost`, its hostname, its addresses). A client elsewhere is refused for
+# the name even with the certificate trusted.
+native-tls = ["reqwest/native-tls"]
+
+# Derive `schemars::JsonSchema` on the public API models so MCP/rmcp consumers
+# can advertise tool schemas. Off by default to keep the core client free
+# of the schemars dependency.
+schema = ["dep:schemars"]
+clap = ["dep:clap"]
+
+[dependencies]
+bytes = "1.12.2"
+clap = { workspace = true, optional = true }
+jiff.workspace = true
+reqwest.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+# Preserve the original digits of exact wire byte counts.
+serde_json = { workspace = true, features = ["raw_value"] }
+thiserror.workspace = true
+dirs = { workspace = true, optional = true }
+tracing.workspace = true
+toml = { workspace = true, optional = true }
+url.workspace = true
+schemars = { workspace = true, optional = true }
+
+[dev-dependencies]
+sabnzbd-test-support = { path = "../sabnzbd-test-support" }
+insta.workspace = true
+tracing-subscriber.workspace = true
+wiremock.workspace = true
+tokio = {
+  workspace = true,
+  features = [
+    "test-util",
+    "macros",
+    "rt-multi-thread",
+  ]
+}
+tempfile.workspace = true
+rcgen.workspace = true
+tokio-rustls.workspace = true
+
+[lints]
+workspace = true

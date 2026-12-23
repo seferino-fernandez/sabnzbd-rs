@@ -1,0 +1,22 @@
+{
+  "_fixture": "Hand-written from SABnzbd 5.1.3, po/main/zh_CN.po",
+  "status": {
+    "version": "5.1.3", "uptime": "6m", "active_lang": "zh_CN", "rtl": false, "pid": 153,
+    "confighelpuri": "https://sabnzbd.org/wiki/configuration/5.1/", "cache_buster": "5.1.3-a647f734",
+    "my_lcldata": "/config", "my_home": "/config", "webdir": "/app/sabnzbd/interfaces/Glitter/templates",
+    "windows": false, "macos": false, "power_options": false, "pp_pause_event": false,
+    "paused": false, "pause_int": "0", "paused_all": false, "speedlimit_abs": "0",
+    "diskspace1": "1.00", "diskspace2": "1.00", "diskspacetotal1": "2.00", "diskspacetotal2": "2.00",
+    "have_quota": false, "quota": "0 B", "left_quota": "0 B", "cache_art": "0", "cache_size": "0 B",
+    "downloaddir": "/config/Downloads/incomplete", "completedir": "/config/Downloads/complete",
+    "loglevel": "1", "folders": [], "configfn": "/config/sabnzbd.ini", "delayed_assembler": 0,
+    "have_warnings": "1", "warnings": [
+      {"type": "WARNING", "text": "没有活动的服务器！", "time": 1795384946, "origin": "downloader.py579"}
+    ],
+    "servers": [{
+      "servername": "news.example", "serveractive": true, "serveractiveconn": 0, "servertotalconn": 1,
+      "serverconnections": [], "serverssl": false, "serverpriority": 0, "serveroptional": false, "serverbps": "0",
+      "serverwarning": "正在解析地址", "servererror": "无法连接到服务器 news.example [服务器名无法解析]"
+    }]
+  }
+}

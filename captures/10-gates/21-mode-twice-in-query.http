@@ -1,0 +1,16 @@
+# call: queue
+# note: open item 4: mode twice in the query
+# body: 21-mode-twice-in-query.html (2057 bytes)
+
+> GET /api?mode=queue&limit=1&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&mode=queue HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 500 Internal Server Error
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Content-Length: 2057

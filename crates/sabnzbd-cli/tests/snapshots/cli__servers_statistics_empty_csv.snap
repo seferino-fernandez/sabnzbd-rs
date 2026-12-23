@@ -1,0 +1,5 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+name,total_bytes,month_bytes,week_bytes,day_bytes

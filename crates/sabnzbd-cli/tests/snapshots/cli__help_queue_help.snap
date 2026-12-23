@@ -1,0 +1,35 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Print this message or the help of the given subcommand(s)
+
+Usage: sabnzbd queue help [COMMAND]
+
+Commands:
+  list                       List matching jobs in queue order
+  files                      List a job's files. An unknown job and a job with no files both give an empty listing
+  pause                      Pause the queue, optionally for a duration
+  resume                     Resume the queue
+  pause-jobs                 Pause selected jobs
+  resume-jobs                Resume selected jobs
+  stop                       Stop a download and send the job to post-processing
+  set-priority               Change a job's priority and report its new zero-based position
+  set-category               Change a job's category
+  set-script                 Set or remove a job's script
+  set-post-processing-level  Set a job's post-processing level
+  move-job                   Move a job and report its new zero-based position
+  rename                     Rename a job, optionally setting its archive password
+  sort                       Sort the queue
+  set-speed-limit            Set the download speed limit
+  set-speed-limit-percent    Set the download speed limit as a percentage
+  clear-speed-limit          Clear the download speed limit
+  clear-on-finish-action     Clear the action scheduled for when the queue empties
+  move-files                 Move selected files within a job
+  delete                     Delete selected jobs or delete all jobs from the queue
+  delete-files               Permanently delete selected files from a queue job
+  set-on-finish-action       Schedule an action that takes the instance offline when the queue empties
+  help                       Print this message or the help of the given subcommand(s)
+
+Examples:
+  sabnzbd queue help list

@@ -1,0 +1,27 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Print this message or the help of the given subcommand(s)
+
+Usage: sabnzbd instance help [COMMAND]
+
+Commands:
+  status                  Show the instance status.
+  warnings                List past warnings from the instance
+  clear-warnings          Clear the instance's warnings.
+  log                     Show the instance's redacted log.
+  categories              List the instance's categories.
+  scripts                 List the instance's scripts
+  test-performance        Run the instance's performance test.
+  pause-post-processing   Pause post-processing.
+  resume-post-processing  Resume post-processing.
+  read-rss-feeds          Ask the instance to read its RSS feeds now.
+  scan-watched-folder     Ask the instance to scan its watched folder now.
+  reset-quota             Reset the instance's download quota.
+  shut-down               Shut down the running instance.
+  restart                 Restart the running instance.
+  help                    Print this message or the help of the given subcommand(s)
+
+Examples:
+  sabnzbd instance help status

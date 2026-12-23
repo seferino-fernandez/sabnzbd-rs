@@ -1,0 +1,28 @@
+---
+source: crates/sabnzbd-mcp/src/shared.rs
+expression: description
+---
+sabnzbd-mcp
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  read_only long=Some("read-only") short=None position=None required=false choices=[] default=["false"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+  version long=Some("version") short=Some('V') position=None required=false choices=[] default=[]
+sabnzbd-mcp completions
+  shell long=None short=None position=Some(1) required=true choices=["bash", "elvish", "fish", "nushell", "powershell", "zsh"] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd-mcp man
+  out_dir long=None short=None position=Some(1) required=true choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd-mcp help
+sabnzbd-mcp help completions
+sabnzbd-mcp help man
+sabnzbd-mcp help help

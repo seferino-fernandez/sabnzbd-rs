@@ -1,0 +1,11 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "deleted_job_count": 2,
+  "deleted_job_ids": [
+    "36a2de27-0dcf-4b26-8e94-8a0b50474b5d",
+    "84b3c171-951c-4316-b142-86031b7f14a9"
+  ]
+}

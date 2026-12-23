@@ -1,0 +1,42 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Run the instance's performance test and show the resulting status. SABnzbd writes up to 480 MiB to each of its temporary and completed folders and downloads up to 500 MiB from sabnzbd.org. Slow storage can make the test take more than 30 seconds. The request timeout is at least 10 minutes. The dashboard asks an outside service for the instance's public address. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.
+
+Usage: sabnzbd instance test-performance [OPTIONS]
+
+Options:
+  -o, --output <OUTPUT>
+          Output format
+
+          Possible values:
+          - table: Human-readable table (default)
+          - json:  JSON (pretty-printed)
+          - csv:   CSV with a header row. CSV cells are written as data, but because a spreadsheet may evaluate cells starting with `=`, `+`, `-` or `@` as formulas, open the file as text or import it with text columns
+          
+          [default: table]
+
+      --config <CONFIG>
+          Path to the local configuration file (SABNZBD_CONFIG).
+
+      --base-url <BASE_URL>
+          Override the instance base URL
+
+      --api-key <API_KEY>
+          Override the API key for this invocation. Warning: values passed via command-line flags may be visible to other local users in the process list and shell history; prefer SABNZBD_API_KEY or SABNZBD_API_KEY_FILE.
+
+      --nzb-key <NZB_KEY>
+          Override the NZB key for this invocation. Warning: values passed via command-line flags may be visible to other local users in the process list and shell history; prefer SABNZBD_NZB_KEY or SABNZBD_NZB_KEY_FILE.
+
+  -v, --verbose...
+          Increase logging from error: -v warn, -vv info, -vvv debug, -vvvv trace. Overrides SABNZBD_LOG_LEVEL and [log] level. RUST_LOG overrides this flag.
+
+  -q, --quiet...
+          Silence logging from error: -q off. Overrides SABNZBD_LOG_LEVEL and [log] level. RUST_LOG overrides this flag.
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  sabnzbd instance test-performance

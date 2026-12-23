@@ -1,0 +1,8 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
++-----------+-------+------+--------+
+| Logged at | Level | Text | Origin |
++===================================+
++-----------+-------+------+--------+

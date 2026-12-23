@@ -1,0 +1,5 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Reset the instance's download quota.

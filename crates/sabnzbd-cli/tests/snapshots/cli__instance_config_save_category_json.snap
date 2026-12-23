@@ -1,0 +1,16 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "name": "anime",
+  "order": 0,
+  "post_processing_level": "unpack",
+  "script": "ok.sh",
+  "folder": "Anime",
+  "indexer_categories": [
+    "Anime*",
+    "TV > Anime"
+  ],
+  "priority": "high"
+}

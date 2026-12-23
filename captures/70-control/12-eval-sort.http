@@ -1,0 +1,18 @@
+# call: eval_sort
+# note: undocumented
+# body: 12-eval-sort.json (52 bytes)
+
+> GET /api?mode=eval_sort&sort_string=%25sn%2FSeason+%25s%2F%25sn+-+S%250sE%250e.%25ext&job_name=Rig.Show.S01E02.1080p.WEB-RIG&multipart_label=&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:09:41 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 52

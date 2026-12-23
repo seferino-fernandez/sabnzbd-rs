@@ -1,0 +1,65 @@
+{
+  "history": {
+    "version": "5.1.3",
+    "total_size": "1.5 K",
+    "month_size": 1024,
+    "week_size": "1024",
+    "day_size": "0",
+    "noofslots": "2",
+    "ppslots": 0,
+    "last_history_update": "18446744073709551615",
+    "slots": [
+      {
+        "nzo_id": "edge-case-id",
+        "name": "password=job https://example.org/nzb?key=url-secret",
+        "nzb_name": "job.nzb",
+        "status": "qUiCk_ChEcK",
+        "category": "*",
+        "pp": "dOwNlOaD_oNlY",
+        "script": "None",
+        "url": "https://user:source-secret@example.org/nzb?key=url-secret",
+        "url_info": "/held+key&suffix/details?key=details-secret",
+        "report": "-",
+        "storage": "",
+        "path": false,
+        "bytes": 9007199254740993.0,
+        "download_time": "10",
+        "postproc_time": "0",
+        "completed": "1795385010",
+        "time_added": 0,
+        "fail_message": "password=failure-secret held+key&suffix",
+        "script_line": "apikey=script-secret",
+        "action_line": "token=action-secret",
+        "stage_log": [
+          {
+            "name": "Script",
+            "actions": [
+              "password=stage-secret",
+              ""
+            ]
+          }
+        ],
+        "md5sum": null,
+        "duplicate_key": "None",
+        "password": "job-password",
+        "archive": "1",
+        "loaded": 0,
+        "retry": true
+      },
+      {
+        "nzo_id": "future-status-id",
+        "name": "future.nzb",
+        "nzb_name": "future.nzb",
+        "status": "Future state held+key&suffix",
+        "pp": "U",
+        "bytes": "12",
+        "postproc_time": 37,
+        "completed": 1795385010,
+        "stage_log": [],
+        "archive": 0,
+        "loaded": "0",
+        "retry": "1"
+      }
+    ]
+  }
+}

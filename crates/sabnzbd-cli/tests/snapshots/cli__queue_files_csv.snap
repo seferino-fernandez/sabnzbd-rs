@@ -1,0 +1,9 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: "std::str::from_utf8(&assertion.get_output().stdout).unwrap()"
+---
+id,name,status,size_bytes,size_left_bytes,age_seconds,par2_set
+SABnzbd_nzf_lwbfpbda,pack.7z.par2,finished,628,0,95299200,
+SABnzbd_nzf_r_k9m7ot,pack.7z,active,716992,681574,95299200,
+SABnzbd_nzf_psfmy5hv,pack.7z.vol0+2.par2,queued,132356,136315,95299200,pack.7z
+SABnzbd_nzf_8ks1rvju,pack.7z.vol2+2.par2,queued,132356,136315,95299200,pack.7z

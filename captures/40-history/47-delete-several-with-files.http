@@ -1,0 +1,18 @@
+# call: history/delete
+# note: 
+# body: 47-delete-several-with-files.json (15 bytes)
+
+> GET /api?mode=history&name=delete&value=224dea1a-f84f-4960-8731-61a836706f36%2C851f96e0-4fd6-42b1-b228-eb6bf53ef0c4&archive=0&del_files=1&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:08:18 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 15

@@ -1,0 +1,18 @@
+# call: addurl
+# note: a URL that takes ten minutes to answer: the job stays Grabbing
+# body: 12-addurl-slow.json (66 bytes)
+
+> GET /api?mode=addurl&name=http%3A%2F%2Ffakenews%3A8000%2Fslow%2F600%2Fslow-golf.nzb%3Fapikey%3Drig-indexer-secret&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:30 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 66

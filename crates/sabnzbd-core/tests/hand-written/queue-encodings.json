@@ -1,0 +1,33 @@
+{
+  "queue": {
+    "version": "5.1.3", "status": "Idle", "paused": "1", "paused_all": 0,
+    "pause_int": "-1:59", "kbpersec": 1.25, "speedlimit_abs": null,
+    "mb": 2.5, "mbleft": "2.50", "timeleft": "1:02:03:04",
+    "noofslots": 3, "noofslots_total": "2",
+    "diskspace1": "1.25", "diskspace2": 1.25, "diskspacetotal1": 3, "diskspacetotal2": "3",
+    "have_quota": true, "quota": "1.5 G", "left_quota": "512 MB",
+    "cache_art": 7, "cache_size": "2 KB", "have_warnings": "1",
+    "finishaction": "shutdown_program",
+    "slots": [
+      {
+        "nzo_id": "checking-job", "index": "0", "filename": "password=title", "status": "Checking",
+        "priority": 0, "unpackopts": 1, "cat": "None", "script": "-", "password": "",
+        "labels": ["DUPLICATE", "ENCRYPTED", "INCOMPLETE", "UNWANTED", "WAIT 9 sec"],
+        "mb": 2, "mbleft": "1.25", "mbmissing": 0.5, "percentage": 38,
+        "direct_unpack": "02/11", "timeleft": "0:00:00", "avg_age": false, "time_added": 0
+      },
+      {
+        "nzo_id": "fetching-job", "index": 1, "filename": "Fetching data", "status": "Fetching",
+        "priority": "Repair", "unpackopts": "2", "cat": "*", "script": null,
+        "labels": [], "mb": 1, "mbleft": 1, "mbmissing": 0, "percentage": "0",
+        "timeleft": "27:04:05", "avg_age": "2h", "time_added": "1"
+      },
+      {
+        "nzo_id": "unknown-job", "index": 2, "filename": "Future job", "status": "New status",
+        "priority": "New priority", "unpackopts": 7, "cat": "movies",
+        "labels": [], "mb": 0, "mbleft": 0, "mbmissing": 0, "percentage": 0,
+        "timeleft": "0:00:00"
+      }
+    ]
+  }
+}

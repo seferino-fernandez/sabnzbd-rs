@@ -1,0 +1,58 @@
+# call: addfile
+# note: every shared add option, file part in `nzbfile`
+# body: 03-addfile-options.json (66 bytes)
+
+> POST /api HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> Content-Type: multipart/form-data; boundary=----rig-capture-boundary
+> Content-Length: 9496
+>
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="mode"
+>
+> addfile
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="nzbname"
+>
+> Rig.Show.S01E02.1080p.WEB-RIG
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="cat"
+>
+> tv
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="priority"
+>
+> 1
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="pp"
+>
+> 3
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="script"
+>
+> ok.sh
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="output"
+>
+> json
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="apikey"
+>
+> aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="nzbfile"; filename="slow-bravo.nzb"
+> Content-Type: application/octet-stream
+>
+> <8612 bytes: rig NZB file slow-bravo.nzb>
+> ------rig-capture-boundary--
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:30 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 66

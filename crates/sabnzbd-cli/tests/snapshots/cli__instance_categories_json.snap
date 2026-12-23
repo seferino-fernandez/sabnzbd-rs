@@ -1,0 +1,13 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "categories": [
+    "*",
+    "movies",
+    "tv",
+    "audio",
+    "software"
+  ]
+}

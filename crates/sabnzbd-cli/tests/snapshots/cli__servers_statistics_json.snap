@@ -1,0 +1,42 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "total_bytes": 3725147,
+  "month_bytes": 3725147,
+  "week_bytes": 3725147,
+  "day_bytes": 3725147,
+  "servers": {
+    "deadnews": {
+      "total_bytes": 0,
+      "month_bytes": 0,
+      "week_bytes": 0,
+      "day_bytes": 0,
+      "daily_bytes": {
+        "2026-11-22": 0
+      },
+      "articles_tried": {
+        "2026-11-22": 0
+      },
+      "articles_failed": {
+        "2026-11-22": 0
+      }
+    },
+    "fakenews": {
+      "total_bytes": 3725147,
+      "month_bytes": 3725147,
+      "week_bytes": 3725147,
+      "day_bytes": 3725147,
+      "daily_bytes": {
+        "2026-11-22": 3725147
+      },
+      "articles_tried": {
+        "2026-11-22": 106
+      },
+      "articles_failed": {
+        "2026-11-22": 22
+      }
+    }
+  }
+}

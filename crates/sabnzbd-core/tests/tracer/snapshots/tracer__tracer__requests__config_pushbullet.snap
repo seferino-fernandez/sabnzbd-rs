@@ -1,0 +1,27 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "pushbullet": {
+    "pushbullet_apikey": "********",
+    "pushbullet_cats": [
+      "*"
+    ],
+    "pushbullet_device": "",
+    "pushbullet_enable": false,
+    "pushbullet_prio_complete": true,
+    "pushbullet_prio_disk_full": true,
+    "pushbullet_prio_download": false,
+    "pushbullet_prio_error": false,
+    "pushbullet_prio_failed": true,
+    "pushbullet_prio_new_login": false,
+    "pushbullet_prio_other": true,
+    "pushbullet_prio_pause_resume": false,
+    "pushbullet_prio_pp": false,
+    "pushbullet_prio_queue_done": false,
+    "pushbullet_prio_quota": true,
+    "pushbullet_prio_startup": false,
+    "pushbullet_prio_warning": false
+  }
+}

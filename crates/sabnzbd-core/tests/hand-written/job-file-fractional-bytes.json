@@ -1,0 +1,6 @@
+{
+  "_fixture": "hand-written: a fractional exact size is invalid",
+  "files": [
+    {"nzf_id":"file-1","filename":"first.bin","status":"finished","bytes":628.0000000000000000001,"mbleft":0}
+  ]
+}

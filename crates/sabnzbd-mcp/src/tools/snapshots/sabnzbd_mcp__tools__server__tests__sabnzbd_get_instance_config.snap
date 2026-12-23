@@ -1,0 +1,32 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "servers": [
+    {
+      "account_expiration_date": null,
+      "articles_per_request": 2,
+      "certificate_verification": "strict",
+      "connections": 4,
+      "display_name": "quotanews",
+      "enabled": true,
+      "host": "fakenews",
+      "name": "quotanews",
+      "notes": null,
+      "optional": false,
+      "password": null,
+      "port": 1119,
+      "priority": 0,
+      "quota": "100G",
+      "quota_bytes": 107374182400,
+      "quota_counted_from_bytes": 214532,
+      "required": false,
+      "retention_seconds": null,
+      "timeout_seconds": 60,
+      "tls": false,
+      "tls_ciphers": null,
+      "username": null
+    }
+  ]
+}

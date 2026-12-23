@@ -1,0 +1,16 @@
+{
+  "config": {
+    "rss": [{
+      "name": "held+key&suffix",
+      "uri": ["https://reader:password@example.org/feed?token=hidden"],
+      "cat": "*",
+      "pp": "0",
+      "script": "None",
+      "priority": 0,
+      "enable": "1",
+      "filter10": ["tv", "2", "ok.sh", "from_SHOW_episode", "S01E02", 2, 0],
+      "filter2": ["", "", "deFAult", ">", "50M", -100, 1],
+      "filter11": ["*", "3", "None", "future-rule", "held+key&suffix", -1, true]
+    }]
+  }
+}

@@ -1,0 +1,18 @@
+# call: addurl
+# note: status true means a placeholder was queued
+# body: 10-addurl.json (66 bytes)
+
+> GET /api?mode=addurl&name=http%3A%2F%2Ffakenews%3A8000%2Fnzb%2Fslow-foxtrot.nzb&nzbname=Rig.From.Url&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:30 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 66

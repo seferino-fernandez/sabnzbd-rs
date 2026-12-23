@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in sabnzbd-core, the sabnzbd CLI or sabnzbd-mcp does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security problems privately instead: see SECURITY.md.
+        Remove API keys, passwords, hostnames and other private details from anything you paste.
+  - type: dropdown
+    id: crate
+    attributes:
+      label: Which part?
+      options:
+        - sabnzbd (CLI)
+        - sabnzbd-mcp (MCP server)
+        - sabnzbd-core (library)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: sabnzbd-rs version
+      description: Output of `sabnzbd --version` or `sabnzbd-mcp --version`, or the crate version
+    validations:
+      required: true
+  - type: input
+    id: sabnzbd-version
+    attributes:
+      label: SABnzbd version
+      description: Output of `sabnzbd version`
+  - type: input
+    id: install
+    attributes:
+      label: How you installed it and on what OS
+      placeholder: Homebrew on macOS 15, cargo binstall on Debian 13, ...
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The command or tool call, what you expected, and what you got. Add `-vvv` for the CLI or `-v` for the MCP server to log each request.
+      render: shell
+    validations:
+      required: true

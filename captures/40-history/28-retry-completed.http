@@ -1,0 +1,18 @@
+# call: retry
+# note: a completed job cannot be retried
+# body: 28-retry-completed.json (46 bytes)
+
+> GET /api?mode=retry&value=851f96e0-4fd6-42b1-b228-eb6bf53ef0c4&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:08:06 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 46

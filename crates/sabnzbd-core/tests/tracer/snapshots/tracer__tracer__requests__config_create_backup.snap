@@ -1,0 +1,8 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "message": "/config/Downloads/complete/sabnzbd_backup_5.1.3_2026.11.22_22.09.24.zip",
+  "passed": true
+}

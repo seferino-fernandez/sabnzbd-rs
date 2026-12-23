@@ -1,0 +1,16 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "folder": "Anime",
+  "indexer_categories": [
+    "Anime*",
+    "TV > Anime"
+  ],
+  "name": "anime",
+  "order": 0,
+  "post_processing_level": "unpack",
+  "priority": "high",
+  "script": "ok.sh"
+}

@@ -1,0 +1,48 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stable
+---
+{
+  "settings": [
+    {
+      "setting": "config_file",
+      "value": "config.toml",
+      "source": "flag"
+    },
+    {
+      "setting": "credential",
+      "value": "api_key",
+      "source": "file"
+    },
+    {
+      "setting": "base_url",
+      "value": "http://127.0.0.1:12345/sabnzbd/",
+      "source": "flag"
+    },
+    {
+      "setting": "http.request_timeout_secs",
+      "value": 45,
+      "source": "file"
+    },
+    {
+      "setting": "http.connect_timeout_secs",
+      "value": 17,
+      "source": "environment"
+    },
+    {
+      "setting": "http.ca_cert_file",
+      "value": null,
+      "source": "default"
+    },
+    {
+      "setting": "http.danger_accept_invalid_certs",
+      "value": false,
+      "source": "default"
+    },
+    {
+      "setting": "log.level",
+      "value": "error",
+      "source": "file"
+    }
+  ]
+}

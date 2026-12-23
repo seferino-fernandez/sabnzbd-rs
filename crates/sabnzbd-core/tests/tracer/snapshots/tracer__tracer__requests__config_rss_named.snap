@@ -1,0 +1,30 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "rss": [
+    {
+      "category": "tv",
+      "enabled": false,
+      "filters": [
+        {
+          "category": null,
+          "enabled": true,
+          "kind": "accept",
+          "post_processing_level": null,
+          "priority": null,
+          "script": null,
+          "text": "*"
+        }
+      ],
+      "name": "rigfeed",
+      "post_processing_level": "delete",
+      "priority": "high",
+      "script": null,
+      "urls": [
+        "http://fakenews:8000/nzb/feed.xml"
+      ]
+    }
+  ]
+}

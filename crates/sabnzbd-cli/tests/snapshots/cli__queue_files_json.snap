@@ -1,0 +1,44 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: "std::str::from_utf8(&assertion.get_output().stdout).unwrap()"
+---
+{
+  "job_files": [
+    {
+      "id": "SABnzbd_nzf_lwbfpbda",
+      "name": "pack.7z.par2",
+      "status": "finished",
+      "size_bytes": 628,
+      "size_left_bytes": 0,
+      "age_seconds": 95299200,
+      "par2_set": null
+    },
+    {
+      "id": "SABnzbd_nzf_r_k9m7ot",
+      "name": "pack.7z",
+      "status": "active",
+      "size_bytes": 716992,
+      "size_left_bytes": 681574,
+      "age_seconds": 95299200,
+      "par2_set": null
+    },
+    {
+      "id": "SABnzbd_nzf_psfmy5hv",
+      "name": "pack.7z.vol0+2.par2",
+      "status": "queued",
+      "size_bytes": 132356,
+      "size_left_bytes": 136315,
+      "age_seconds": 95299200,
+      "par2_set": "pack.7z"
+    },
+    {
+      "id": "SABnzbd_nzf_8ks1rvju",
+      "name": "pack.7z.vol2+2.par2",
+      "status": "queued",
+      "size_bytes": 132356,
+      "size_left_bytes": 136315,
+      "age_seconds": 95299200,
+      "par2_set": "pack.7z"
+    }
+  ]
+}

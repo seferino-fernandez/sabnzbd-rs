@@ -1,0 +1,6 @@
+{
+  "_fixture": "Hand-written to exercise rejection of a malformed required timestamp",
+  "warnings": [
+    {"type": "ERROR", "text": "invalid timestamp follows", "time": "held+key&suffix", "origin": "interface.py444"}
+  ]
+}

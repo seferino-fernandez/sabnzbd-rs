@@ -1,0 +1,25 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "account_expiration_date": null,
+  "articles_per_request": 2,
+  "certificate_verification": "strict",
+  "connections": 1,
+  "display_name": "backup2",
+  "enabled": true,
+  "host": "",
+  "name": "backup2",
+  "notes": null,
+  "optional": false,
+  "password": null,
+  "port": 119,
+  "priority": 0,
+  "required": false,
+  "retention_seconds": null,
+  "timeout_seconds": 60,
+  "tls": false,
+  "tls_ciphers": null,
+  "username": null
+}

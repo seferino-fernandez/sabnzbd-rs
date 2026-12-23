@@ -1,0 +1,17 @@
+{
+  "total": 101,
+  "month": 404,
+  "week": 303,
+  "day": 202,
+  "servers": {
+    "fakenews": {
+      "total": 1001,
+      "month": 4004,
+      "week": 3003,
+      "day": 2002,
+      "daily": {"2026-11-22": 5005},
+      "articles_tried": {"2026-11-22": 6},
+      "articles_success": {"2026-11-22": 7}
+    }
+  }
+}

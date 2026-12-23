@@ -1,0 +1,52 @@
+<!DOCTYPE html PUBLIC
+"-//W3C//DTD XHTML 1.0 Transitional//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"></meta>
+    <title>500 Internal Server Error</title>
+    <style type="text/css">
+    #powered_by {
+        margin-top: 20px;
+        border-top: 2px solid black;
+        font-style: italic;
+    }
+
+    #traceback {
+        color: red;
+    }
+    </style>
+</head>
+    <body>
+        <h2>500 Internal Server Error</h2>
+        <p>The server encountered an unexpected condition which prevented it from fulfilling the request.</p>
+        <pre id="traceback">Traceback (most recent call last):
+  File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py", line 659, in respond
+    self._do_respond(path_info)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py", line 718, in _do_respond
+    response.body = self.handler()
+                    ~~~~~~~~~~~~^^
+  File "/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py", line 223, in __call__
+    self.body = self.oldhandler(*args, **kwargs)
+                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py", line 54, in __call__
+    return self.callable(*self.args, **self.kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/sabnzbd/sabnzbd/interface.py", line 199, in internal_wrap
+    if msg := check_apikey(kwargs, api_route=api_route):
+              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/sabnzbd/sabnzbd/interface.py", line 407, in check_apikey
+    req_access = sabnzbd.api.api_level(mode, name)
+  File "/app/sabnzbd/sabnzbd/api.py", line 1181, in api_level
+    if mode in _api_table:
+       ^^^^^^^^^^^^^^^^^^
+TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+</pre>
+    <div id="powered_by">
+      <span>
+        Powered by <a href="http://www.cherrypy.dev">CherryPy 18.10.0</a>
+      </span>
+    </div>
+    </body>
+</html>

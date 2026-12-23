@@ -1,0 +1,19 @@
+# call: version
+# note: inet_exposure 2: level 1 allowed for an external client
+# body: 01-external-version.json (19 bytes)
+
+> GET /api?mode=version&output=json HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> X-Forwarded-For: 8.8.8.8
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:10:23 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 19

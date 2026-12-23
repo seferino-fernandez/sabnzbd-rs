@@ -1,0 +1,182 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "change_counter": 164,
+  "day_bytes": 2831155,
+  "job_count": 4,
+  "jobs": [
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "*",
+      "completed_at": "2026-11-22T22:03:30Z",
+      "completed_folder": null,
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": "fakenews/80/0",
+      "failure_message": "URL Fetching failed; File not on server",
+      "id": "59176320-a424-4072-97e2-d4d2612582d3",
+      "md5sum": null,
+      "name": "Rig.Url.Missing - http://fakenews:8000/nzb/nope.nzb",
+      "nzb_name": "http://fakenews:8000/nzb/nope.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "download_only",
+      "post_processing_time_seconds": null,
+      "report": "future",
+      "retryable": true,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 0,
+      "source_url": "http://fakenews:8000/nzb/nope.nzb",
+      "stage_log": [
+        {
+          "lines": [
+            "http://fakenews:8000/nzb/nope.nzb",
+            "URL Fetching failed",
+            " File not on server"
+          ],
+          "stage": "Source"
+        }
+      ],
+      "status": "failed",
+      "temporary_folder": null
+    },
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "*",
+      "completed_at": "2026-11-22T22:03:30Z",
+      "completed_folder": null,
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": "fakenews/80/0",
+      "failure_message": "URL Fetching failed; Empty NZB file garbage.nzb",
+      "id": "c8f1e616-5d88-4b0b-88dd-816b443b43be",
+      "md5sum": null,
+      "name": "Rig.Url.Garbage - http://fakenews:8000/nzb/garbage.nzb",
+      "nzb_name": "http://fakenews:8000/nzb/garbage.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "download_only",
+      "post_processing_time_seconds": null,
+      "report": "future",
+      "retryable": true,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 0,
+      "source_url": "http://fakenews:8000/nzb/garbage.nzb",
+      "stage_log": [
+        {
+          "lines": [
+            "http://fakenews:8000/nzb/garbage.nzb",
+            "URL Fetching failed",
+            " Empty NZB file garbage.nzb"
+          ],
+          "stage": "Source"
+        }
+      ],
+      "status": "failed",
+      "temporary_folder": null
+    },
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "*",
+      "completed_at": "2026-11-22T22:02:57Z",
+      "completed_folder": "/config/Downloads/incomplete/Rig.Gone",
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": null,
+      "failure_message": "Download failed - Not on your server(s) - https://sabnzbd.org/not-complete",
+      "id": "2156828d-f499-479f-8eb7-ec1d0ac7af55",
+      "md5sum": "3ac7a04a8c5a78a128c02c532b5d3e4a",
+      "name": "Rig.Gone",
+      "nzb_name": "gone.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "delete",
+      "post_processing_time_seconds": null,
+      "report": null,
+      "retryable": true,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 0,
+      "source_url": null,
+      "stage_log": [
+        {
+          "lines": [
+            "gone.nzb"
+          ],
+          "stage": "Source"
+        },
+        {
+          "lines": [
+            "4 articles were missing",
+            "Download failed - Not on your server(s) - https://sabnzbd.org/not-complete"
+          ],
+          "stage": "Download"
+        }
+      ],
+      "status": "failed",
+      "temporary_folder": "/config/Downloads/incomplete/Rig.Gone"
+    },
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "*",
+      "completed_at": "2026-11-22T22:02:57Z",
+      "completed_folder": "/config/Downloads/incomplete/Rig.Gone.Two",
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": null,
+      "failure_message": "Download failed - Not on your server(s) - https://sabnzbd.org/not-complete",
+      "id": "ef24cc67-0831-4294-927d-155d9962d6c5",
+      "md5sum": "3ca2c733463a4af725c27be7f35cb632",
+      "name": "Rig.Gone.Two",
+      "nzb_name": "gone-2.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "delete",
+      "post_processing_time_seconds": null,
+      "report": null,
+      "retryable": true,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 0,
+      "source_url": null,
+      "stage_log": [
+        {
+          "lines": [
+            "gone-2.nzb"
+          ],
+          "stage": "Source"
+        },
+        {
+          "lines": [
+            "5 articles were missing",
+            "Download failed - Not on your server(s) - https://sabnzbd.org/not-complete"
+          ],
+          "stage": "Download"
+        }
+      ],
+      "status": "failed",
+      "temporary_folder": "/config/Downloads/incomplete/Rig.Gone.Two"
+    }
+  ],
+  "month_bytes": 2831155,
+  "post_processing_jobs": 0,
+  "total_bytes": 2831155,
+  "version": "5.1.3",
+  "week_bytes": 2831155
+}

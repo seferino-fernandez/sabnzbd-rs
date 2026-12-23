@@ -1,0 +1,11 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "logging": {
+    "log_backups": 5,
+    "log_level": 1,
+    "max_log_size": 5242880
+  }
+}

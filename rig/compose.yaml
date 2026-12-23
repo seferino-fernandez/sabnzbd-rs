@@ -1,0 +1,57 @@
+# Throwaway rig for capturing real SABnzbd 5.1 API exchanges.
+# Never point the capture tools at a real instance: they delete jobs,
+# rotate keys and rewrite configuration.
+name: sabnzbd-captures
+
+x-image: &rig-image lscr.io/linuxserver/sabnzbd:5.1.3-ls282@sha256:d225bbab93f54784c115a3b1d89711e469b1969c9f32aa6ebb11fb03b5804431
+
+networks:
+  default:
+    internal: true
+  ingress: {}
+
+services:
+  # Only this fixed-destination relay joins the published-port network.
+  api-port:
+    image: *rig-image
+    entrypoint: ["busybox", "nc", "-lk", "-p", "8080", "-e", "busybox", "nc", "sabnzbd", "8080"]
+    networks: [default, ingress]
+    ports:
+      - "127.0.0.1:${RIG_PORT:-18080}:8080"
+
+  # The live suite enables HTTPS on SABnzbd itself. A capture never starts this relay.
+  https-port:
+    profiles: [live]
+    image: *rig-image
+    entrypoint: ["busybox", "nc", "-lk", "-p", "9090", "-e", "busybox", "nc", "sabnzbd", "9090"]
+    networks: [default, ingress]
+    ports:
+      - "127.0.0.1::9090"
+
+  sabnzbd:
+    image: *rig-image
+    hostname: sabnzbd
+    environment:
+      PUID: "${RIG_UID:-1000}"
+      PGID: "${RIG_GID:-1000}"
+      TZ: Etc/UTC
+    volumes:
+      - "${RIG_STATE:-./.state}/config:/config"
+      - "./scripts:/scripts:ro"
+      - "${RIG_STATE:-./.state}/nzb:/nzb:ro"
+
+  # Fake news server (NNTP on 1119) and NZB web host (HTTP on 8000).
+  # Reuses the SABnzbd image only for its Python interpreter.
+  fakenews:
+    image: *rig-image
+    hostname: fakenews
+    networks:
+      default:
+        aliases: [fakenews.local]
+    entrypoint: ["python3", "-u", "/rig/fake_news.py"]
+    environment:
+      PAYLOAD_DIR: /state/payload
+      NZB_DIR: /state/nzb
+    volumes:
+      - ".:/rig:ro"
+      - "${RIG_STATE:-./.state}:/state:ro"

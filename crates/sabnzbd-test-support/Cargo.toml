@@ -1,0 +1,16 @@
+[package]
+name = "sabnzbd-test-support"
+version.workspace = true
+publish = false
+description = "Capture-backed HTTP fixtures for sabnzbd-rs workspace tests"
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+sabnzbd-core = { version = "0.1.0", path = "../sabnzbd-core", default-features = false }
+wiremock.workspace = true
+
+[lints]
+workspace = true

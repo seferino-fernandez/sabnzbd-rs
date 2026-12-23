@@ -1,0 +1,126 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+[
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "error",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "_cplogging.py213",
+    "text": "[22/Nov/2026:22:02:26] HTTP \nTraceback (most recent call last):\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 659, in respond\n    self._do_respond(path_info)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 718, in _do_respond\n    response.body = self.handler()\n                    ~~~~~~~~~~~~^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py\", line 223, in __call__\n    self.body = self.oldhandler(*args, **kwargs)\n                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py\", line 54, in __call__\n    return self.callable(*self.args, **self.kwargs)\n           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 199, in internal_wrap\n    if msg := check_apikey(kwargs, api_route=api_route):\n              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 407, in check_apikey\n    req_access = sabnzbd.api.api_level(mode, name)\n  File \"/app/sabnzbd/sabnzbd/api.py\", line 1181, in api_level\n    if mode in _api_table:\n       ^^^^^^^^^^^^^^^^^^\nTypeError: cannot use 'list' as a dict key (unhashable type: 'list')\n"
+  },
+  {
+    "level": "error",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "_cplogging.py213",
+    "text": "[22/Nov/2026:22:02:26] HTTP \nTraceback (most recent call last):\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 659, in respond\n    self._do_respond(path_info)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 718, in _do_respond\n    response.body = self.handler()\n                    ~~~~~~~~~~~~^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py\", line 223, in __call__\n    self.body = self.oldhandler(*args, **kwargs)\n                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py\", line 54, in __call__\n    return self.callable(*self.args, **self.kwargs)\n           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 199, in internal_wrap\n    if msg := check_apikey(kwargs, api_route=api_route):\n              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 407, in check_apikey\n    req_access = sabnzbd.api.api_level(mode, name)\n  File \"/app/sabnzbd/sabnzbd/api.py\", line 1181, in api_level\n    if mode in _api_table:\n       ^^^^^^^^^^^^^^^^^^\nTypeError: cannot use 'list' as a dict key (unhashable type: 'list')\n"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "Refused connection with hostname \"sabnzbd.example.com\" from: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "Refused connection with hostname \"sabnzbd.example.com\" from: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:26Z",
+    "origin": "interface.py444",
+    "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:27Z",
+    "origin": "object.py414",
+    "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:02:27Z",
+    "origin": "object.py438",
+    "text": "Empty NZB file empty.nzb"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:03:30Z",
+    "origin": "object.py414",
+    "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:08:09Z",
+    "origin": "object.py414",
+    "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+  },
+  {
+    "level": "warning",
+    "logged_at": "2026-11-22T22:08:12Z",
+    "origin": "object.py414",
+    "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+  }
+]

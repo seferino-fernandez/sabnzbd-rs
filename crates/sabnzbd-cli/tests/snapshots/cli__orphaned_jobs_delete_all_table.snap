@@ -1,0 +1,5 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Requested deletion of all orphaned jobs and their files.

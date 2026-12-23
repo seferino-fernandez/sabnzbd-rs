@@ -1,0 +1,20 @@
+# call: (no mode)
+# note: a JSON request body is not read
+# body: 17-key-in-json-body.html (16 bytes)
+
+> POST /api HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> Content-Type: application/json
+> Content-Length: 81
+>
+> {"mode": "queue", "output": "json", "apikey": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+
+< HTTP/1.1 403 Forbidden
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Vary: Accept-Encoding
+< Content-Length: 16

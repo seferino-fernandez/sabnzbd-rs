@@ -1,0 +1,1839 @@
+---
+source: crates/sabnzbd-mcp/tests/stdio.rs
+expression: list
+---
+{
+  "cacheScope": "private",
+  "resultType": "complete",
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Aborts post-processing for one history job and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd 5.1.3 checks only the first job in post-processing and can report another existing job as missing.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "History job ID from `sabnzbd_list_history`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_abort_post_processing",
+      "title": "Abort post-processing"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Adds one job from a path on the SABnzbd instance's machine and returns the total job count and the first 100 job IDs reported by the instance. The instance reads the file directly. An archive of NZBs can yield several IDs, and success can include jobs sent straight to failed history because of duplicate detection or unwanted extensions, whose settings the instance config read shows in section misc. SABnzbd reads an archive password embedded in the job name as name{{password}} or name/password.",
+      "inputSchema": {
+        "$defs": {
+          "PostProcessingLevel": {
+            "enum": [
+              "download_only",
+              "repair",
+              "unpack",
+              "delete"
+            ]
+          },
+          "Priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "force"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "A category's name, as the category list gives it. Omitted or \"*\", the category default applies. The instance config read shows category defaults in section categories.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instance_path": {
+            "description": "Path on the `SABnzbd` instance's machine, read by the instance.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The job's name. Omitted, the instance determines the name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "no_script": {
+            "default": false,
+            "description": "Runs no script when true and cannot be combined with script. Omitted or false, the script choice is unaffected.",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "Archive password the job's files need.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paused": {
+            "default": false,
+            "description": "Adds the job paused when true and cannot be combined with priority. Omitted or false, scheduling follows the selected priority or the category default.",
+            "type": "boolean"
+          },
+          "post_processing_level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PostProcessingLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Post-processing level. Omitted, the category default applies."
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scheduling priority. Omitted, the category default applies unless paused is true."
+          },
+          "script": {
+            "description": "A script's name, as the script list gives it. Omitted, the category default applies unless `no_script` is true.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "instance_path"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_add_nzb_instance_path",
+      "title": "Add NZB from instance path"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Adds one job by uploading a file from the MCP server's machine and returns the total job count and the first 100 job IDs reported by the instance. This tool checks the filename extension locally, since SABnzbd accepts some uploads with other extensions. An archive of NZBs can yield several IDs, and success can include jobs sent straight to failed history because of duplicate detection or unwanted extensions, whose settings the instance config read shows in section misc. SABnzbd reads an archive password embedded in the job name as name{{password}} or name/password.",
+      "inputSchema": {
+        "$defs": {
+          "PostProcessingLevel": {
+            "enum": [
+              "download_only",
+              "repair",
+              "unpack",
+              "delete"
+            ]
+          },
+          "Priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "force"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "A category's name, as the category list gives it. Omitted or \"*\", the category default applies. The instance config read shows category defaults in section categories.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "local_path": {
+            "description": "Absolute path on the MCP server's machine, ending in .nzb, .gz, .bz2, .zip, .rar or .7z (case-insensitive). Tilde expansion is disabled. Links to regular files are followed, and the whole file is read.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The job's name. Omitted, the instance determines the name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "no_script": {
+            "default": false,
+            "description": "Runs no script when true and cannot be combined with script. Omitted or false, the script choice is unaffected.",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "Archive password the job's files need.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paused": {
+            "default": false,
+            "description": "Adds the job paused when true and cannot be combined with priority. Omitted or false, scheduling follows the selected priority or the category default.",
+            "type": "boolean"
+          },
+          "post_processing_level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PostProcessingLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Post-processing level. Omitted, the category default applies."
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scheduling priority. Omitted, the category default applies unless paused is true."
+          },
+          "script": {
+            "description": "A script's name, as the script list gives it. Omitted, the category default applies unless `no_script` is true.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "local_path"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_add_nzb_upload",
+      "title": "Add NZB upload"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Adds one job by URL and returns the total job count and the first 100 job IDs reported by the instance. The instance queues a placeholder and fetches the NZB later. An archive of NZBs can yield several IDs, and success can include jobs sent straight to failed history because of duplicate detection or unwanted extensions, whose settings the instance config read shows in section misc. SABnzbd reads an archive password embedded in the job name as name{{password}} or name/password.",
+      "inputSchema": {
+        "$defs": {
+          "PostProcessingLevel": {
+            "enum": [
+              "download_only",
+              "repair",
+              "unpack",
+              "delete"
+            ]
+          },
+          "Priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "force"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "A category's name, as the category list gives it. Omitted or \"*\", the category default applies. The instance config read shows category defaults in section categories.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "The job's name. Omitted, the instance determines the name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "no_script": {
+            "default": false,
+            "description": "Runs no script when true and cannot be combined with script. Omitted or false, the script choice is unaffected.",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "Archive password the job's files need.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paused": {
+            "default": false,
+            "description": "Adds the job paused when true and cannot be combined with priority. Omitted or false, scheduling follows the selected priority or the category default.",
+            "type": "boolean"
+          },
+          "post_processing_level": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PostProcessingLevel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Post-processing level. Omitted, the category default applies."
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Priority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scheduling priority. Omitted, the category default applies unless paused is true."
+          },
+          "script": {
+            "description": "A script's name, as the script list gives it. Omitted, the category default applies unless `no_script` is true.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "HTTP or HTTPS URL that the `SABnzbd` instance fetches.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_add_nzb_url",
+      "title": "Add NZB URL"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Archives matching history jobs and returns an empty object on acceptance or a tool error if the instance refuses the call. The tool sabnzbd_archive_history_jobs selects explicit job IDs. Archived jobs cannot be moved back, and an instance with its archive disabled deletes them permanently. The disable_archive setting in section misc of sabnzbd_get_instance_config shows whether the archive is disabled.",
+      "inputSchema": {
+        "$defs": {
+          "HistorySelection": {
+            "enum": [
+              "failed",
+              "completed"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "only": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HistorySelection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Selects only failed or only completed jobs. Omitted, every history job is eligible."
+          },
+          "search": {
+            "description": "Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_archive_all_history_jobs",
+      "title": "Archive all history jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Archives history jobs selected by ID and returns an empty object on acceptance or a tool error if the instance refuses the call. The tool sabnzbd_archive_all_history_jobs selects jobs in bulk. Archived jobs cannot be moved back, and an instance with its archive disabled deletes them permanently. The disable_archive setting in section misc of sabnzbd_get_instance_config shows whether the archive is disabled.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_ids": {
+            "description": "History job IDs from `sabnzbd_list_history`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_archive_history_jobs",
+      "title": "Archive history jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Checks the configured credential and returns the kind of key the instance reports. An invalid key is refused.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_check_credential",
+      "title": "Check credential"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Clears the instance's download speed limit and returns an empty object on acceptance or a tool error if the instance refuses the call. Downloads can then run as fast as the instance can download. The instance refuses this call when its config is locked, as shown by config_lock in the misc section of the instance config read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_clear_speed_limit",
+      "title": "Clear speed limit"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Deletes history jobs in bulk by status or name and returns an empty object on acceptance or a tool error if the instance refuses the call. With or without only, the jobs it matches are deleted from the history and from the archive alike. With delete_files, the instance also deletes what failed jobs left in the temporary folder, and files in the completed folder always stay. With only: completed, delete_files deletes nothing.",
+      "inputSchema": {
+        "$defs": {
+          "HistorySelection": {
+            "enum": [
+              "failed",
+              "completed"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "delete_files": {
+            "default": false,
+            "description": "Also deletes what failed jobs left in the temporary folder. Omitted, those files stay. With only: completed, no files are deleted.",
+            "type": "boolean"
+          },
+          "only": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/HistorySelection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Selects only failed or only completed jobs. Omitted, every history job is eligible."
+          },
+          "search": {
+            "description": "Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_all_history_jobs",
+      "title": "Delete all history jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Permanently deletes every orphaned job's folder and all files in those folders and returns an empty object on acceptance or a tool error if the instance refuses the call. The folder names are in orphaned_jobs from sabnzbd_get_instance_status. The tool sabnzbd_delete_orphaned_job selects one folder.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_all_orphaned_jobs",
+      "title": "Delete all orphaned jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Deletes all queue jobs matching the optional search and returns the total deleted job count and first 100 deleted IDs. Omitting search selects every queue job, and deletion always removes what selected jobs have downloaded so far. The tool sabnzbd_delete_queue_jobs selects jobs by ID. An empty selection returns an empty ID list.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "search": {
+            "description": "Plain substring of the job name. Omitted, every queue job is selected.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_all_queue_jobs",
+      "title": "Delete all queue jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Deletes selected history jobs permanently from the history or archive and returns an empty object on acceptance or a tool error if the instance refuses the call. The tool sabnzbd_delete_all_history_jobs selects jobs in bulk. With delete_files, the instance also deletes what failed jobs left in the temporary folder, and files in the completed folder always stay. Deleting a job in post-processing reports acceptance without removing the job.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "delete_files": {
+            "default": false,
+            "description": "Also deletes what failed jobs left in the temporary folder. Omitted, those files stay. Completed downloads always stay.",
+            "type": "boolean"
+          },
+          "job_ids": {
+            "description": "History job IDs from `sabnzbd_list_history`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_history_jobs",
+      "title": "Delete history jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Deletes selected job files from one queue job and returns the total count and first 100 IDs for each group of deleted and missing IDs. This skips files in a job by removing them from its download for good. The rest of the queue job stays in place.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "file_ids": {
+            "description": "IDs of the job files to delete, from `sabnzbd_list_job_files`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "job_id": {
+            "description": "Queue job ID from `sabnzbd_list_queue`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "file_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_job_files",
+      "title": "Delete job files"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Permanently deletes one orphaned job's folder and every file in it and returns an empty object on acceptance or a tool error if the instance refuses the call. The folder names are in orphaned_jobs from sabnzbd_get_instance_status. The tool sabnzbd_delete_all_orphaned_jobs deletes them in bulk. The instance can accept a missing folder and reports a name outside the temporary folder as a missing job.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Folder name from `orphaned_jobs` in the result of `sabnzbd_get_instance_status`.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_orphaned_job",
+      "title": "Delete orphaned job"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Deletes queue jobs selected by ID for good and returns the total count and first 100 IDs for each group of deleted and missing IDs. The tool sabnzbd_delete_all_queue_jobs selects jobs by name or clears the queue. Unless delete_files is set, what each job has downloaded so far stays in the temporary folder.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "delete_files": {
+            "default": false,
+            "description": "Also deletes what the jobs have downloaded so far. Unset, those files stay in the temporary folder.",
+            "type": "boolean"
+          },
+          "job_ids": {
+            "description": "IDs of the queue jobs to remove, from `sabnzbd_list_queue`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_delete_queue_jobs",
+      "title": "Delete queue jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Gets the instance config and returns the selected section or named entry, or everything without a section. This MCP server cannot change the instance config. This read gives the settings behind the folders shown by sabnzbd_get_instance_status. Reading section categories rebuilds the built-in categories if the default category was removed outside this toolkit.",
+      "inputSchema": {
+        "$defs": {
+          "Section": {
+            "enum": [
+              "misc",
+              "logging",
+              "ncenter",
+              "acenter",
+              "ntfosd",
+              "prowl",
+              "pushover",
+              "pushbullet",
+              "apprise",
+              "nscript",
+              "servers",
+              "categories",
+              "rss",
+              "sorters"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "A setting name, or a server, category, RSS feed or sorter name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "section": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Section"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Section to read. Omitted, every section is returned."
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_get_instance_config",
+      "title": "Get instance config"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Gets the instance status with the folders the instance is using now, its servers, warnings and orphaned jobs. The sabnzbd_get_instance_config tool gives the settings behind those folders. The dashboard is skipped by default. Including it asks an outside service for the instance's public address, which can be rate-limited or take 3 to 8 seconds without working DNS.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "include_dashboard": {
+            "default": false,
+            "description": "Includes the dashboard when true. Omitted or false skips the external address lookup.",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_get_instance_status",
+      "title": "Get instance status"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Gets server statistics and returns transfer totals for the instance and each server. Per-day figures are omitted unless days is given. The window ends on the newest day any server has figures for. On an instance idle for a week, days: 7 returns the week before it went idle.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "description": "Calendar days to include, ending on the newest day in any server's figures. Omitted, the per-day maps are left out.",
+            "format": "uint32",
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_get_server_statistics",
+      "title": "Get server statistics"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Gets the SABnzbd instance version and returns its version string.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_get_version",
+      "title": "Get version"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Lists category names, with \"*\" for the default category. If the default category was removed outside this toolkit, reading the list rebuilds it and resets movies, tv, audio and software to their defaults.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_categories",
+      "title": "List categories"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Lists history jobs, including jobs in post-processing, and returns matching jobs with the instance's count in job_count. The default page holds up to 20 jobs and omits stage logs. Search treats asterisks and spaces as wildcards, and setting archive searches only the archive. The failed_only argument is the same filter as statuses holding only failed, and the two cannot be given together.",
+      "inputSchema": {
+        "$defs": {
+          "HistoryJobStatus": {
+            "enum": [
+              "completed",
+              "failed",
+              "waiting",
+              "quick_check",
+              "verifying",
+              "repairing",
+              "fetching",
+              "extracting",
+              "moving",
+              "running"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "archive": {
+            "default": false,
+            "description": "Lists the archive instead of the normal history. Omitted, only the normal history is listed.",
+            "type": "boolean"
+          },
+          "categories": {
+            "description": "Category names from `sabnzbd_list_categories`, including \"*\" for the default category. Omitted, all categories match.",
+            "items": {
+              "description": "A category used in a comma-separated listing filter.",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "failed_only": {
+            "default": false,
+            "description": "Selects only failed jobs, equivalent to statuses containing only failed. It cannot be used with statuses.",
+            "type": "boolean"
+          },
+          "include_stage_log": {
+            "default": false,
+            "description": "Includes each job's stage log. Omitted, stage logs are left out.",
+            "type": "boolean"
+          },
+          "job_ids": {
+            "description": "History job IDs from `sabnzbd_list_history`. Omitted, all matching jobs are eligible.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": 20,
+            "description": "Maximum jobs to return. The default of 20 leaves later jobs for another page.",
+            "format": "uint32",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "search": {
+            "description": "Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "description": "Number of matching jobs to skip from the top, zero by default.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "statuses": {
+            "description": "History statuses to include. Omitted, all statuses match unless `failed_only` is true.",
+            "items": {
+              "$ref": "#/$defs/HistoryJobStatus"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_history",
+      "title": "List history"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Lists job files for one queue job and returns a page of files and the total before paging. The default page holds up to 100 job files and leaves later files for another page. An unknown queue job returns the same empty list as a job with no files.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "Queue job ID from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "description": "Maximum job files to return. The default of 100 leaves later files for another page.",
+            "format": "uint",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "start": {
+            "default": 0,
+            "description": "Number of job files to skip from the top. The default is zero.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_job_files",
+      "title": "List job files"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Lists queue jobs and returns the queue with matching jobs in queue order. Search matches a plain substring of the job name. The default page holds up to 20 jobs. The instance count in jobs_matching_search ignores the category and priority filters, so a filtered page with limit jobs may have more.",
+      "inputSchema": {
+        "$defs": {
+          "Priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "force"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "categories": {
+            "description": "A category's name, as `sabnzbd_list_categories` gives it. The default category is \"*\". Omitted, all categories match.",
+            "items": {
+              "description": "A category used in a comma-separated listing filter.",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "job_ids": {
+            "description": "Queue job IDs from `sabnzbd_list_queue`. Omitted, all matching jobs are eligible.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": 20,
+            "description": "Maximum jobs to return. The default of 20 leaves later jobs for another page.",
+            "format": "uint32",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "priorities": {
+            "description": "Scheduling priorities to include. Omitted, all priorities match.",
+            "items": {
+              "$ref": "#/$defs/Priority"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "search": {
+            "description": "Plain substring of the job name. Omitted, all names match.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "description": "Number of matching jobs to skip from the top, zero by default.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_queue",
+      "title": "List queue"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Lists available post-processing script names. The instance's leading None choice is omitted.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_scripts",
+      "title": "List scripts"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Lists warnings and errors the instance has logged. Each warning records a past event.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_warnings",
+      "title": "List warnings"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Marks selected history jobs as completed and returns an empty object on acceptance or a tool error if the instance refuses the call. This deletes each job's temporary folder, so the jobs can no longer be retried.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_ids": {
+            "description": "History job IDs from `sabnzbd_list_history`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_mark_history_jobs_completed",
+      "title": "Mark history jobs completed"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Moves one queue job and returns its new position, with 0 at the top. Moving a job can also change its priority. Sorting the queue reorders the whole queue.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "position": {
+            "description": "The destination position, with 0 at the top.",
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job_id",
+          "position"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_move_job",
+      "title": "Move job"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Moves job files within one queue job and returns an empty object on acceptance or a tool error if the instance refuses the call. The move takes exactly one of to, up, or down. The instance reports acceptance even for an unknown queue job.",
+      "inputSchema": {
+        "$defs": {
+          "FileEnd": {
+            "enum": [
+              "top",
+              "bottom"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "down": {
+            "description": "Moves the selected job files down by this many positions.",
+            "format": "uint32",
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "file_ids": {
+            "description": "IDs of the job files to move, from `sabnzbd_list_job_files`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "job_id": {
+            "description": "Queue job ID from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FileEnd"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Moves the selected job files to the top or bottom of their job."
+          },
+          "up": {
+            "description": "Moves the selected job files up by this many positions.",
+            "format": "uint32",
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "job_id",
+          "file_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_move_job_files",
+      "title": "Move job files"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Pauses selected queue jobs and returns an empty object on acceptance or a tool error if the instance refuses the call. The rest of the queue can keep downloading. The instance echoes even unknown job IDs, so acceptance does not tell which jobs were paused.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_ids": {
+            "description": "IDs of the selected queue jobs, from `sabnzbd_list_queue`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_pause_jobs",
+      "title": "Pause jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Pauses post-processing and returns an empty object on acceptance or a tool error if the instance refuses the call. The queue and individual job pauses are controlled separately.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_pause_post_processing",
+      "title": "Pause post-processing"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Pauses the queue until it is resumed and returns an empty object on acceptance or a tool error if the instance refuses the call. Jobs with force priority can still download. A timed pause ends by itself, while a job pause applies only to selected jobs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_pause_queue",
+      "title": "Pause queue"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Pauses the queue for a whole number of minutes and returns an empty object on acceptance or a tool error if the instance refuses the call. The queue resumes by itself when the timed pause ends. The instance refuses this call when its config is locked, as shown by config_lock in the misc section of the instance config read.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "description": "How long the queue stays paused, in whole minutes.",
+            "format": "uint64",
+            "maximum": 307445734561825860,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_pause_queue_for",
+      "title": "Pause queue for a time"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "description": "Asks the instance to fetch its configured RSS feeds now and returns an empty object on acceptance or a tool error if the instance refuses the call. Matching feed entries can add jobs. The instance config read shows the feeds and their settings in the rss section.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_read_rss_feeds",
+      "title": "Read RSS feeds"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Renames one queue job, optionally sets its archive password and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd can also read a password embedded in the name as name{{password}}.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The job's new name.",
+            "type": "string"
+          },
+          "password": {
+            "description": "The archive password the job's files need. Omitted, no separate password is sent.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "job_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_rename_job",
+      "title": "Rename job"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Resumes selected paused queue jobs and returns an empty object on acceptance or a tool error if the instance refuses the call. A queue pause stays in effect. The instance echoes even unknown job IDs, so acceptance does not tell which jobs were resumed.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_ids": {
+            "description": "IDs of the selected queue jobs, from `sabnzbd_list_queue`.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_ids"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_resume_jobs",
+      "title": "Resume jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Resumes post-processing and returns an empty object on acceptance or a tool error if the instance refuses the call. The queue and individual job pauses are controlled separately.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_resume_post_processing",
+      "title": "Resume post-processing"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Resumes the queue from a queue pause or timed pause and returns an empty object on acceptance or a tool error if the instance refuses the call. Individually paused jobs stay paused.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_resume_queue",
+      "title": "Resume queue"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Retries history jobs in bulk and returns the total new job count, the first 100 new job IDs and the number that could not be retried. The tool sabnzbd_retry_history_job selects one job by ID and can take a replacement NZB and password.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_retry_all_history_jobs",
+      "title": "Retry all history jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Retries all orphaned jobs and returns an empty object on acceptance or a tool error if the instance refuses the call. The folder names are in orphaned_jobs from sabnzbd_get_instance_status. The tool sabnzbd_retry_orphaned_job selects one folder. Retried jobs get new IDs, which this call does not return.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_retry_all_orphaned_jobs",
+      "title": "Retry all orphaned jobs"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Retries one history job and returns its new job ID. A replacement NZB can be uploaded from the MCP server's machine. The tool sabnzbd_retry_all_history_jobs retries jobs in bulk.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "History job ID from `sabnzbd_list_history`.",
+            "type": "string"
+          },
+          "nzb_local_path": {
+            "description": "Absolute path to a replacement NZB on the MCP server's machine. Omitted, the instance uses its existing job data.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "password": {
+            "description": "Archive password for unpacking the job. Omitted, no replacement password is supplied.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_retry_history_job",
+      "title": "Retry history job"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Retries one orphaned job by folder name without reporting its new ID and returns an empty object on acceptance or a tool error if the instance refuses the call. The folder names are in orphaned_jobs from sabnzbd_get_instance_status. The tool sabnzbd_retry_all_orphaned_jobs retries them in bulk. The instance can accept a missing folder and reports a name outside the temporary folder as a missing job.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "Folder name from `orphaned_jobs` in the result of `sabnzbd_get_instance_status`.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_retry_orphaned_job",
+      "title": "Retry orphaned job"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Asks the instance to scan its watched folder now for NZBs to add and returns an empty object on acceptance or a tool error if the instance refuses the call. The instance config read shows the watched folder in the dirscan_dir setting in section misc.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_scan_watched_folder",
+      "title": "Scan watched folder"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sets one queue job's category and returns an empty object on acceptance or a tool error if the instance refuses the call. It takes exactly one of category and default_category set to true. The category can change where the job's files end up, and resets its post-processing level, script and priority to the defaults shown by sabnzbd_get_instance_config in section categories. The instance can report acceptance even for an unknown category.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "A category's name, as `sabnzbd_list_categories` gives it. The default category is \"*\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "default_category": {
+            "default": false,
+            "description": "True selects the default category. Omitted or false leaves the choice to category.",
+            "type": "boolean"
+          },
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_set_job_category",
+      "title": "Set job category"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sets how far post-processing goes for one queue job and returns an empty object on acceptance or a tool error if the instance refuses the call. Each level includes the ones before it. The script is set separately. A missing job can produce a generic refusal.",
+      "inputSchema": {
+        "$defs": {
+          "PostProcessingLevel": {
+            "enum": [
+              "download_only",
+              "repair",
+              "unpack",
+              "delete"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "post_processing_level": {
+            "$ref": "#/$defs/PostProcessingLevel",
+            "description": "The new post-processing level, from download only through unpacking and deleting the archive."
+          }
+        },
+        "required": [
+          "job_id",
+          "post_processing_level"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_set_job_post_processing_level",
+      "title": "Set job post-processing level"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sets one queue job's scheduling priority and returns its new zero-based position. Changing a paused job's priority resumes it. Force priority lets a job download through a queue pause.",
+      "inputSchema": {
+        "$defs": {
+          "Priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "force"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/$defs/Priority",
+            "description": "The new scheduling priority. Force lets the job download through a queue pause."
+          }
+        },
+        "required": [
+          "job_id",
+          "priority"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_set_job_priority",
+      "title": "Set job priority"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sets or removes the script run at the end of post-processing for one queue job and returns an empty object on acceptance or a tool error if the instance refuses the call. It takes exactly one of script and no_script set to true. A refusal from the instance can mean the job or the script is missing.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          },
+          "no_script": {
+            "default": false,
+            "description": "True removes the script. Omitted or false leaves the choice to script.",
+            "type": "boolean"
+          },
+          "script": {
+            "description": "The script's name, as `sabnzbd_list_scripts` gives it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_set_job_script",
+      "title": "Set job script"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sets the instance's absolute download speed limit and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd's \"M\" is 1,048,576 bytes, so a user's \"5 MB/s\" is 5242880. Clearing the speed limit removes the cap. The instance refuses this call when its config is locked, as shown by config_lock in the misc section of the instance config read.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "bytes_per_second": {
+            "description": "The limit in bytes per second. `SABnzbd`'s \"M\" is 1,048,576 bytes, so a user's \"5 MB/s\" is 5242880.",
+            "format": "uint64",
+            "minimum": 101,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bytes_per_second"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_set_speed_limit",
+      "title": "Set speed limit"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sets the instance's download speed limit as a percentage of bandwidth_max and returns an empty object on acceptance or a tool error if the instance refuses the call. It limits nothing while bandwidth_max is unset. The instance refuses this call when its config is locked. The misc section of sabnzbd_get_instance_config shows bandwidth_max and config_lock.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "percent": {
+            "description": "The whole percentage of the configured bandwidth maximum.",
+            "format": "uint8",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "percent"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_set_speed_limit_percent",
+      "title": "Set percentage speed limit"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Sorts the whole queue by one key and returns an empty object on acceptance or a tool error if the instance refuses the call. The instance groups the sorted jobs by priority. The default is ascending order, with the smallest values first. Moving a job changes one job's position.",
+      "inputSchema": {
+        "$defs": {
+          "QueueSortKey": {
+            "enum": [
+              "name",
+              "size",
+              "age",
+              "percentage_remaining",
+              "remaining_size"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "descending": {
+            "default": false,
+            "description": "True puts the highest values first. Omitted or false puts the lowest values first.",
+            "type": "boolean"
+          },
+          "key": {
+            "$ref": "#/$defs/QueueSortKey",
+            "description": "Orders jobs by name, total size, average article age, percentage left, or bytes left."
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_sort_queue",
+      "title": "Sort queue"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Stops one queue job's download, sends what it has to post-processing and returns an empty object on acceptance or a tool error if the instance refuses the call. A pause keeps the job in the queue for resuming. A stopped job can be retried from history.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "ID of the queue job, from `sabnzbd_list_queue`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_stop_job",
+      "title": "Stop job"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Unblocks a blocked server and returns an empty object on acceptance or a tool error if the instance refuses the call. The server's configuration name is the name field from sabnzbd_get_instance_config with section servers. The instance status shows the display name, which can differ and may be ignored even when the instance reports success.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "server": {
+            "description": "Configuration name, given as name by `sabnzbd_get_instance_config` with section servers. The instance status shows the display name, which can differ.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_unblock_server",
+      "title": "Unblock server"
+    }
+  ],
+  "ttlMs": 300000
+}

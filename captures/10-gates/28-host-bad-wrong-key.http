@@ -1,0 +1,17 @@
+# call: queue
+# note: gate order: hostname before key
+# body: 28-host-bad-wrong-key.html (80 bytes)
+
+> GET /api?mode=queue&output=json&apikey=incorrect-rig-key HTTP/1.1
+> User-Agent: sabnzbd-rs-captures
+> Host: sabnzbd.example.com
+>
+
+< HTTP/1.1 403 Forbidden
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Vary: Accept-Encoding
+< Content-Length: 80

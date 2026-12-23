@@ -1,0 +1,9 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "job_ids": [
+    "f9838c8a-1f92-4f4f-842e-732ceba7bf34"
+  ]
+}

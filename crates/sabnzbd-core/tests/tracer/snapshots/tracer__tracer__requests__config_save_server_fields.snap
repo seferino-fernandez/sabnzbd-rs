@@ -1,0 +1,28 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "account_expiration_date": null,
+  "articles_per_request": 2,
+  "certificate_verification": "strict",
+  "connections": 4,
+  "display_name": "backup",
+  "enabled": false,
+  "host": "fakenews",
+  "name": "backup",
+  "notes": null,
+  "optional": false,
+  "password": "********",
+  "port": 563,
+  "priority": 2,
+  "quota": "100G",
+  "quota_bytes": 107374182400,
+  "quota_counted_from_bytes": 0,
+  "required": false,
+  "retention_seconds": 259200000,
+  "timeout_seconds": 60,
+  "tls": true,
+  "tls_ciphers": null,
+  "username": "rig-user"
+}

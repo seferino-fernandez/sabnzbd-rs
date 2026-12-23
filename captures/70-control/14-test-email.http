@@ -1,0 +1,18 @@
+# call: test_email
+# note: undocumented; free-form error text
+# body: 14-test-email.json (59 bytes)
+
+> GET /api?mode=test_email&email_server=fakenews%3A2525&email_from=rig%40rig.invalid&email_to=rig%40rig.invalid&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:09:41 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 59

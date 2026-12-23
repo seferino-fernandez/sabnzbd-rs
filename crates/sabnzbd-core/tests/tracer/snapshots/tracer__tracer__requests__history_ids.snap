@@ -1,0 +1,122 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "change_counter": 164,
+  "day_bytes": 2831155,
+  "job_count": 2,
+  "jobs": [
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "*",
+      "completed_at": "2026-11-22T22:02:57Z",
+      "completed_folder": "/config/Downloads/incomplete/Rig.Gone",
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": null,
+      "failure_message": "Download failed - Not on your server(s) - https://sabnzbd.org/not-complete",
+      "id": "2156828d-f499-479f-8eb7-ec1d0ac7af55",
+      "md5sum": "3ac7a04a8c5a78a128c02c532b5d3e4a",
+      "name": "Rig.Gone",
+      "nzb_name": "gone.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "delete",
+      "post_processing_time_seconds": null,
+      "report": null,
+      "retryable": true,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 0,
+      "source_url": null,
+      "stage_log": [
+        {
+          "lines": [
+            "gone.nzb"
+          ],
+          "stage": "Source"
+        },
+        {
+          "lines": [
+            "4 articles were missing",
+            "Download failed - Not on your server(s) - https://sabnzbd.org/not-complete"
+          ],
+          "stage": "Download"
+        }
+      ],
+      "status": "failed",
+      "temporary_folder": "/config/Downloads/incomplete/Rig.Gone"
+    },
+    {
+      "action_line": null,
+      "added_at": "2026-11-22T22:02:51Z",
+      "archived": false,
+      "category": "movies",
+      "completed_at": "2026-11-22T22:02:57Z",
+      "completed_folder": "/config/Downloads/complete/Rig.Pack.Complete/Rig.Pack.Inner.mkv",
+      "details_url": null,
+      "download_time_seconds": null,
+      "duplicate_key": null,
+      "failure_message": null,
+      "id": "21fa4072-b749-4915-ae7e-a5154de04456",
+      "md5sum": "222039e807e295a2dddb0d91a7de080b",
+      "name": "Rig.Pack.Complete",
+      "nzb_name": "pack.nzb",
+      "password": null,
+      "post_processing_active": false,
+      "post_processing_level": "delete",
+      "post_processing_time_seconds": null,
+      "report": null,
+      "retryable": false,
+      "script": null,
+      "script_last_line": null,
+      "series": null,
+      "size_bytes": 848692,
+      "source_url": null,
+      "stage_log": [
+        {
+          "lines": [
+            "pack.nzb"
+          ],
+          "stage": "Source"
+        },
+        {
+          "lines": [
+            "Downloaded in 0 seconds at an average of 6.0 MB/s<br/>Age: 1103d"
+          ],
+          "stage": "Download"
+        },
+        {
+          "lines": [
+            "Fake News=867 KB"
+          ],
+          "stage": "Servers"
+        },
+        {
+          "lines": [
+            "[pack.7z] Quick Check OK",
+            "Trying RAR renamer"
+          ],
+          "stage": "Repair"
+        },
+        {
+          "lines": [
+            "[pack] Unpacked 1 files/folders in 0 seconds"
+          ],
+          "stage": "Unpack"
+        }
+      ],
+      "status": "completed",
+      "temporary_folder": "/config/Downloads/incomplete/Rig.Pack.Complete"
+    }
+  ],
+  "month_bytes": 2831155,
+  "post_processing_jobs": 0,
+  "total_bytes": 2831155,
+  "version": "5.1.3",
+  "week_bytes": 2831155
+}

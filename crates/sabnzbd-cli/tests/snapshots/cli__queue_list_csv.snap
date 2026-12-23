@@ -1,0 +1,6 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: "std::str::from_utf8(&assertion.get_output().stdout).unwrap()"
+---
+id,position,name,status,priority,category,post_processing_level,script,password,size_bytes,size_left_bytes,missing_bytes,percentage,time_left_seconds,average_age_seconds,added_at
+745397fa-4954-4481-aa0e-970db15ed158,0,Rig.Pack.Files,downloading,force,*,delete,,,985661,681574,0,30,77,95299200,2026-11-22T22:02:41Z

@@ -1,0 +1,21 @@
+---
+source: crates/sabnzbd-mcp/src/config.rs
+expression: settings_list()
+---
+[
+  {
+    "default": false,
+    "environment": "SABNZBD_MCP_READ_ONLY",
+    "file": "mcp.read_only"
+  },
+  {
+    "default": "auto",
+    "environment": "SABNZBD_MCP_CONFIRM_DESTRUCTIVE",
+    "file": "mcp.confirm_destructive"
+  },
+  {
+    "default": 65536,
+    "environment": "SABNZBD_MCP_MAX_RESPONSE_BYTES",
+    "file": "mcp.max_response_bytes"
+  }
+]

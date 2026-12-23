@@ -1,0 +1,13 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "categories": [
+    "*",
+    "movies",
+    "tv",
+    "audio",
+    "software"
+  ]
+}

@@ -1,0 +1,7 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: "std::str::from_utf8(&assertion.get_output().stdout).unwrap()"
+---
+{
+  "job_id": "e66f36bd-04af-4be1-9383-ef341a1c1f64"
+}

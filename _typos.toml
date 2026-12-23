@@ -1,0 +1,21 @@
+# typos: source spell checker (`typos`). Docs: https://github.com/crate-ci/typos
+
+[default]
+# SABnzbd generates eight-character job-file suffixes and v4 UUID job IDs. Their random segments can look like misspellings.
+# UUIDs in captured query lists can also start after a percent-encoded comma.
+extend-ignore-re = [
+  '\bSABnzbd_nzf_[a-z0-9_]{8}\b',
+  '(?:\b|%2[Cc])[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b',
+]
+
+[default.extend-words]
+# Deliberate misspelling in the env-parsing doctest (an invalid boolean).
+flase = "flase"
+
+[type.core-dependencies]
+extend-glob = ["default-dependencies-linux-x86_64.txt"]
+
+[type.core-dependencies.extend-words]
+# Cargo package names in the Linux dependency tree.
+flate = "flate"
+writeable = "writeable"

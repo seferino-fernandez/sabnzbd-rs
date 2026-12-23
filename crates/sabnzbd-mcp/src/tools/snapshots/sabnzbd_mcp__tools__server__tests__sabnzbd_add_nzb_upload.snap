@@ -1,0 +1,10 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "job_count": 1,
+  "job_ids": [
+    "21e8388e-5fe5-4ab2-b4a9-4197ae7724dc"
+  ]
+}

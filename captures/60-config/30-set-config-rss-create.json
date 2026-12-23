@@ -1,0 +1,1 @@
+{"config":{"rss":[{"name":"rigfeed","uri":["http://fakenews:8000/nzb/feed.xml"],"cat":"tv","pp":"3","script":"","enable":0,"priority":1,"filter0":["","","","A","*",-100,"1"]}]}}

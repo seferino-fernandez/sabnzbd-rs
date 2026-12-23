@@ -1,0 +1,22 @@
+{
+  "_fixture": "Hand-written from SABnzbd 5.1.3, po/main/zh_CN.po",
+  "history": {
+    "version": "5.1.3", "total_size": "0", "month_size": "0", "week_size": "0", "day_size": "0",
+    "noofslots": 2, "ppslots": 1, "last_history_update": 7,
+    "slots": [
+      {
+        "nzo_id": "running-job", "name": "archive", "nzb_name": "archive.nzb", "status": "Running",
+        "completed": 1795385010, "script": "finish.sh", "action_line": "正在执行脚本: finish.sh",
+        "stage_log": [{"name": "Script", "actions": ["正在执行用户脚本 finish.sh"]}],
+        "archive": false, "loaded": true, "retry": false
+      },
+      {
+        "nzo_id": "duplicate-fetch", "name": "archive", "nzb_name": "正在尝试从 https://news.example/job 装取 NZB",
+        "status": "Failed", "completed": 1795385000, "report": "future",
+        "fail_message": "重复的 NZB 文件", "script": "finish.sh", "script_line": "脚本退出代码为 1",
+        "stage_log": [{"name": "Script", "actions": ["脚本退出代码为 1"]}],
+        "archive": false, "loaded": false, "retry": true
+      }
+    ]
+  }
+}

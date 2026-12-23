@@ -1,0 +1,42 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Back up the instance configuration
+
+Usage: sabnzbd instance-config create-backup [OPTIONS]
+
+Options:
+  -o, --output <OUTPUT>
+          Output format
+
+          Possible values:
+          - table: Human-readable table (default)
+          - json:  JSON (pretty-printed)
+          - csv:   CSV with a header row. CSV cells are written as data, but because a spreadsheet may evaluate cells starting with `=`, `+`, `-` or `@` as formulas, open the file as text or import it with text columns
+          
+          [default: table]
+
+      --config <CONFIG>
+          Path to the local configuration file (SABNZBD_CONFIG).
+
+      --base-url <BASE_URL>
+          Override the instance base URL
+
+      --api-key <API_KEY>
+          Override the API key for this invocation. Warning: values passed via command-line flags may be visible to other local users in the process list and shell history; prefer SABNZBD_API_KEY or SABNZBD_API_KEY_FILE.
+
+      --nzb-key <NZB_KEY>
+          Override the NZB key for this invocation. Warning: values passed via command-line flags may be visible to other local users in the process list and shell history; prefer SABNZBD_NZB_KEY or SABNZBD_NZB_KEY_FILE.
+
+  -v, --verbose...
+          Increase logging from error: -v warn, -vv info, -vvv debug, -vvvv trace. Overrides SABNZBD_LOG_LEVEL and [log] level. RUST_LOG overrides this flag.
+
+  -q, --quiet...
+          Silence logging from error: -q off. Overrides SABNZBD_LOG_LEVEL and [log] level. RUST_LOG overrides this flag.
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Examples:
+  sabnzbd instance-config create-backup

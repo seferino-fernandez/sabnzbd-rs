@@ -1,0 +1,250 @@
+//! Inspect and test the instance's servers.
+
+use clap::{Args, Subcommand};
+#[cfg(test)]
+use sabnzbd_core::Call;
+use sabnzbd_core::input;
+use sabnzbd_core::{SabnzbdClient, ServerStatistics, ServerTest, input::CertificateVerification};
+
+use crate::{
+    commands::CommandOutcome,
+    diagnostic::CliError,
+    inputs::{self, LocalFilePath},
+    io::Io,
+    listing,
+    output::{ACCEPTANCE, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec},
+};
+
+#[derive(Subcommand)]
+pub(crate) enum ServersCommand {
+    /// Show server transfer totals.
+    #[command(
+        after_help = "Examples:\n  sabnzbd servers statistics\n  sabnzbd servers statistics --output csv"
+    )]
+    Statistics,
+    #[command(
+        about = "Test a server connection.",
+        long_about = "Test a server connection. The instance's own 5-second timeout applies, so a slow server can fail the test. A silent address takes 15 to 20 seconds.",
+        after_help = "Examples:\n  sabnzbd servers test --host server.example.com --port 563 --tls\n  sabnzbd servers test --host server.example.com --server my-server"
+    )]
+    Test(ServerTestArgs),
+    #[command(
+        about = "Unblock a server.",
+        long_about = format!("Unblock a server by its name in the instance config. The display name in instance status is ignored, and the instance can still report success. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd servers unblock my-server"
+    )]
+    Unblock {
+        /// Server name in the instance config.
+        server: input::NonBlank,
+    },
+    #[command(
+        about = "Disconnect the instance from its servers.",
+        long_about = format!("Disconnect the instance from its servers. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd servers disconnect"
+    )]
+    Disconnect,
+}
+
+#[derive(Args)]
+pub(crate) struct ServerTestArgs {
+    /// Server host to test.
+    #[arg(long)]
+    host: input::NonBlank,
+    /// Server port.
+    #[arg(long)]
+    port: Option<u16>,
+    /// Server username.
+    #[arg(long)]
+    username: Option<String>,
+    /// Use the password stored under this server name in the instance config.
+    #[arg(long, conflicts_with = "password_file")]
+    server: Option<input::NonBlank>,
+    /// Read the password from a local file, trimming trailing whitespace.
+    #[arg(long, value_name = "FILE")]
+    password_file: Option<LocalFilePath>,
+    /// Use TLS.
+    #[arg(long)]
+    tls: bool,
+    /// Number of connections.
+    #[arg(long, value_name = "N")]
+    connections: Option<u32>,
+    /// TLS certificate verification level.
+    #[arg(long, value_enum, value_name = "LEVEL")]
+    certificate_verification: Option<CertificateVerification>,
+    /// TLS cipher list.
+    #[arg(long, value_name = "TEXT")]
+    tls_ciphers: Option<String>,
+    /// Number of articles per pipelined request.
+    #[arg(long, value_name = "N")]
+    articles_per_request: Option<u32>,
+}
+
+impl ServerTestArgs {
+    fn prepare(self, io: &Io) -> Result<ServerTest, CliError> {
+        let mut test = ServerTest::new(self.host);
+        if let Some(port) = self.port {
+            test = test.port(port);
+        }
+        if let Some(username) = self.username {
+            test = test.username(username);
+        }
+        if let Some(server) = self.server {
+            test = test.saved_password_of(server);
+        }
+        if let Some(path) = self.password_file {
+            test = test.password(inputs::read_password_file(path.as_path(), io)?);
+        }
+        if self.tls {
+            test = test.tls(true);
+        }
+        if let Some(connections) = self.connections {
+            test = test.connections(connections);
+        }
+        if let Some(level) = self.certificate_verification {
+            test = test.certificate_verification(level);
+        }
+        if let Some(ciphers) = self.tls_ciphers {
+            test = test.tls_ciphers(ciphers);
+        }
+        if let Some(count) = self.articles_per_request {
+            test = test.articles_per_request(count);
+        }
+        Ok(test)
+    }
+}
+
+pub(crate) enum PreparedServers {
+    Statistics,
+    Test(Box<ServerTest>),
+    Unblock(input::NonBlank),
+    Disconnect,
+}
+
+impl ServersCommand {
+    #[cfg(test)]
+    pub(crate) const fn calls(&self) -> &'static [Call] {
+        match self {
+            Self::Statistics => &[Call::ServersStatistics],
+            Self::Test(_) => &[Call::ServersTest],
+            Self::Unblock { .. } => &[Call::ServersUnblock],
+            Self::Disconnect => &[Call::ServersDisconnect],
+        }
+    }
+
+    pub(crate) const fn returns_rows(&self) -> bool {
+        matches!(self, Self::Statistics)
+    }
+
+    pub(crate) fn prepare(self, io: &Io) -> Result<PreparedServers, CliError> {
+        match self {
+            Self::Statistics => Ok(PreparedServers::Statistics),
+            Self::Test(args) => Ok(PreparedServers::Test(Box::new(args.prepare(io)?))),
+            Self::Unblock { server } => Ok(PreparedServers::Unblock(server)),
+            Self::Disconnect => Ok(PreparedServers::Disconnect),
+        }
+    }
+}
+
+impl PreparedServers {
+    pub(crate) async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
+        match self {
+            Self::Statistics => Ok(CommandOutcome::ok(statistics_reply(
+                &client.servers().statistics().await?,
+            )?)),
+            Self::Test(options) => {
+                CommandOutcome::from_outcome(&client.servers().test(&options).await?)
+            }
+            Self::Unblock(server) => {
+                client.servers().unblock(&server).await?;
+                Ok(CommandOutcome::ok(Reply::accepted(
+                    "Requested a server unblock.",
+                )))
+            }
+            Self::Disconnect => {
+                client.servers().disconnect().await?;
+                Ok(CommandOutcome::ok(Reply::accepted(
+                    "Requested server disconnection.",
+                )))
+            }
+        }
+    }
+}
+
+struct ServerRow {
+    name: String,
+    total_bytes: u64,
+    month_bytes: u64,
+    week_bytes: u64,
+    day_bytes: u64,
+}
+
+const SERVER_STATISTICS: TableSpec<ServerRow> = TableSpec {
+    table: &[
+        TableColumn::new("name", "Name", |row, ()| Ok(row.name.clone())),
+        TableColumn::new("total_bytes", "Total", |row, ()| {
+            Ok(listing::size(row.total_bytes))
+        }),
+        TableColumn::new("month_bytes", "Month", |row, ()| {
+            Ok(listing::size(row.month_bytes))
+        }),
+        TableColumn::new("week_bytes", "Week", |row, ()| {
+            Ok(listing::size(row.week_bytes))
+        }),
+        TableColumn::new("day_bytes", "Day", |row, ()| {
+            Ok(listing::size(row.day_bytes))
+        }),
+    ],
+    csv: CsvSpec::Columns(&[
+        CsvColumn::new("name", |row, ()| Ok(row.name.clone())),
+        CsvColumn::new("total_bytes", |row, ()| Ok(row.total_bytes.to_string())),
+        CsvColumn::new("month_bytes", |row, ()| Ok(row.month_bytes.to_string())),
+        CsvColumn::new("week_bytes", |row, ()| Ok(row.week_bytes.to_string())),
+        CsvColumn::new("day_bytes", |row, ()| Ok(row.day_bytes.to_string())),
+    ]),
+};
+
+fn statistics_reply(statistics: &ServerStatistics) -> Result<Reply, CliError> {
+    let rows: Vec<ServerRow> = statistics
+        .servers
+        .iter()
+        .map(|(name, stat)| ServerRow {
+            name: name.clone(),
+            total_bytes: stat.total_bytes,
+            month_bytes: stat.month_bytes,
+            week_bytes: stat.week_bytes,
+            day_bytes: stat.day_bytes,
+        })
+        .collect();
+    let listing = SERVER_STATISTICS.listing(statistics, &rows, &())?;
+    Ok(Reply::listing(listing))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use anyhow::Context as _;
+
+    #[tokio::test]
+    async fn server_statistics_table_spec_matches_serialized_model() -> anyhow::Result<()> {
+        let (_server, client) = crate::capture_client("50-status/08-server-stats.json").await?;
+        let stat = client
+            .servers()
+            .statistics()
+            .await?
+            .servers
+            .into_values()
+            .next()
+            .context("capture must contain a server statistic")?;
+        crate::output::assert_model_coverage(
+            "SERVER_STATISTICS",
+            &SERVER_STATISTICS,
+            &stat,
+            &[
+                ("daily_bytes", "a map of bytes by day"),
+                ("articles_tried", "a map of article attempts by day"),
+                ("articles_failed", "a map of article failures by day"),
+            ],
+            &["name"],
+        )
+    }
+}

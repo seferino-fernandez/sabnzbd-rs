@@ -1,0 +1,25 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "ntfosd": {
+    "ntfosd_cats": [
+      "*"
+    ],
+    "ntfosd_enable": true,
+    "ntfosd_prio_complete": true,
+    "ntfosd_prio_disk_full": true,
+    "ntfosd_prio_download": false,
+    "ntfosd_prio_error": false,
+    "ntfosd_prio_failed": true,
+    "ntfosd_prio_new_login": false,
+    "ntfosd_prio_other": true,
+    "ntfosd_prio_pause_resume": false,
+    "ntfosd_prio_pp": false,
+    "ntfosd_prio_queue_done": false,
+    "ntfosd_prio_quota": true,
+    "ntfosd_prio_startup": false,
+    "ntfosd_prio_warning": false
+  }
+}

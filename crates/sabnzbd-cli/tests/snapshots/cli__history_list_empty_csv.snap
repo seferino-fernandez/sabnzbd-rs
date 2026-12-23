@@ -1,0 +1,5 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: "std::str::from_utf8(&assertion.get_output().stdout).unwrap()"
+---
+id,name,nzb_name,status,category,post_processing_level,script,source_url,details_url,report,completed_folder,temporary_folder,size_bytes,download_time_seconds,post_processing_time_seconds,completed_at,added_at,failure_message,script_last_line,action_line,md5sum,duplicate_key,series,password,archived,post_processing_active,retryable

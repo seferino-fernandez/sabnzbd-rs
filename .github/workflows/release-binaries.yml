@@ -1,0 +1,157 @@
+name: Release binaries
+
+on:
+    release:
+        types: [published]
+
+permissions: {}
+
+env:
+    CARGO_TERM_COLOR: always
+
+jobs:
+    upload-assets:
+        name: Build and upload (${{ matrix.target }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 45
+        permissions:
+            contents: write
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - os: ubuntu-latest
+                      target: x86_64-unknown-linux-gnu
+                    - os: ubuntu-24.04-arm
+                      target: aarch64-unknown-linux-gnu
+                    - os: macos-latest
+                      target: x86_64-apple-darwin
+                    - os: macos-latest
+                      target: aarch64-apple-darwin
+                    - os: windows-latest
+                      target: x86_64-pc-windows-msvc
+                    - os: windows-11-arm
+                      target: aarch64-pc-windows-msvc
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Install Rust toolchain
+              run: |
+                  rustup toolchain install
+                  rustup target add ${{ matrix.target }}
+
+            - name: Build and upload sabnzbd
+              uses: taiki-e/upload-rust-binary-action@f0d45ae91ee7b8ee928de7a9d04d893a08bcbec6 # v1.30.2
+              with:
+                  bin: sabnzbd
+                  target: ${{ matrix.target }}
+                  include: LICENSE,README.md
+                  tar: unix
+                  zip: windows
+                  checksum: sha256
+                  locked: true
+                  token: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Build and upload sabnzbd-mcp
+              uses: taiki-e/upload-rust-binary-action@f0d45ae91ee7b8ee928de7a9d04d893a08bcbec6 # v1.30.2
+              with:
+                  bin: sabnzbd-mcp
+                  target: ${{ matrix.target }}
+                  include: LICENSE,README.md
+                  tar: unix
+                  zip: windows
+                  checksum: sha256
+                  locked: true
+                  token: ${{ secrets.GITHUB_TOKEN }}
+
+    homebrew:
+        name: Update Homebrew formulas
+        needs: upload-assets
+        if: github.repository_owner == 'seferino-fernandez' && !github.event.release.prerelease && !github.event.release.draft
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Checkout Homebrew tap
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  repository: seferino-fernandez/homebrew-tools
+                  path: homebrew-tap
+                  token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+                  fetch-depth: 0
+
+            - name: Download release checksums
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  mkdir -p checksums
+                  gh release download "$TAG" \
+                      --repo "$GITHUB_REPOSITORY" \
+                      --pattern '*.sha256' \
+                      --dir checksums
+
+            - name: Render and validate Homebrew formulas
+              env:
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  set -euo pipefail
+                  version="${TAG#v}"
+                  read_sha() {
+                      awk '{print $1}' "checksums/$1.sha256"
+                  }
+
+                  mkdir -p homebrew-tap/Formula
+
+                  .github/scripts/homebrew-formula.sh \
+                      sabnzbd \
+                      "$version" \
+                      "$(read_sha sabnzbd-aarch64-apple-darwin)" \
+                      "$(read_sha sabnzbd-x86_64-apple-darwin)" \
+                      "$(read_sha sabnzbd-aarch64-unknown-linux-gnu)" \
+                      "$(read_sha sabnzbd-x86_64-unknown-linux-gnu)" \
+                      > homebrew-tap/Formula/sabnzbd.rb
+
+                  .github/scripts/homebrew-formula.sh \
+                      sabnzbd-mcp \
+                      "$version" \
+                      "$(read_sha sabnzbd-mcp-aarch64-apple-darwin)" \
+                      "$(read_sha sabnzbd-mcp-x86_64-apple-darwin)" \
+                      "$(read_sha sabnzbd-mcp-aarch64-unknown-linux-gnu)" \
+                      "$(read_sha sabnzbd-mcp-x86_64-unknown-linux-gnu)" \
+                      > homebrew-tap/Formula/sabnzbd-mcp.rb
+
+                  ruby -c homebrew-tap/Formula/sabnzbd.rb
+                  ruby -c homebrew-tap/Formula/sabnzbd-mcp.rb
+
+            - name: Commit and push Homebrew formulas
+              env:
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  set -euo pipefail
+                  version="${TAG#v}"
+                  cd homebrew-tap
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add Formula/sabnzbd.rb Formula/sabnzbd-mcp.rb
+                  if git diff --cached --quiet; then
+                      echo "Homebrew formulas are already up to date."
+                      exit 0
+                  fi
+                  git commit -m "sabnzbd ${version}: update formulas"
+                  for attempt in 1 2 3; do
+                      if git push; then
+                          exit 0
+                      fi
+                      if [ "$attempt" -lt 3 ]; then
+                          git pull --rebase
+                      fi
+                  done
+                  echo "Failed to push Homebrew formulas after 3 attempts." >&2
+                  exit 1

@@ -1,0 +1,46 @@
+# call: addfile
+# note: the NZB key is enough for an add call
+# body: 07-addfile-nzb-key.json (66 bytes)
+
+> POST /api HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> Content-Type: multipart/form-data; boundary=----rig-capture-boundary
+> Content-Length: 9233
+>
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="mode"
+>
+> addfile
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="priority"
+>
+> -1
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="nzbname"
+>
+> Rig.Low
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="output"
+>
+> json
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="apikey"
+>
+> bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+> ------rig-capture-boundary
+> Content-Disposition: form-data; name="name"; filename="slow-echo.nzb"
+> Content-Type: application/octet-stream
+>
+> <8612 bytes: rig NZB file slow-echo.nzb>
+> ------rig-capture-boundary--
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:30 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 66

@@ -1,0 +1,42 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+[
+  {
+    "age_seconds": 95299200,
+    "id": "SABnzbd_nzf_lwbfpbda",
+    "name": "pack.7z.par2",
+    "par2_set": null,
+    "size_bytes": 628,
+    "size_left_bytes": 0,
+    "status": "finished"
+  },
+  {
+    "age_seconds": 95299200,
+    "id": "SABnzbd_nzf_r_k9m7ot",
+    "name": "pack.7z",
+    "par2_set": null,
+    "size_bytes": 716992,
+    "size_left_bytes": 681574,
+    "status": "active"
+  },
+  {
+    "age_seconds": 95299200,
+    "id": "SABnzbd_nzf_psfmy5hv",
+    "name": "pack.7z.vol0+2.par2",
+    "par2_set": "pack.7z",
+    "size_bytes": 132356,
+    "size_left_bytes": 136315,
+    "status": "queued"
+  },
+  {
+    "age_seconds": 95299200,
+    "id": "SABnzbd_nzf_8ks1rvju",
+    "name": "pack.7z.vol2+2.par2",
+    "par2_set": "pack.7z",
+    "size_bytes": 132356,
+    "size_left_bytes": 136315,
+    "status": "queued"
+  }
+]

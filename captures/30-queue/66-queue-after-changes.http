@@ -1,0 +1,18 @@
+# call: queue
+# note: category, script and unpackopts after the calls above
+# body: 66-queue-after-changes.json (1029 bytes)
+
+> GET /api?mode=queue&nzo_ids=3061944e-0660-481b-8bfe-984569d9b86b&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:41 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 1029

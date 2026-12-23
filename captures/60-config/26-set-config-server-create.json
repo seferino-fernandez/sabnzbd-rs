@@ -1,0 +1,1 @@
+{"config":{"servers":[{"name":"backup","displayname":"backup","host":"fakenews","port":563,"timeout":60,"username":"rig-user","password":"**********","connections":4,"ssl":1,"ssl_verify":3,"ssl_ciphers":"","enable":0,"required":0,"optional":0,"pipelining_requests":2,"retention":3000,"expire_date":"","quota":"100G","usage_at_start":0,"priority":2,"notes":""}]}}

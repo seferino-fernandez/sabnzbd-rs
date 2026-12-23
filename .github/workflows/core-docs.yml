@@ -1,0 +1,33 @@
+name: Weekly core documentation
+
+on:
+    schedule:
+        - cron: "17 5 * * 1"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    docs:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Install nightly Rust
+              run: |
+                  if ! command -v rustup >/dev/null; then
+                      curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+                          | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none
+                      echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+                      export PATH="$HOME/.cargo/bin:$PATH"
+                  fi
+                  rustup toolchain install nightly --profile minimal
+
+            - name: Build core with the docs.rs features
+              env:
+                  RUSTDOCFLAGS: --cfg docsrs -D warnings
+              run: |
+                  features=$(cargo +nightly metadata --locked --format-version 1 --no-deps |
+                      jq -er '.packages[] | select(.name == "sabnzbd-core") | .metadata.docs.rs.features | join(",")')
+                  cargo +nightly doc --locked -p sabnzbd-core --no-deps --features "$features"

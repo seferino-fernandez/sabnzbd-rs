@@ -1,0 +1,26 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+{
+  "name": "rigfeed",
+  "urls": [
+    "http://fakenews:8000/nzb/feed.xml"
+  ],
+  "category": "tv",
+  "post_processing_level": "delete",
+  "script": null,
+  "priority": "high",
+  "enabled": false,
+  "filters": [
+    {
+      "kind": "accept",
+      "text": "*",
+      "category": null,
+      "post_processing_level": null,
+      "script": null,
+      "priority": null,
+      "enabled": true
+    }
+  ]
+}

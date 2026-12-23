@@ -1,0 +1,7 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "job_id": "e66f36bd-04af-4be1-9383-ef341a1c1f64"
+}

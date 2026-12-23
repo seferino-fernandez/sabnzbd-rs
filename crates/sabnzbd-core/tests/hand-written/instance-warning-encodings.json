@@ -1,0 +1,8 @@
+{
+  "_fixture": "Hand-written to exercise warning levels, string timestamp and redaction",
+  "warnings": [
+    {"type": "wArNiNg", "text": "password=rig-warning-secret at https://us:pw@example.test/path?token=rig-url-secret with held+key&suffix", "time": "1795384946", "origin": "interface.py444"},
+    {"type": "critical", "text": "critical event", "time": 1795384947, "origin": "interface.py445"},
+    {"type": "NOTICE", "text": "new level", "time": 1795384948, "origin": "interface.py446"}
+  ]
+}

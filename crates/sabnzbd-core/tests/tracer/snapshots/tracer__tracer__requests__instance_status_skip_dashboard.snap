@@ -1,0 +1,222 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "all_paused": false,
+  "assembler_delays_today": 0,
+  "cache_buster": "5.1.3-a647f73426cb70ad60ae7964b96c2d5e939b4727",
+  "cache_bytes": 32768,
+  "cached_articles": 1,
+  "color_scheme": "Auto",
+  "completed_folder": "/config/Downloads/complete",
+  "completed_folder_free_bytes": 1288447239127,
+  "completed_folder_speed_bytes_per_second": null,
+  "completed_folder_total_bytes": 1998233534464,
+  "config_file": "/config/sabnzbd.ini",
+  "data_folder": "/config",
+  "help_url": "https://sabnzbd.org/wiki/configuration/5.1/",
+  "home_folder": "/config",
+  "internet_speed_bytes_per_second": null,
+  "language": "en",
+  "load_average": "0.17 | 0.73 | 2.28 | V=153M R=94M",
+  "log_file": "/config/logs/sabnzbd.log",
+  "log_level": 1,
+  "macos": false,
+  "new_release": null,
+  "new_release_url": null,
+  "on_finish_action": null,
+  "orphaned_jobs": [
+    "Rig.Secret"
+  ],
+  "pause_time_left_seconds": null,
+  "paused": false,
+  "post_processing_pause_scheduled": false,
+  "power_options": false,
+  "process_id": 153,
+  "processor_score": null,
+  "quota_bytes": null,
+  "quota_left_bytes": null,
+  "right_to_left": false,
+  "servers": [
+    {
+      "active": true,
+      "active_connections": 2,
+      "address": "172.19.0.3",
+      "busy_connections": [
+        {
+          "article": "slow4-11-96-32768-medium.bin@rig.invalid",
+          "file_name": "medium.bin",
+          "job_name": "Rig.Status.Job",
+          "thread": 2
+        },
+        {
+          "article": "slow4-12-96-32768-medium.bin@rig.invalid",
+          "file_name": "medium.bin",
+          "job_name": "Rig.Status.Job",
+          "thread": 1
+        }
+      ],
+      "canonical_name": "fakenews",
+      "display_name": "Fake News",
+      "error": null,
+      "optional": false,
+      "priority": 0,
+      "speed_bytes_per_second": 19456,
+      "tls": false,
+      "tls_info": null,
+      "total_connections": 2,
+      "warning": null
+    },
+    {
+      "active": true,
+      "active_connections": 0,
+      "address": null,
+      "busy_connections": [],
+      "canonical_name": null,
+      "display_name": "deadnews",
+      "error": null,
+      "optional": true,
+      "priority": 1,
+      "speed_bytes_per_second": 0,
+      "tls": true,
+      "tls_info": null,
+      "total_connections": 1,
+      "warning": "Resolving address"
+    }
+  ],
+  "speed_limit_bytes_per_second": null,
+  "temporary_folder": "/config/Downloads/incomplete",
+  "temporary_folder_free_bytes": 1288447239127,
+  "temporary_folder_speed_bytes_per_second": null,
+  "temporary_folder_total_bytes": 1998233534464,
+  "uptime_seconds": 360,
+  "url_base": null,
+  "version": "5.1.3",
+  "warning_count": 20,
+  "warnings": [
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "error",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "_cplogging.py213",
+      "text": "[22/Nov/2026:22:02:26] HTTP \nTraceback (most recent call last):\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 659, in respond\n    self._do_respond(path_info)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 718, in _do_respond\n    response.body = self.handler()\n                    ~~~~~~~~~~~~^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py\", line 223, in __call__\n    self.body = self.oldhandler(*args, **kwargs)\n                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py\", line 54, in __call__\n    return self.callable(*self.args, **self.kwargs)\n           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 199, in internal_wrap\n    if msg := check_apikey(kwargs, api_route=api_route):\n              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 407, in check_apikey\n    req_access = sabnzbd.api.api_level(mode, name)\n  File \"/app/sabnzbd/sabnzbd/api.py\", line 1181, in api_level\n    if mode in _api_table:\n       ^^^^^^^^^^^^^^^^^^\nTypeError: cannot use 'list' as a dict key (unhashable type: 'list')\n"
+    },
+    {
+      "level": "error",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "_cplogging.py213",
+      "text": "[22/Nov/2026:22:02:26] HTTP \nTraceback (most recent call last):\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 659, in respond\n    self._do_respond(path_info)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py\", line 718, in _do_respond\n    response.body = self.handler()\n                    ~~~~~~~~~~~~^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py\", line 223, in __call__\n    self.body = self.oldhandler(*args, **kwargs)\n                ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py\", line 54, in __call__\n    return self.callable(*self.args, **self.kwargs)\n           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 199, in internal_wrap\n    if msg := check_apikey(kwargs, api_route=api_route):\n              ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/app/sabnzbd/sabnzbd/interface.py\", line 407, in check_apikey\n    req_access = sabnzbd.api.api_level(mode, name)\n  File \"/app/sabnzbd/sabnzbd/api.py\", line 1181, in api_level\n    if mode in _api_table:\n       ^^^^^^^^^^^^^^^^^^\nTypeError: cannot use 'list' as a dict key (unhashable type: 'list')\n"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "Refused connection with hostname \"sabnzbd.example.com\" from: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "Refused connection with hostname \"sabnzbd.example.com\" from: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:26Z",
+      "origin": "interface.py444",
+      "text": "API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:27Z",
+      "origin": "object.py414",
+      "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:02:27Z",
+      "origin": "object.py438",
+      "text": "Empty NZB file empty.nzb"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:03:30Z",
+      "origin": "object.py414",
+      "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:08:09Z",
+      "origin": "object.py414",
+      "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+    },
+    {
+      "level": "warning",
+      "logged_at": "2026-11-22T22:08:12Z",
+      "origin": "object.py414",
+      "text": "Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)"
+    }
+  ],
+  "web_folder": "/app/sabnzbd/interfaces/Glitter/templates",
+  "web_log_file": null,
+  "windows": false
+}

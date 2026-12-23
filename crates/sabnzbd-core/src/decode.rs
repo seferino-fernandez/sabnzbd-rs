@@ -1,0 +1,124 @@
+//! Shared conversions for `SABnzbd` replies and their public models. A failed conversion is reported
+//! by the caller with the wire field name, never the possibly sensitive value.
+
+mod wire;
+#[cfg(test)]
+mod wire_tests;
+
+pub(crate) use wire::{WireObject, WireValue, parse_truncated_bytes};
+
+use crate::{Outcome, transport::DecodeError};
+use std::time::Duration;
+
+pub(crate) type Decoded<T> = Result<T, &'static str>;
+
+pub(crate) trait ReplyEnum: Sized {
+    fn known(text: &str) -> Option<Self>;
+    fn unrecognized(safe: String) -> Self;
+}
+
+macro_rules! reply_enum {
+    ($(#[$meta:meta])* $name:ident { $($(#[$variant_meta:meta])* $variant:ident($json_name:literal) => $($label:literal)|+),+ $(,)? }) => {
+        $(#[$meta])*
+        ///
+        /// A value named in a later release stops decoding to `Unrecognized`.
+        #[non_exhaustive]
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+        #[cfg_attr(feature = "schema", derive(schemars::JsonSchema), schemars(
+            with = "String", description = format!("Known values: {}.", [$($json_name),+].join(", "))
+        ))]
+        pub enum $name {
+            $($(#[$variant_meta])* #[doc = stringify!($variant)] #[serde(rename = $json_name)] $variant,)+
+            /// Unrecognized text from the instance, with credentials redacted.
+            #[serde(untagged)]
+            Unrecognized(String),
+        }
+
+        impl $crate::decode::ReplyEnum for $name {
+            fn known(text: &str) -> Option<Self> {
+                match text {
+                    $($($label)|+ => Some(Self::$variant),)+
+                    $(name if name.eq_ignore_ascii_case($json_name) => Some(Self::$variant),)+
+                    _ => None,
+                }
+            }
+            fn unrecognized(safe: String) -> Self {
+                Self::Unrecognized(safe)
+            }
+        }
+    };
+}
+
+pub(crate) use reply_enum;
+
+#[cfg(feature = "schema")]
+#[derive(schemars::JsonSchema)]
+#[schemars(with = "String", extend("format" = "date-time"), inline)]
+pub(crate) struct Timestamp;
+
+#[cfg(feature = "schema")]
+#[derive(schemars::JsonSchema)]
+#[schemars(with = "String", extend("format" = "date"), inline)]
+pub(crate) struct Date;
+
+pub(crate) mod seconds {
+    use super::Duration;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(crate) fn serialize<S: Serializer>(
+        value: &Duration,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_u64(value.as_secs())
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<Duration, D::Error> {
+        u64::deserialize(de).map(Duration::from_secs)
+    }
+}
+
+pub(crate) mod optional_seconds {
+    use super::Duration;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[expect(
+        clippy::ref_option,
+        reason = "Serde passes a reference to the complete Option field to serialize_with"
+    )]
+    pub(crate) fn serialize<S: Serializer>(
+        value: &Option<Duration>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        value.as_ref().map(Duration::as_secs).serialize(serializer)
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        de: D,
+    ) -> Result<Option<Duration>, D::Error> {
+        Ok(Option::<u64>::deserialize(de)?.map(Duration::from_secs))
+    }
+}
+
+pub(crate) fn plain_outcome(root: &WireObject<'_>) -> Result<Outcome, DecodeError> {
+    decode_outcome(root, |value| value.optional_plain_text("value.message"))
+}
+
+pub(crate) fn instance_outcome(root: &WireObject<'_>) -> Result<Outcome, DecodeError> {
+    decode_outcome(root, |value| value.optional_instance_text("value.message"))
+}
+
+fn decode_outcome(
+    root: &WireObject<'_>,
+    read_message: impl FnOnce(&WireValue<'_>) -> Decoded<Option<String>>,
+) -> Result<Outcome, DecodeError> {
+    let value = root.object("value").map_err(DecodeError::InvalidField)?;
+    let passed = value
+        .get("result")
+        .and_then(|flag| flag.boolean())
+        .ok_or("value.result")?;
+    let message = match value.get("message") {
+        Some(text) => read_message(&text)?,
+        None => None,
+    };
+    Ok(Outcome { passed, message })
+}

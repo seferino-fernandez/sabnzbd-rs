@@ -1,0 +1,18 @@
+# call: queue/delete_nzf
+# note: only the id that existed comes back
+# body: 73-delete-nzf-mixed.json (50 bytes)
+
+> GET /api?mode=queue&name=delete_nzf&value=f9838c8a-1f92-4f4f-842e-732ceba7bf34&value2=SABnzbd_nzf_l0ca5y79%2CSABnzbd_nzf_nope&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:41 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 50

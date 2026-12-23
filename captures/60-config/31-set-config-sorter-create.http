@@ -1,0 +1,18 @@
+# call: set_config
+# note: 
+# body: 31-set-config-sorter-create.json (190 bytes)
+
+> GET /api?mode=set_config&section=sorters&name=rigsort&sort_string=%25sn%2FSeason+%25s%2F%25sn+-+S%250sE%250e.%25ext&sort_cats=tv&sort_type=1&is_active=1&min_size=50M&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:09:09 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 190

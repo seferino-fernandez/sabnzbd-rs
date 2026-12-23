@@ -1,0 +1,21 @@
+# call: set_config
+# note: POST form; email_account is not masked
+# body: 24-set-config-post.json (55 bytes)
+
+> POST /api HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> Content-Type: application/x-www-form-urlencoded
+> Content-Length: 126
+>
+> mode=set_config&section=misc&keyword=email_account&value=rig%40rig.invalid&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:09:09 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 55

@@ -1,0 +1,14 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
+Print this message or the help of the given subcommand(s)
+
+Usage: sabnzbd local-config help [COMMAND]
+
+Commands:
+  show  Show resolved settings and where they came from without contacting the instance
+  help  Print this message or the help of the given subcommand(s)
+
+Examples:
+  sabnzbd local-config help show

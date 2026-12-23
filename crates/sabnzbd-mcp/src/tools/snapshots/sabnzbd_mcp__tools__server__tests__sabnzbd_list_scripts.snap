@@ -1,0 +1,10 @@
+---
+source: crates/sabnzbd-mcp/src/tools/server.rs
+expression: body
+---
+{
+  "scripts": [
+    "ok.sh",
+    "sleep.sh"
+  ]
+}

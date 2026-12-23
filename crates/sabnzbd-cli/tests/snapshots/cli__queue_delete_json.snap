@@ -1,0 +1,10 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: "std::str::from_utf8(&assertion.get_output().stdout).unwrap()"
+---
+{
+  "deleted_job_ids": [
+    "3cea1fcb-146a-46e4-a3db-0a8fa1b03213"
+  ],
+  "not_found_job_ids": []
+}

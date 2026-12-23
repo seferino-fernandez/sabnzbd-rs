@@ -1,0 +1,1035 @@
+---
+source: crates/sabnzbd-cli/src/commands/tests.rs
+expression: description
+---
+sabnzbd
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  version long=Some("version") short=Some('V') position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd add
+  nzb long=None short=None position=Some(1) required=true choices=[] default=[]
+  on_instance long=Some("on-instance") short=None position=None required=false choices=[] default=["false"]
+  name long=Some("name") short=None position=None required=false choices=[] default=[]
+  category long=Some("category") short=None position=None required=false choices=[] default=[]
+  priority long=Some("priority") short=None position=None required=false choices=["low", "normal", "high", "force"] default=[]
+  script long=Some("script") short=None position=None required=false choices=[] default=[]
+  no_script long=Some("no-script") short=None position=None required=false choices=[] default=["false"]
+  post_processing long=Some("post-processing") short=None position=None required=false choices=["download-only", "repair", "unpack", "delete"] default=[]
+  password long=Some("password") short=None position=None required=false choices=[] default=[]
+  paused long=Some("paused") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd status
+  skip_dashboard long=Some("skip-dashboard") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd version
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd check-credential
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue list
+  search long=Some("search") short=None position=None required=false choices=[] default=[]
+  category long=Some("category") short=None position=None required=false choices=[] default=[]
+  priority long=Some("priority") short=None position=None required=false choices=["low", "normal", "high", "force"] default=[]
+  job long=Some("job") short=None position=None required=false choices=[] default=[]
+  limit long=Some("limit") short=None position=None required=false choices=[] default=[]
+  start long=Some("start") short=None position=None required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue files
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue pause
+  duration long=Some("for") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue resume
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue pause-jobs
+  jobs long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue resume-jobs
+  jobs long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue stop
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-priority
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  priority long=None short=None position=Some(2) required=true choices=["low", "normal", "high", "force"] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-category
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  category long=None short=None position=Some(2) required=false choices=[] default=[]
+  default long=Some("default") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-script
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  script long=None short=None position=Some(2) required=false choices=[] default=[]
+  no_script long=Some("no-script") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-post-processing-level
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  level long=None short=None position=Some(2) required=true choices=["download-only", "repair", "unpack", "delete"] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue move-job
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  position long=None short=None position=Some(2) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue rename
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  name long=None short=None position=Some(2) required=true choices=[] default=[]
+  password long=Some("password") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue sort
+  key long=None short=None position=Some(1) required=true choices=["name", "size", "age", "percentage-remaining", "remaining-size"] default=[]
+  descending long=Some("descending") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-speed-limit
+  limit long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-speed-limit-percent
+  percent long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue clear-speed-limit
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue clear-on-finish-action
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue move-files
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  files long=None short=None position=Some(2) required=true choices=[] default=[]
+  to long=Some("to") short=None position=None required=false choices=["top", "bottom"] default=[]
+  up long=Some("up") short=None position=None required=false choices=[] default=[]
+  down long=Some("down") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue delete
+  jobs long=None short=None position=Some(1) required=false choices=[] default=[]
+  delete_files long=Some("delete-files") short=None position=None required=false choices=[] default=["false"]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  search long=Some("search") short=None position=None required=false choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue delete-files
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  files long=None short=None position=Some(2) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue set-on-finish-action
+  action long=None short=None position=Some(1) required=true choices=["shut-down-instance", "shut-down-machine", "hibernate-machine", "standby-machine"] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd queue help
+sabnzbd queue help list
+sabnzbd queue help files
+sabnzbd queue help pause
+sabnzbd queue help resume
+sabnzbd queue help pause-jobs
+sabnzbd queue help resume-jobs
+sabnzbd queue help stop
+sabnzbd queue help set-priority
+sabnzbd queue help set-category
+sabnzbd queue help set-script
+sabnzbd queue help set-post-processing-level
+sabnzbd queue help move-job
+sabnzbd queue help rename
+sabnzbd queue help sort
+sabnzbd queue help set-speed-limit
+sabnzbd queue help set-speed-limit-percent
+sabnzbd queue help clear-speed-limit
+sabnzbd queue help clear-on-finish-action
+sabnzbd queue help move-files
+sabnzbd queue help delete
+sabnzbd queue help delete-files
+sabnzbd queue help set-on-finish-action
+sabnzbd queue help help
+sabnzbd history
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history list
+  search long=Some("search") short=None position=None required=false choices=[] default=[]
+  category long=Some("category") short=None position=None required=false choices=[] default=[]
+  job long=Some("job") short=None position=None required=false choices=[] default=[]
+  status long=Some("status") short=None position=None required=false choices=["completed", "failed", "waiting", "quick-check", "verifying", "repairing", "fetching", "extracting", "moving", "running"] default=[]
+  failed long=Some("failed") short=None position=None required=false choices=[] default=["false"]
+  archive long=Some("archive") short=None position=None required=false choices=[] default=["false"]
+  limit long=Some("limit") short=None position=None required=false choices=[] default=[]
+  start long=Some("start") short=None position=None required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history retry
+  job long=None short=None position=Some(1) required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  nzb long=Some("nzb") short=None position=None required=false choices=[] default=[]
+  password long=Some("password") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history abort-post-processing
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history delete
+  jobs long=None short=None position=Some(1) required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  failed long=Some("failed") short=None position=None required=false choices=[] default=["false"]
+  completed long=Some("completed") short=None position=None required=false choices=[] default=["false"]
+  search long=Some("search") short=None position=None required=false choices=[] default=[]
+  delete_files long=Some("delete-files") short=None position=None required=false choices=[] default=["false"]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history archive
+  jobs long=None short=None position=Some(1) required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  failed long=Some("failed") short=None position=None required=false choices=[] default=["false"]
+  completed long=Some("completed") short=None position=None required=false choices=[] default=["false"]
+  search long=Some("search") short=None position=None required=false choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history mark-completed
+  jobs long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history help
+sabnzbd history help list
+sabnzbd history help retry
+sabnzbd history help abort-post-processing
+sabnzbd history help delete
+sabnzbd history help archive
+sabnzbd history help mark-completed
+sabnzbd history help help
+sabnzbd instance
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance status
+  skip_dashboard long=Some("skip-dashboard") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance warnings
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance clear-warnings
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance log
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance categories
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance scripts
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance test-performance
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance pause-post-processing
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance resume-post-processing
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance read-rss-feeds
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance scan-watched-folder
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance reset-quota
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance shut-down
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance restart
+  repair_queue long=Some("repair-queue") short=None position=None required=false choices=[] default=["false"]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance help
+sabnzbd instance help status
+sabnzbd instance help warnings
+sabnzbd instance help clear-warnings
+sabnzbd instance help log
+sabnzbd instance help categories
+sabnzbd instance help scripts
+sabnzbd instance help test-performance
+sabnzbd instance help pause-post-processing
+sabnzbd instance help resume-post-processing
+sabnzbd instance help read-rss-feeds
+sabnzbd instance help scan-watched-folder
+sabnzbd instance help reset-quota
+sabnzbd instance help shut-down
+sabnzbd instance help restart
+sabnzbd instance help help
+sabnzbd servers
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd servers statistics
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd servers test
+  host long=Some("host") short=None position=None required=true choices=[] default=[]
+  port long=Some("port") short=None position=None required=false choices=[] default=[]
+  username long=Some("username") short=None position=None required=false choices=[] default=[]
+  server long=Some("server") short=None position=None required=false choices=[] default=[]
+  password_file long=Some("password-file") short=None position=None required=false choices=[] default=[]
+  tls long=Some("tls") short=None position=None required=false choices=[] default=["false"]
+  connections long=Some("connections") short=None position=None required=false choices=[] default=[]
+  certificate_verification long=Some("certificate-verification") short=None position=None required=false choices=["disabled", "minimal", "medium", "strict"] default=[]
+  tls_ciphers long=Some("tls-ciphers") short=None position=None required=false choices=[] default=[]
+  articles_per_request long=Some("articles-per-request") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd servers unblock
+  server long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd servers disconnect
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd servers help
+sabnzbd servers help statistics
+sabnzbd servers help test
+sabnzbd servers help unblock
+sabnzbd servers help disconnect
+sabnzbd servers help help
+sabnzbd orphaned-jobs
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd orphaned-jobs retry
+  folder long=None short=None position=Some(1) required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd orphaned-jobs delete
+  folder long=None short=None position=Some(1) required=false choices=[] default=[]
+  all long=Some("all") short=None position=None required=false choices=[] default=["false"]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd orphaned-jobs help
+sabnzbd orphaned-jobs help retry
+sabnzbd orphaned-jobs help delete
+sabnzbd orphaned-jobs help help
+sabnzbd instance-config
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config get
+  section long=None short=None position=Some(1) required=false choices=["misc", "logging", "ncenter", "acenter", "ntfosd", "prowl", "pushover", "pushbullet", "apprise", "nscript", "servers", "categories", "rss", "sorters"] default=[]
+  name long=None short=None position=Some(2) required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config set
+  section long=None short=None position=Some(1) required=true choices=["misc", "logging", "ncenter", "acenter", "ntfosd", "prowl", "pushover", "pushbullet", "apprise", "nscript", "servers", "categories", "rss", "sorters"] default=[]
+  setting long=None short=None position=Some(2) required=true choices=[] default=[]
+  value long=None short=None position=Some(3) required=false choices=[] default=[]
+  value_file long=Some("value-file") short=None position=None required=false choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config reset-to-default
+  settings long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config save-server
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  display_name long=Some("display-name") short=None position=None required=false choices=[] default=[]
+  host long=Some("host") short=None position=None required=false choices=[] default=[]
+  port long=Some("port") short=None position=None required=false choices=[] default=[]
+  timeout long=Some("timeout") short=None position=None required=false choices=[] default=[]
+  username long=Some("username") short=None position=None required=false choices=[] default=[]
+  password_file long=Some("password-file") short=None position=None required=false choices=[] default=[]
+  connections long=Some("connections") short=None position=None required=false choices=[] default=[]
+  tls long=Some("tls") short=None position=None required=false choices=[] default=["false"]
+  no_tls long=Some("no-tls") short=None position=None required=false choices=[] default=["false"]
+  certificate_verification long=Some("certificate-verification") short=None position=None required=false choices=["disabled", "minimal", "medium", "strict"] default=[]
+  tls_ciphers long=Some("tls-ciphers") short=None position=None required=false choices=[] default=[]
+  enabled long=Some("enabled") short=None position=None required=false choices=[] default=["false"]
+  no_enabled long=Some("no-enabled") short=None position=None required=false choices=[] default=["false"]
+  required long=Some("required") short=None position=None required=false choices=[] default=["false"]
+  no_required long=Some("no-required") short=None position=None required=false choices=[] default=["false"]
+  optional long=Some("optional") short=None position=None required=false choices=[] default=["false"]
+  no_optional long=Some("no-optional") short=None position=None required=false choices=[] default=["false"]
+  articles_per_request long=Some("articles-per-request") short=None position=None required=false choices=[] default=[]
+  retention long=Some("retention") short=None position=None required=false choices=[] default=[]
+  account_expiration_date long=Some("account-expiration-date") short=None position=None required=false choices=[] default=[]
+  quota long=Some("quota") short=None position=None required=false choices=[] default=[]
+  no_quota long=Some("no-quota") short=None position=None required=false choices=[] default=["false"]
+  priority long=Some("priority") short=None position=None required=false choices=[] default=[]
+  notes long=Some("notes") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config save-category
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  order long=Some("order") short=None position=None required=false choices=[] default=[]
+  post_processing long=Some("post-processing") short=None position=None required=false choices=["download-only", "repair", "unpack", "delete"] default=[]
+  script long=Some("script") short=None position=None required=false choices=[] default=[]
+  no_script long=Some("no-script") short=None position=None required=false choices=[] default=["false"]
+  priority long=Some("priority") short=None position=None required=false choices=["low", "normal", "high", "force"] default=[]
+  folder long=Some("folder") short=None position=None required=false choices=[] default=[]
+  indexer_category long=Some("indexer-category") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config save-rss-feed
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  url long=Some("url") short=None position=None required=false choices=[] default=[]
+  category long=Some("category") short=None position=None required=false choices=[] default=[]
+  post_processing long=Some("post-processing") short=None position=None required=false choices=["download-only", "repair", "unpack", "delete"] default=[]
+  script long=Some("script") short=None position=None required=false choices=[] default=[]
+  no_script long=Some("no-script") short=None position=None required=false choices=[] default=["false"]
+  priority long=Some("priority") short=None position=None required=false choices=["low", "normal", "high", "force"] default=[]
+  enabled long=Some("enabled") short=None position=None required=false choices=[] default=["false"]
+  no_enabled long=Some("no-enabled") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config save-sorter
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  order long=Some("order") short=None position=None required=false choices=[] default=[]
+  min_size long=Some("min-size") short=None position=None required=false choices=[] default=[]
+  multipart_label long=Some("multipart-label") short=None position=None required=false choices=[] default=[]
+  sort_string long=Some("sort-string") short=None position=None required=false choices=[] default=[]
+  category long=Some("category") short=None position=None required=false choices=[] default=[]
+  job_type long=Some("job-type") short=None position=None required=false choices=["all", "tv", "date", "movie", "unknown"] default=[]
+  active long=Some("active") short=None position=None required=false choices=[] default=["false"]
+  no_active long=Some("no-active") short=None position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config delete-server
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config delete-category
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config delete-rss-feed
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config delete-sorter
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config regenerate
+  target long=None short=None position=Some(1) required=true choices=["api-key", "nzb-key", "certificates"] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config create-backup
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config delete-logs
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config help
+sabnzbd instance-config help get
+sabnzbd instance-config help set
+sabnzbd instance-config help reset-to-default
+sabnzbd instance-config help save-server
+sabnzbd instance-config help save-category
+sabnzbd instance-config help save-rss-feed
+sabnzbd instance-config help save-sorter
+sabnzbd instance-config help delete-server
+sabnzbd instance-config help delete-category
+sabnzbd instance-config help delete-rss-feed
+sabnzbd instance-config help delete-sorter
+sabnzbd instance-config help regenerate
+sabnzbd instance-config help create-backup
+sabnzbd instance-config help delete-logs
+sabnzbd instance-config help help
+sabnzbd local-config
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd local-config show
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd local-config help
+sabnzbd local-config help show
+sabnzbd local-config help help
+sabnzbd completions
+  shell long=None short=None position=Some(1) required=true choices=["bash", "elvish", "fish", "nushell", "powershell", "zsh"] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd man
+  out_dir long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd help
+sabnzbd help add
+sabnzbd help status
+sabnzbd help version
+sabnzbd help check-credential
+sabnzbd help queue
+sabnzbd help queue list
+sabnzbd help queue files
+sabnzbd help queue pause
+sabnzbd help queue resume
+sabnzbd help queue pause-jobs
+sabnzbd help queue resume-jobs
+sabnzbd help queue stop
+sabnzbd help queue set-priority
+sabnzbd help queue set-category
+sabnzbd help queue set-script
+sabnzbd help queue set-post-processing-level
+sabnzbd help queue move-job
+sabnzbd help queue rename
+sabnzbd help queue sort
+sabnzbd help queue set-speed-limit
+sabnzbd help queue set-speed-limit-percent
+sabnzbd help queue clear-speed-limit
+sabnzbd help queue clear-on-finish-action
+sabnzbd help queue move-files
+sabnzbd help queue delete
+sabnzbd help queue delete-files
+sabnzbd help queue set-on-finish-action
+sabnzbd help history
+sabnzbd help history list
+sabnzbd help history retry
+sabnzbd help history abort-post-processing
+sabnzbd help history delete
+sabnzbd help history archive
+sabnzbd help history mark-completed
+sabnzbd help instance
+sabnzbd help instance status
+sabnzbd help instance warnings
+sabnzbd help instance clear-warnings
+sabnzbd help instance log
+sabnzbd help instance categories
+sabnzbd help instance scripts
+sabnzbd help instance test-performance
+sabnzbd help instance pause-post-processing
+sabnzbd help instance resume-post-processing
+sabnzbd help instance read-rss-feeds
+sabnzbd help instance scan-watched-folder
+sabnzbd help instance reset-quota
+sabnzbd help instance shut-down
+sabnzbd help instance restart
+sabnzbd help servers
+sabnzbd help servers statistics
+sabnzbd help servers test
+sabnzbd help servers unblock
+sabnzbd help servers disconnect
+sabnzbd help orphaned-jobs
+sabnzbd help orphaned-jobs retry
+sabnzbd help orphaned-jobs delete
+sabnzbd help instance-config
+sabnzbd help instance-config get
+sabnzbd help instance-config set
+sabnzbd help instance-config reset-to-default
+sabnzbd help instance-config save-server
+sabnzbd help instance-config save-category
+sabnzbd help instance-config save-rss-feed
+sabnzbd help instance-config save-sorter
+sabnzbd help instance-config delete-server
+sabnzbd help instance-config delete-category
+sabnzbd help instance-config delete-rss-feed
+sabnzbd help instance-config delete-sorter
+sabnzbd help instance-config regenerate
+sabnzbd help instance-config create-backup
+sabnzbd help instance-config delete-logs
+sabnzbd help local-config
+sabnzbd help local-config show
+sabnzbd help completions
+sabnzbd help man
+sabnzbd help help

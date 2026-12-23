@@ -1,0 +1,13 @@
+# call: queue
+# note: no Host header at all
+# body: 27-host-missing.html (1311 bytes)
+
+> GET /api?mode=queue&limit=1&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 400 Bad Request
+< Content-Type: text/html;charset=utf-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Content-Length: 1311

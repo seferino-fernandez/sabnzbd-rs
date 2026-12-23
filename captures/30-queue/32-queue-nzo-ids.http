@@ -1,0 +1,18 @@
+# call: queue
+# note: noofslots follows nzo_ids
+# body: 32-queue-nzo-ids.json (1405 bytes)
+
+> GET /api?mode=queue&nzo_ids=21e8388e-5fe5-4ab2-b4a9-4197ae7724dc%2C3cea1fcb-146a-46e4-a3db-0a8fa1b03213&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:41 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 1405

@@ -1,0 +1,18 @@
+# call: queue
+# note: URL jobs whose fetch failed: still queued, waiting to retry?
+# body: 01-queue-url-fetch-failing.json (1358 bytes)
+
+> GET /api?mode=queue&nzo_ids=59176320-a424-4072-97e2-d4d2612582d3%2Cc8f1e616-5d88-4b0b-88dd-816b443b43be&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:56 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 1358

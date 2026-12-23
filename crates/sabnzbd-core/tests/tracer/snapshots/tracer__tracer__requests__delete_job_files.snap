@@ -1,0 +1,7 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+[
+  "SABnzbd_nzf_dypa2z05"
+]

@@ -1,0 +1,28 @@
+# Local configuration for sabnzbd-cli and sabnzbd-mcp.
+# Copy to sabnzbd/config.toml under your platform's config directory,
+# or select an existing file with --config or SABNZBD_CONFIG.
+
+base_url = "http://localhost:8080"
+
+# Choose one credential and one form. The *_file forms read from disk.
+# api_key = "your-api-key"
+# api_key_file = "/run/secrets/sabnzbd-api-key"
+# nzb_key = "your-nzb-key"
+# nzb_key_file = "/run/secrets/sabnzbd-nzb-key"
+
+[http]
+request_timeout_secs = 30
+connect_timeout_secs = 10
+# ca_cert_file = "/etc/ssl/certs/sabnzbd.pem"
+danger_accept_invalid_certs = false
+
+[log]
+# Defaults to "error" in sabnzbd-cli and "info" in sabnzbd-mcp when omitted.
+# level = "error"
+
+[mcp]
+read_only = false
+# One of "auto", "require", or "off".
+confirm_destructive = "auto"
+# Read results only.
+max_response_bytes = 65536

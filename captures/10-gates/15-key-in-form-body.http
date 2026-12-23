@@ -1,0 +1,21 @@
+# call: queue
+# note: POST urlencoded: every parameter in the body
+# body: 15-key-in-form-body.json (599 bytes)
+
+> POST /api HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+> Content-Type: application/x-www-form-urlencoded
+> Content-Length: 70
+>
+> mode=queue&limit=1&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 599

@@ -1,0 +1,16 @@
+# call: version
+# note: 404 HTML page
+# body: 35-extra-path-segment.html (513 bytes)
+
+> GET /api/x?mode=version&output=json HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 404 Not Found
+< Content-Type: text/html
+< Server: CherryPy/18.10.0
+< Date: Sun, 22 Nov 2026 22:02:26 GMT
+< Access-Control-Allow-Origin: *
+< Content-Length: 513
+< Vary: Accept-Encoding

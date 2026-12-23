@@ -1,0 +1,22 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "sorters": [
+    {
+      "active": true,
+      "categories": [
+        "tv"
+      ],
+      "job_types": [
+        "tv"
+      ],
+      "min_size_bytes": 52428800,
+      "multipart_label": null,
+      "name": "rigsort",
+      "order": 0,
+      "sort_string": "%sn/Season %s/%sn - S%0sE%0e.%ext"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+---
+source: crates/sabnzbd-core/tests/tracer/requests.rs
+expression: decoded
+---
+{
+  "ncenter": {
+    "ncenter_cats": [
+      "*"
+    ],
+    "ncenter_enable": false,
+    "ncenter_prio_complete": true,
+    "ncenter_prio_disk_full": true,
+    "ncenter_prio_download": false,
+    "ncenter_prio_error": false,
+    "ncenter_prio_failed": true,
+    "ncenter_prio_new_login": false,
+    "ncenter_prio_other": true,
+    "ncenter_prio_pause_resume": false,
+    "ncenter_prio_pp": false,
+    "ncenter_prio_queue_done": false,
+    "ncenter_prio_quota": true,
+    "ncenter_prio_startup": false,
+    "ncenter_prio_warning": false
+  }
+}

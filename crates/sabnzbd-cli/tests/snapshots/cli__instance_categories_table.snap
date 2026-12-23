@@ -1,0 +1,17 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
++----------+
+| Name     |
++==========+
+| Default  |
+|----------|
+| movies   |
+|----------|
+| tv       |
+|----------|
+| audio    |
+|----------|
+| software |
++----------+

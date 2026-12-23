@@ -1,0 +1,93 @@
+---
+source: crates/sabnzbd-cli/tests/cli.rs
+expression: stdout
+---
++----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------+
+| Logged at                  | Level   | Text                                                                                                                                | Origin           |
++===============================================================================================================================================================================================+
+| 2026-11-22 22:02:26 +00:00 | warning | API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]          | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]          | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | error   | [22/Nov/2026:22:02:26] HTTP                                                                                                         | _cplogging.py213 |
+|                            |         | Traceback (most recent call last):                                                                                                  |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py", line 659, in respond                                          |                  |
+|                            |         |     self._do_respond(path_info)                                                                                                     |                  |
+|                            |         |     ~~~~~~~~~~~~~~~~^^^^^^^^^^^                                                                                                     |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py", line 718, in _do_respond                                      |                  |
+|                            |         |     response.body = self.handler()                                                                                                  |                  |
+|                            |         |                     ~~~~~~~~~~~~^^                                                                                                  |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py", line 223, in __call__                                       |                  |
+|                            |         |     self.body = self.oldhandler(*args, **kwargs)                                                                                    |                  |
+|                            |         |                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^                                                                                    |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py", line 54, in __call__                                         |                  |
+|                            |         |     return self.callable(*self.args, **self.kwargs)                                                                                 |                  |
+|                            |         |            ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                                                 |                  |
+|                            |         |   File "/app/sabnzbd/sabnzbd/interface.py", line 199, in internal_wrap                                                              |                  |
+|                            |         |     if msg := check_apikey(kwargs, api_route=api_route):                                                                            |                  |
+|                            |         |               ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                                             |                  |
+|                            |         |   File "/app/sabnzbd/sabnzbd/interface.py", line 407, in check_apikey                                                               |                  |
+|                            |         |     req_access = sabnzbd.api.api_level(mode, name)                                                                                  |                  |
+|                            |         |   File "/app/sabnzbd/sabnzbd/api.py", line 1181, in api_level                                                                       |                  |
+|                            |         |     if mode in _api_table:                                                                                                          |                  |
+|                            |         |        ^^^^^^^^^^^^^^^^^^                                                                                                           |                  |
+|                            |         | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')                                                                |                  |
+|                            |         |                                                                                                                                     |                  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | error   | [22/Nov/2026:22:02:26] HTTP                                                                                                         | _cplogging.py213 |
+|                            |         | Traceback (most recent call last):                                                                                                  |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py", line 659, in respond                                          |                  |
+|                            |         |     self._do_respond(path_info)                                                                                                     |                  |
+|                            |         |     ~~~~~~~~~~~~~~~~^^^^^^^^^^^                                                                                                     |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cprequest.py", line 718, in _do_respond                                      |                  |
+|                            |         |     response.body = self.handler()                                                                                                  |                  |
+|                            |         |                     ~~~~~~~~~~~~^^                                                                                                  |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/lib/encoding.py", line 223, in __call__                                       |                  |
+|                            |         |     self.body = self.oldhandler(*args, **kwargs)                                                                                    |                  |
+|                            |         |                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^                                                                                    |                  |
+|                            |         |   File "/lsiopy/lib/python3.14/site-packages/cherrypy/_cpdispatch.py", line 54, in __call__                                         |                  |
+|                            |         |     return self.callable(*self.args, **self.kwargs)                                                                                 |                  |
+|                            |         |            ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                                                 |                  |
+|                            |         |   File "/app/sabnzbd/sabnzbd/interface.py", line 199, in internal_wrap                                                              |                  |
+|                            |         |     if msg := check_apikey(kwargs, api_route=api_route):                                                                            |                  |
+|                            |         |               ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                                             |                  |
+|                            |         |   File "/app/sabnzbd/sabnzbd/interface.py", line 407, in check_apikey                                                               |                  |
+|                            |         |     req_access = sabnzbd.api.api_level(mode, name)                                                                                  |                  |
+|                            |         |   File "/app/sabnzbd/sabnzbd/api.py", line 1181, in api_level                                                                       |                  |
+|                            |         |     if mode in _api_table:                                                                                                          |                  |
+|                            |         |        ^^^^^^^^^^^^^^^^^^                                                                                                           |                  |
+|                            |         | TypeError: cannot use 'list' as a dict key (unhashable type: 'list')                                                                |                  |
+|                            |         |                                                                                                                                     |                  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | Refused connection with hostname "sabnzbd.example.com" from: ::ffff:172.19.0.2 [sabnzbd-rs-captures]                                | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | Refused connection with hostname "sabnzbd.example.com" from: ::ffff:172.19.0.2 [sabnzbd-rs-captures]                                | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]                                         | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]                                         | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]                                         | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | Refused connection from: ::ffff:172.19.0.2 (X-Forwarded-For: 8.8.8.8) [sabnzbd-rs-captures]                                         | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:26 +00:00 | warning | API key missing, please enter the API key from Config->General into your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] | interface.py444  |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:27 +00:00 | warning | Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)                                                      | object.py414     |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:02:27 +00:00 | warning | Empty NZB file empty.nzb                                                                                                            | object.py438     |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:03:30 +00:00 | warning | Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)                                                      | object.py414     |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:08:09 +00:00 | warning | Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)                                                      | object.py414     |
+|----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------|
+| 2026-11-22 22:08:12 +00:00 | warning | Invalid NZB file garbage.nzb, skipping (error: syntax error: line 1, column 0)                                                      | object.py414     |
++----------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------+------------------+

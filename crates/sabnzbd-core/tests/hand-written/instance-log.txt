@@ -1,0 +1,5 @@
+NZB job password=sample-job-password
+key is held+key&suffix
+https://user:password@example.test/log?item=sample-query-token
+api_key = sample-full-api-key
+nzb_key = <HASH>xyz0123
