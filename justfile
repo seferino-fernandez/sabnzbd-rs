@@ -20,7 +20,16 @@ verify:
 semver-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    if output=$(cargo semver-checks check-release -p sabnzbd-core --all-features 2>&1); then
+    # release-plz raises the version only after a breaking commit lands, so accept
+    # breaking changes once a commit since the last release declares one.
+    set --
+    if tag=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null); then
+        breaking=$(git log --format=%h --extended-regexp --grep='^[a-z]+(\([^)]*\))?!: ' --grep='^BREAKING[ -]CHANGE: ' "$tag..HEAD")
+        if [[ -n "$breaking" ]]; then
+            set -- --release-type major
+        fi
+    fi
+    if output=$(cargo semver-checks check-release -p sabnzbd-core --all-features "$@" 2>&1); then
         echo "$output"
         exit 0
     fi

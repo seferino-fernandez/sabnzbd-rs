@@ -1,5 +1,5 @@
 use crate::{
-    CategoryName, JobId, PostProcessingLevel, RedactedUrl,
+    CategoryName, JobId, PostProcessingLevel,
     decode::{optional_seconds, reply_enum},
 };
 use jiff::Timestamp;
@@ -86,10 +86,10 @@ pub struct HistoryJob {
     pub script: Option<String>,
     /// URL the instance fetched the NZB from.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
-    pub source_url: Option<RedactedUrl>,
+    pub source_url: Option<String>,
     /// URL for additional information about the download.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
-    pub details_url: Option<RedactedUrl>,
+    pub details_url: Option<String>,
     /// Job report value returned by the instance.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub report: Option<String>,
@@ -134,16 +134,16 @@ pub struct HistoryJob {
         )
     )]
     pub added_at: Option<Timestamp>,
-    /// Redacted failure text from the instance.
+    /// Failure text from the instance.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub failure_message: Option<String>,
-    /// Redacted last line from the script.
+    /// Last line from the script.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub script_last_line: Option<String>,
-    /// Redacted action text from the instance.
+    /// Action text from the instance.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub action_line: Option<String>,
-    /// Redacted log of the stages the instance reports, in reply order.
+    /// Log of the stages the instance reports, in reply order.
     pub stage_log: Vec<StageLogEntry>,
     /// MD5 digest reported by the instance.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
@@ -166,7 +166,7 @@ pub struct HistoryJob {
     pub retryable: bool,
 }
 
-/// Redacted log text for a single history stage.
+/// Log text for a single history stage.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "schema",

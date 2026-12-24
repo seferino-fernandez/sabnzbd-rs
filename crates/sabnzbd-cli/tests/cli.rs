@@ -8,8 +8,8 @@ use sabnzbd_core::env::MapEnv;
 use sabnzbd_core::{
     AddOptions, CategoryChanges, Credential, DeleteOptions, FileMove, HistoryBulkFilter,
     HistoryQuery, InstanceConfigQuery, JobFileId, JobId, NzbUpload, QueueDeleteAll, QueueQuery,
-    QueueSortKey, RedactedUrl, RetryOptions, RssFeedChanges, Secret, Section, ServerChanges,
-    ServerQuota, ServerTest, SortDirection, SorterChanges, StatusOptions, input,
+    QueueSortKey, RetryOptions, RssFeedChanges, Secret, Section, ServerChanges, ServerQuota,
+    ServerTest, SortDirection, SorterChanges, StatusOptions, input,
 };
 use sabnzbd_test_support::{
     CoreCall, TINY_NZB, TINY_NZB_PATH, capture, capture_instance, core_call, mock_for,
@@ -540,7 +540,7 @@ async fn instance_config_writes_snapshot_each_variant() {
 }
 
 #[tokio::test]
-async fn instance_config_set_passes_a_trimmed_secret_file_and_masks_the_result() {
+async fn instance_config_set_passes_a_trimmed_secret_file_and_prints_the_stored_value() {
     let file = config_file("instance-config-secret", "rig-secret \t\r\n");
     let server = command_instance(
         core_call!(
@@ -830,9 +830,7 @@ const NAMED_CONFIG_SAVES: &[(&str, &[&str], CoreCall)] = &[
             c.instance_config().save_rss_feed(
                 &input::ConfigEntryName::new("rigfeed")?,
                 &RssFeedChanges::new()
-                    .urls(vec![RedactedUrl::from(String::from(
-                        "http://fakenews:8000/nzb/feed.xml"
-                    ))])
+                    .urls(vec!["http://fakenews:8000/nzb/feed.xml".into()])
                     .category(input::CategoryName::named("tv")?)
                     .post_processing_level(input::PostProcessingLevel::Delete)
                     .script(input::ScriptChoice::NoScript)
@@ -998,8 +996,8 @@ const CONFIG_REPLACEMENTS: &[(&str, &str, &[&str], CoreCall, &str)] = &[
                 &input::ConfigEntryName::new("rigfeed")?,
                 &RssFeedChanges::new()
                     .urls(vec![
-                        RedactedUrl::from("https://feed.test/a?key=one".to_owned()),
-                        RedactedUrl::from("https://feed.test/b".to_owned())
+                        "https://feed.test/a?key=one".into(),
+                        "https://feed.test/b".into()
                     ])
                     .enabled(true)
                     .script(input::ScriptChoice::Named(input::ScriptName::new("ok.sh")?))
@@ -4954,7 +4952,7 @@ async fn instance_results_snapshot_each_supported_format() {
 }
 
 #[tokio::test]
-async fn instance_log_snapshots_the_core_redacted_capture() {
+async fn instance_log_snapshots_the_capture() {
     let server = MockServer::start().await;
     mock_for(
         &server,

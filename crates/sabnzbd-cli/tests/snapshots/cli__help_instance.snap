@@ -10,7 +10,7 @@ Commands:
   status                  Show the instance status.
   warnings                List past warnings from the instance
   clear-warnings          Clear the instance's warnings.
-  log                     Show the instance's redacted log.
+  log                     Show the instance's log.
   categories              List the instance's categories.
   scripts                 List the instance's scripts
   test-performance        Run the instance's performance test.

@@ -110,7 +110,7 @@ pub struct Outcome {
     /// Whether the operation succeeded.
     #[doc(alias = "result")]
     pub passed: bool,
-    /// The instance's explanation or backup path, with secrets redacted.
+    /// The instance's explanation or backup path.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub message: Option<String>,
 }

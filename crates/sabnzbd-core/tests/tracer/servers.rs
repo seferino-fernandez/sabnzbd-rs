@@ -271,9 +271,9 @@ async fn server_statistics_decodes_each_period_independently() {
 }
 
 #[tokio::test]
-async fn failed_server_test_returns_redacted_outcome() {
-    // Hand-written reply exercises redaction in a message the news server can influence.
-    let reply = include_bytes!("../hand-written/server-test-message-redaction.json");
+async fn failed_server_test_returns_the_message_as_sent() {
+    // Hand-written reply with credentials in a message the news server can influence.
+    let reply = include_bytes!("../hand-written/server-test-message-credentials.json");
     let server = server_for(ResponseTemplate::new(200).set_body_bytes(reply.as_slice())).await;
     let options = ServerTest::new(input::NonBlank::new("news").unwrap()).password(
         sabnzbd_core::Secret::from("supplied-secret")
@@ -290,7 +290,9 @@ async fn failed_server_test_returns_redacted_outcome() {
     assert!(!model.passed);
     assert_eq!(
         model.message.as_deref(),
-        Some("password=******** supplied by ******** at https://host/news?key=********")
+        Some(
+            "password=server-password supplied by held+key&suffix at https://host/news?key=hidden"
+        )
     );
     let json = serde_json::to_value(&model).unwrap();
     assert_eq!(serde_json::from_value::<Outcome>(json).unwrap(), model);

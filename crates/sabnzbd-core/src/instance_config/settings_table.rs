@@ -11,14 +11,7 @@ pub(super) enum SettingKind {
     List,
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum TextKind {
-    Plain,
-    Url,
-}
-
 pub(super) struct Setting {
-    pub(super) text_kind: TextKind,
     pub(super) section: &'static str,
     pub(super) name: &'static str,
     pub(super) kind: SettingKind,
@@ -27,11 +20,6 @@ pub(super) struct Setting {
 }
 
 impl Setting {
-    const fn url_text(mut self) -> Self {
-        self.text_kind = TextKind::Url;
-        self
-    }
-
     const fn new(
         section: &'static str,
         name: &'static str,
@@ -40,7 +28,6 @@ impl Setting {
         protected: bool,
     ) -> Self {
         Self {
-            text_kind: TextKind::Plain,
             section,
             name,
             kind,
@@ -514,7 +501,7 @@ pub(super) const SETTINGS_TABLE: &[Setting] = &[
     Setting::new("misc", "selftest_host", Text, false, false),
     Setting::new("misc", "sfv_check", Boolean, false, false),
     Setting::new("misc", "size_limit", Text, false, false),
-    Setting::new("misc", "socks5_proxy_url", Text, false, false).url_text(),
+    Setting::new("misc", "socks5_proxy_url", Text, false, false),
     Setting::new("misc", "ssdp_broadcast_interval", Integer, false, false),
     Setting::new("misc", "start_paused", Boolean, false, false),
     Setting::new("misc", "switchinterval", Decimal, false, false),

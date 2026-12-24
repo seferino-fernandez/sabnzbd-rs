@@ -53,31 +53,31 @@ pub(super) fn decode_files(root: &WireObject<'_>) -> Result<Vec<JobFile>, Decode
 }
 
 fn decode_job_file(file: &WireObject<'_>) -> Decoded<JobFile> {
-    let id = file.plain_text("nzf_id")?;
+    let id = file.text("nzf_id")?;
     Ok(JobFile {
         id: JobFileId::new(id).map_err(|_invalid| "nzf_id")?,
-        name: file.plain_text("filename")?,
+        name: file.text("filename")?,
         status: file.reply_enum("status")?,
         size_bytes: file.exact_bytes("bytes")?.ok_or("bytes")?,
         size_left_bytes: file.scaled_bytes("mbleft", 1 << 20)?,
         age: file.age("age")?,
-        par2_set: file.optional_plain_text("set")?,
+        par2_set: file.optional_text("set")?,
     })
 }
 
 fn decode_job(job: &WireObject<'_>) -> Decoded<QueueJob> {
-    let id = job.plain_text("nzo_id")?;
+    let id = job.text("nzo_id")?;
     Ok(QueueJob {
         id: JobId::new(id).map_err(|_invalid| "nzo_id")?,
         position: job.count("index")?,
-        name: job.plain_text("filename")?,
+        name: job.text("filename")?,
         status: job.reply_enum("status")?,
         priority: job.reply_enum_scalar("priority")?,
         category: job.optional_category_name("cat")?,
         post_processing_level: job.reply_enum_scalar("unpackopts")?,
-        script: job.optional_plain_text("script")?,
-        labels: job.instance_text_list("labels")?,
-        password: job.optional_plain_text("password")?,
+        script: job.optional_text("script")?,
+        labels: job.text_list("labels")?,
+        password: job.optional_text("password")?,
         size_bytes: job.scaled_bytes("mb", 1 << 20)?,
         size_left_bytes: job.scaled_bytes("mbleft", 1 << 20)?,
         missing_bytes: job.scaled_bytes("mbmissing", 1 << 20)?,

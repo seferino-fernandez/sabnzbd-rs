@@ -683,7 +683,7 @@ impl InstanceConfigHandle<'_> {
         self.client
             .transport
             .call(Call::InstanceConfigCreateBackup)
-            .decode("value", decode::plain_outcome)
+            .decode("value", decode::outcome)
             .await
     }
 

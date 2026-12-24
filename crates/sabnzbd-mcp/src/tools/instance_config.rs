@@ -50,8 +50,8 @@ async fn get_instance_config(
 mod tests {
     use rmcp::ServerHandler as _;
     use rmcp::handler::server::common::schema_for_output;
-    use sabnzbd_core::{Config, InstanceConfig, InstanceConfigQuery, MASKED_VALUE};
-    use sabnzbd_test_support::core_call;
+    use sabnzbd_core::{Config, InstanceConfig, InstanceConfigQuery};
+    use sabnzbd_test_support::{capture, core_call};
     use serde_json::{Value, json};
     use wiremock::MockServer;
 
@@ -100,7 +100,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn whole_instance_config_keeps_all_sections_and_masks_server_password() {
+    async fn whole_instance_config_returns_all_sections_with_secrets_as_sent() {
         let server = MockServer::start().await;
         mount_capture(
             &server,
@@ -121,7 +121,11 @@ mod tests {
             .iter()
             .find(|entry| entry["name"] == "backup")
             .unwrap();
-        assert_eq!(backup["password"], MASKED_VALUE);
+        assert_eq!(backup["password"], "**********");
+        let sent: Value = serde_json::from_slice(&capture(CONFIG_CAPTURE).unwrap()).unwrap();
+        for key in ["api_key", "nzb_key"] {
+            assert_eq!(config["misc"][key], sent["config"]["misc"][key]);
+        }
         assert_eq!(backup["quota"], "100G");
         assert_eq!(backup["quota_bytes"], 107_374_182_400_u64);
         assert_eq!(backup["quota_counted_from_bytes"], 0);

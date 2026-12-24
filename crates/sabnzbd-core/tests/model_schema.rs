@@ -210,7 +210,6 @@ fn public_strings_and_reply_enums_accept_arbitrary_text() {
         "age",
     ]);
     plain_string::<models::Secret>(&[]);
-    plain_string::<models::RedactedUrl>(&[]);
     plain_string::<models::JobId>(&[]);
     plain_string::<models::JobFileId>(&[]);
     plain_string::<models::JobFileStatus>(&["finished", "active", "queued"]);

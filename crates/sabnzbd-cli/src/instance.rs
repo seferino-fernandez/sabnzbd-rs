@@ -42,8 +42,8 @@ pub(crate) enum InstanceCommand {
     )]
     ClearWarnings,
     #[command(
-        about = "Show the instance's redacted log.",
-        long_about = "Show the instance's redacted log. The seven-character ends of the keys that SABnzbd leaves in the log remain visible.",
+        about = "Show the instance's log.",
+        long_about = "Show the instance's log. SABnzbd masks the keys, passwords and usernames in it, and leaves the last seven characters of its own keys readable.",
         after_help = "Examples:\n  sabnzbd instance log\n  sabnzbd instance log --output json"
     )]
     Log,

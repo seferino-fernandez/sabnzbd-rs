@@ -60,8 +60,8 @@ const UNKNOWN_JOB: &str = "SABnzbd_nzo_doesnotexist";
 const UNKNOWN_FILE: &str = "SABnzbd_nzf_nope";
 
 use sabnzbd_core::{
-    CategoryChanges, InstanceConfigQuery, RedactedUrl, RssFeedChanges, Section, ServerChanges,
-    ServerQuota, SorterChanges,
+    CategoryChanges, InstanceConfigQuery, RssFeedChanges, Section, ServerChanges, ServerQuota,
+    SorterChanges,
 };
 
 macro_rules! rotation_row {
@@ -133,8 +133,8 @@ const ROWS: &[Row] = &[
             &input::ConfigEntryName::new("rigfeed")?,
             &RssFeedChanges::new()
                 .urls(vec![
-                    RedactedUrl::from("https://feed.test/a?key=one".to_owned()),
-                    RedactedUrl::from("https://feed.test/b".to_owned())
+                    "https://feed.test/a?key=one".to_owned(),
+                    "https://feed.test/b".to_owned()
                 ])
                 .category(input::CategoryName::DEFAULT)
         )
@@ -288,9 +288,7 @@ const ROWS: &[Row] = &[
         instance_config.save_rss_feed(
             &input::ConfigEntryName::new("rigfeed")?,
             &RssFeedChanges::new()
-                .urls(vec![RedactedUrl::from(String::from(
-                    "http://fakenews:8000/nzb/feed.xml"
-                ))])
+                .urls(vec!["http://fakenews:8000/nzb/feed.xml".into()])
                 .category(input::CategoryName::named("tv")?)
                 .post_processing_level(input::PostProcessingLevel::Delete)
                 .script(input::ScriptChoice::NoScript)

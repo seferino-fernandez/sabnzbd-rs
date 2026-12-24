@@ -24,7 +24,7 @@ expression: decoded
     "pushover_prio_quota": -1,
     "pushover_prio_startup": -3,
     "pushover_prio_warning": 1,
-    "pushover_token": "********",
-    "pushover_userkey": "********"
+    "pushover_token": "rig-pushover-token",
+    "pushover_userkey": "rig-pushover-userkey"
   }
 }

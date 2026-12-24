@@ -23,13 +23,14 @@ not to be.
 
 ## In scope
 
-Anything that could expose a SABnzbd API key, NZB key, server password or other
-secret that this project promises to mask (in logs, error messages or MCP tool
-results), let an MCP client run a destructive tool that read-only mode or
+Anything that could expose the configured API key or NZB key in logs or error
+messages, let an MCP client run a destructive tool that read-only mode or
 confirmation should have blocked, or send requests somewhere other than the
 configured SABnzbd instance.
 
-Archive passwords on jobs are shown in clear text by design.
+Command output and MCP tool results show what SABnzbd sends, by design. That
+includes its API and NZB keys, notification tokens, indexer keys in URLs and
+archive passwords on jobs.
 
 Vulnerabilities in SABnzbd itself belong to the
 [SABnzbd project](https://github.com/sabnzbd/sabnzbd).

@@ -68,7 +68,6 @@ pub(super) fn enforce(
     let CallToolResponse::Complete(result) = &response else {
         return response;
     };
-    // The compact text already contains any masks applied by core.
     let size = result
         .content
         .iter()

@@ -76,9 +76,10 @@ Relative paths for `api_key_file`, `nzb_key_file` and `[http] ca_cert_file` reso
 
 - Dangerous tools validate arguments before asking for confirmation. `mcp.confirm_destructive` supports `auto` (default: ask via form elicitation whenever the client supports it, and run directly otherwise), `require` (always require form elicitation, refusing with `confirmation_required:` if unavailable), and `off` (never ask). When confirmation is asked, the server refuses the call if the user declines or cancels, or five minutes elapse. A confirmation applies to the original arguments and can run the tool once.
 - Read-only mode registers only read tools. The `--read-only` flag enables it and cannot turn it off. An NZB key registers the three add tools plus version and credential checks. With both restrictions active, only version and credential checks are registered.
-- The read response budget defaults to 65,536 bytes of redacted UTF-8 text. An oversized read returns a tool error with its size, budget and narrowing guidance. Startup requires enough room for the longest diagnostic (219 bytes on 64-bit targets, 199 on 32-bit targets).
+- The read response budget defaults to 65,536 bytes of UTF-8 text. An oversized read returns a tool error with its size, budget and narrowing guidance. Startup requires enough room for the longest diagnostic (219 bytes on 64-bit targets, 199 on 32-bit targets).
 - Writes report their outcome regardless of reply size. Each list of job or file IDs includes the first 100 IDs in order and a separate count of the full list.
-- Core redacts results and errors. Instance secrets such as server passwords are masked. A job's archive password can appear in clear text.
+- Tool results hold what SABnzbd sent, in clear text. `sabnzbd_get_instance_config` returns the instance's API key, NZB key and notification tokens, and history and RSS URLs can hold indexer keys. SABnzbd itself withholds only passwords, such as those of its news servers and email account. A model that can also run commands or send requests can use the API key to bypass read-only mode and confirmation, so connect only a client you trust with full access to the instance.
+- The server never writes tool arguments, tool results or its own key to its log, and errors never show its key.
 - These safeguards do not provide access control.
 
 ## Tools
@@ -145,7 +146,7 @@ The server uses stdio only. It promises MCP revisions 2026-07-28, 2025-11-25 and
 
 ## Logging, shell completions and man pages
 
-Logs go to stderr. Stdout carries MCP messages when the server is running. Logging defaults to `info` and shows startup and tool calls. Use `-v` for debug (including core's request line), `-vv` for trace, `-q` for warning, `-qq` for error, and `-qqq` for off. Precedence is `RUST_LOG`, verbosity flags, `SABNZBD_LOG_LEVEL`, `log.level`, then the default. An invalid configured level emits a warning and falls back to `info`.
+Logs go to stderr. Stdout carries MCP messages when the server is running. Logging defaults to `info` and shows startup and tool calls. Use `-v` for debug (including core's request line), `-vv` for trace, `-q` for warning, `-qq` for error, and `-qqq` for off. Precedence is `RUST_LOG`, verbosity flags, `SABNZBD_LOG_LEVEL`, `log.level`, then the default. An invalid configured level emits a warning and falls back to `info`. The MCP library's own debug and trace events hold whole messages, so no setting shows them.
 
 Static completions are available for Bash, Elvish, Fish, Nushell, PowerShell and Zsh. Dynamic completions use `SABNZBD_MCP_COMPLETE` and are available for the same shells except Nushell.
 

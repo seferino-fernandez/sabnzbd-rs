@@ -170,7 +170,7 @@ pub struct Scripts {
 )]
 #[non_exhaustive]
 pub struct InstanceLog {
-    /// Redacted log text.
+    /// Log text.
     pub log: String,
 }
 

@@ -5,8 +5,7 @@ use std::num::NonZeroU32;
 use sabnzbd_core::input::{self, HistoryJobStatus, HistorySelection, NonBlank, NonEmpty};
 use sabnzbd_core::{
     Call, CategoryName, DeleteOptions, History, HistoryBulkFilter, HistoryJob, HistoryQuery, JobId,
-    PostProcessingLevel, RedactedUrl, RetriedJob, RetryAllOutcome, RetryOptions, SabnzbdClient,
-    StageLogEntry,
+    PostProcessingLevel, RetriedJob, RetryAllOutcome, RetryOptions, SabnzbdClient, StageLogEntry,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -136,10 +135,10 @@ struct ProjectedHistoryJob {
     script: Option<String>,
     /// URL the instance fetched the NZB from.
     #[schemars(skip_serializing_if = "Option::is_none")]
-    source_url: Option<RedactedUrl>,
+    source_url: Option<String>,
     /// URL for additional information about the download.
     #[schemars(skip_serializing_if = "Option::is_none")]
-    details_url: Option<RedactedUrl>,
+    details_url: Option<String>,
     /// Job report value returned by the instance.
     #[schemars(skip_serializing_if = "Option::is_none")]
     report: Option<String>,
@@ -168,16 +167,16 @@ struct ProjectedHistoryJob {
         with = "Option<SchemaTimestamp>"
     )]
     added_at: Option<String>,
-    /// Redacted failure text from the instance.
+    /// Failure text from the instance.
     #[schemars(skip_serializing_if = "Option::is_none")]
     failure_message: Option<String>,
-    /// Redacted last line from the script.
+    /// Last line from the script.
     #[schemars(skip_serializing_if = "Option::is_none")]
     script_last_line: Option<String>,
-    /// Redacted action text from the instance.
+    /// Action text from the instance.
     #[schemars(skip_serializing_if = "Option::is_none")]
     action_line: Option<String>,
-    /// Redacted log of the stages the instance reports, in reply order.
+    /// Log of the stages the instance reports, in reply order.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Vec<StageLogEntry>")]
     stage_log: Option<Vec<StageLogEntry>>,

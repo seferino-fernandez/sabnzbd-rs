@@ -14,7 +14,7 @@ pub(crate) type Decoded<T> = Result<T, &'static str>;
 
 pub(crate) trait ReplyEnum: Sized {
     fn known(text: &str) -> Option<Self>;
-    fn unrecognized(safe: String) -> Self;
+    fn unrecognized(text: String) -> Self;
 }
 
 macro_rules! reply_enum {
@@ -29,7 +29,7 @@ macro_rules! reply_enum {
         ))]
         pub enum $name {
             $($(#[$variant_meta])* #[doc = stringify!($variant)] #[serde(rename = $json_name)] $variant,)+
-            /// Unrecognized text from the instance, with credentials redacted.
+            /// Unrecognized text from the instance.
             #[serde(untagged)]
             Unrecognized(String),
         }
@@ -42,8 +42,8 @@ macro_rules! reply_enum {
                     _ => None,
                 }
             }
-            fn unrecognized(safe: String) -> Self {
-                Self::Unrecognized(safe)
+            fn unrecognized(text: String) -> Self {
+                Self::Unrecognized(text)
             }
         }
     };
@@ -99,25 +99,14 @@ pub(crate) mod optional_seconds {
     }
 }
 
-pub(crate) fn plain_outcome(root: &WireObject<'_>) -> Result<Outcome, DecodeError> {
-    decode_outcome(root, |value| value.optional_plain_text("value.message"))
-}
-
-pub(crate) fn instance_outcome(root: &WireObject<'_>) -> Result<Outcome, DecodeError> {
-    decode_outcome(root, |value| value.optional_instance_text("value.message"))
-}
-
-fn decode_outcome(
-    root: &WireObject<'_>,
-    read_message: impl FnOnce(&WireValue<'_>) -> Decoded<Option<String>>,
-) -> Result<Outcome, DecodeError> {
+pub(crate) fn outcome(root: &WireObject<'_>) -> Result<Outcome, DecodeError> {
     let value = root.object("value").map_err(DecodeError::InvalidField)?;
     let passed = value
         .get("result")
         .and_then(|flag| flag.boolean())
         .ok_or("value.result")?;
     let message = match value.get("message") {
-        Some(text) => read_message(&text)?,
+        Some(text) => text.optional_text("value.message")?,
         None => None,
     };
     Ok(Outcome { passed, message })

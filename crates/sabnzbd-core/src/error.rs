@@ -3,7 +3,11 @@
 use crate::{Call, Credential, CredentialKind, decode::WireValue, redact::Redactor};
 use std::fmt;
 
-/// A failed operation, with a message that is safe to display.
+/// A failed operation, with a message that never holds the client's key.
+///
+/// The key and any credentials in the instance's address or a redirect are masked when the error
+/// is created. The rest of the instance's own wording is kept as sent, up to 8 KiB. A message that
+/// holds the key in URL-encoded form is masked whole.
 ///
 /// ```no_run
 /// use sabnzbd_core::{Error, SabnzbdClient};
@@ -65,7 +69,7 @@ pub enum Error {
     Redirected {
         /// HTTP status.
         status: u16,
-        /// Redacted location, when supplied.
+        /// Location with its credentials and query values masked, when supplied.
         location: Option<String>,
     },
     /// A status outside the `SABnzbd` reply protocol.
@@ -154,10 +158,9 @@ impl Error {
         }
     }
 
-    /// Returns a redacted, user-safe message for this error.
+    /// Returns the message for this error, which never holds the client's key.
     ///
-    /// Secrets are redacted when the error is created, so this message can be shown directly to
-    /// users or models.
+    /// See [`Error`] for what is masked.
     pub fn public_message(&self) -> String {
         self.to_string()
     }
@@ -181,29 +184,28 @@ impl Error {
         })
     }
 
-    pub(crate) fn refusal(call: Call, value: &WireValue<'_>) -> Result<Self, &'static str> {
-        let redacted = value.error_message("error")?;
-        Ok(if value.is_string("Configuration locked") {
-            Self::InstanceConfigLocked
-        } else if value.is_string("item does not exist") {
-            Self::NotFound {
+    pub(crate) fn refusal(
+        call: Call,
+        value: &WireValue<'_>,
+        credential: &Credential,
+    ) -> Result<Self, &'static str> {
+        let text = value.text("error")?;
+        Ok(match text.as_str() {
+            "Configuration locked" => Self::InstanceConfigLocked,
+            "item does not exist" => Self::NotFound {
                 what: NotFoundKind::Job,
-            }
-        } else if value.is_string("Config item does not exist") {
-            Self::NotFound {
+            },
+            "Config item does not exist" => Self::NotFound {
                 what: NotFoundKind::Setting,
-            }
-        } else if value.is_string("file does not exist") {
-            Self::NotFound {
+            },
+            "file does not exist" => Self::NotFound {
                 what: NotFoundKind::NzbPath,
-            }
-        } else if value.is_string("not implemented") {
-            Self::Unsupported { call }
-        } else {
-            Self::InstanceFailure(InstanceFailure {
+            },
+            "not implemented" => Self::Unsupported { call },
+            _ => Self::InstanceFailure(InstanceFailure {
                 call,
-                message: Some(redacted),
-            })
+                message: Some(Redactor::new(credential).error_text(&text)),
+            }),
         })
     }
 
@@ -218,7 +220,7 @@ impl Error {
     pub(crate) fn decode(call: Call, message: &str, credential: &Credential) -> Self {
         Self::Deserialization {
             call,
-            source: DeserializationError(Redactor::new(credential).error_message(message)),
+            source: DeserializationError(Redactor::new(credential).error_text(message)),
         }
     }
 }
@@ -287,7 +289,7 @@ impl TransportError {
     }
 }
 
-/// A false status flag, with any explanation made safe at construction.
+/// A false status flag, with any explanation the instance gave.
 #[derive(Debug, thiserror::Error)]
 #[error("instance refused {call}{detail}", detail = message.as_ref().map_or_default(|s| format!(": {s}")))]
 pub struct InstanceFailure {
@@ -299,7 +301,8 @@ impl InstanceFailure {
     pub const fn call(&self) -> Call {
         self.call
     }
-    /// Returns the instance's explanation, redacted and bounded, when it gave one.
+    /// Returns the instance's explanation, with the client's key masked and at most 8 KiB of text,
+    /// when it gave one.
     pub fn message(&self) -> Option<&str> {
         self.message.as_deref()
     }
@@ -484,7 +487,7 @@ mod tests {
     }
 
     #[test]
-    fn decode_error_applies_error_message_redaction_and_8kib_cap() {
+    fn decode_error_masks_the_held_key_and_caps_at_8kib() {
         let credential = Credential::api_key("hunter2\"&tail");
 
         assert_eq!(

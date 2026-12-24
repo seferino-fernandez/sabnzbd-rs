@@ -2,7 +2,7 @@
 
 - **Capture set.** The 482 exchanges in the [index](INDEX.md) come from a single clean run against `lscr.io/linuxserver/sabnzbd:5.1.3-ls282`, pinned by digest. Each record includes the request, response head and any response body.
 - **Reproduction.** Run `./rig/rig.sh capture` from the repository root. The [rig instructions](../rig/README.md) describe the isolated services, placeholder keys and capture format.
-- **Offline tests.** The index names each exchange's call label. The [secret values](../rig/secret-values.json) are the inputs used to exercise redaction.
+- **Offline tests.** The index names each exchange's call label. The [secret values](../rig/secret-values.json) list what the rig sets. A test checks that the settings and the server password in it stay out of errors and debug output.
 
 Everything below is an observation with the capture that shows it. Nothing here is a design decision.
 

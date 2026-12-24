@@ -104,7 +104,8 @@ macro_rules! shared_settings {
 
             /// Returns the resolved non-secret settings in display order.
             ///
-            /// The base URL's user information, query values and held credential are masked.
+            /// The held credential, and any user information and query values, are masked in the base
+            /// URL and the log level.
             /// `default_log_level` stands in for an unset log setting.
             pub fn resolved_settings(
                 &self,
@@ -136,8 +137,8 @@ macro_rules! shared_settings {
     (@view timeout $config:ident, $($field:ident).+, $default:ident) => { &$config.$($field).+ };
     (@view url $config:ident, base_url, $default:ident) => { $config.base_url_for_log() };
     (@view optional $config:ident, $($field:ident).+, $default:ident) => { &$config.$($field).+ };
-    (@view log $config:ident, $($field:ident).+, $default:ident) => {
-        $config.$($field).+.as_deref().unwrap_or($default)
+    (@view log $config:ident, log.level, $default:ident) => {
+        $config.masked_log_level().as_deref().unwrap_or($default)
     };
 }
 

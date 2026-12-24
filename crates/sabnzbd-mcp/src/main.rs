@@ -12,11 +12,13 @@ use std::{
     io::{IsTerminal as _, Write, stderr},
     process::ExitCode,
 };
-use tracing_subscriber::EnvFilter;
+use tracing_subscriber::{
+    EnvFilter, filter::filter_fn, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+};
 
 use clap::{CommandFactory, Parser};
 use shared::{Args, Command};
-use tracing::level_filters::LevelFilter;
+use tracing::{Level, level_filters::LevelFilter};
 
 use crate::config::{McpConfig, ServerConfig};
 use crate::tools::AppTools;
@@ -91,6 +93,10 @@ async fn serve_stdio(client: SabnzbdClient, config: &McpConfig) -> anyhow::Resul
     let service = match tools.serve(rmcp::transport::io::stdio_pipes()).await {
         Ok(service) => service,
         Err(rmcp::service::ServerInitializeError::ConnectionClosed(_)) => return Ok(()),
+        // The library's error prints the whole message.
+        Err(rmcp::service::ServerInitializeError::ExpectedInitializeRequest(_)) => {
+            anyhow::bail!("the client's first message was not a request")
+        }
         Err(error) => return Err(error.into()),
     };
     match service.waiting().await? {
@@ -137,6 +143,11 @@ fn start_logging(args: &Args, config: &Config) -> anyhow::Result<()> {
                 && std::env::var_os("NO_COLOR").is_none()
                 && std::env::var_os("TERM").is_none_or(|v| v != "dumb"),
         )
+        .finish()
+        // Below info, rmcp prints whole messages, which hold tool arguments and results.
+        .with(filter_fn(|metadata| {
+            *metadata.level() <= Level::INFO || !metadata.target().starts_with("rmcp")
+        }))
         .try_init()
         .map_err(|error| anyhow::anyhow!("could not start logging: {error}"))
 }

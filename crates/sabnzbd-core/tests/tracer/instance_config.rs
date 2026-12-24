@@ -1,9 +1,8 @@
 use crate::support::{KEY, capture, server_for};
 use sabnzbd_core::input;
 use sabnzbd_core::{
-    Call, Credential, Error, InstanceConfig, InstanceConfigQuery, MASKED_VALUE, NotFoundKind,
-    Priority, RssFilterKind, SabnzbdClient, ScriptChoice, Secret, Section, ServerQuota,
-    SettingValue,
+    Call, Credential, Error, InstanceConfig, InstanceConfigQuery, NotFoundKind, Priority,
+    RssFilterKind, SabnzbdClient, ScriptChoice, Secret, Section, ServerQuota, SettingValue,
 };
 use sabnzbd_core::{CategoryChanges, RssFeedChanges, ServerChanges, SorterChanges};
 use serde_json::Value;
@@ -507,12 +506,14 @@ async fn populated_config_round_trips_and_restores_secret_kinds() {
     assert_eq!(json["sorters"][0]["min_size_bytes"], 52_428_800);
     let restored: InstanceConfig = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(serde_json::to_value(&restored).unwrap(), json);
-    assert!(
-        matches!(restored.misc.unwrap().get("api_key"),Some(SettingValue::Secret(Some(key))) if key.expose()==Some(MASKED_VALUE))
-    );
-    assert!(
-        matches!(serde_json::from_value::<SettingValue>(Value::from(MASKED_VALUE)).unwrap(),SettingValue::Text(s) if s==MASKED_VALUE)
-    );
+    assert_eq!(restored, config);
+    assert_eq!(json["servers"][1]["password"], "**********");
+    let sent: Value = serde_json::from_slice(&reply).unwrap();
+    assert_eq!(json["misc"]["api_key"], sent["config"]["misc"]["api_key"]);
+    assert!(matches!(
+        restored.misc.unwrap().get("api_key"),
+        Some(SettingValue::Secret(Some(_)))
+    ));
 }
 
 #[tokio::test]
@@ -529,14 +530,10 @@ async fn rss_filters_follow_numeric_order_and_preserve_overrides() {
     assert_eq!(serde_json::to_value(restored).unwrap(), json);
     let feeds = config.rss.unwrap();
     let feed = &feeds[0];
-    assert_eq!(feed.name, MASKED_VALUE);
+    assert_eq!(feed.name, KEY);
     assert_eq!(
-        feed.urls[0].expose(),
-        "https://reader:password@example.org/feed?token=hidden"
-    );
-    assert_eq!(
-        json["rss"][0]["urls"][0],
-        "https://********@example.org/feed?token=********"
+        feed.urls,
+        ["https://reader:password@example.org/feed?token=hidden"]
     );
     assert_eq!(feed.priority, Some(Priority::Normal));
     assert_eq!(feed.script, Some(ScriptChoice::NoScript));
@@ -553,7 +550,7 @@ async fn rss_filters_follow_numeric_order_and_preserve_overrides() {
         future.kind,
         RssFilterKind::Unrecognized("future-rule".into())
     );
-    assert_eq!(future.text, MASKED_VALUE);
+    assert_eq!(future.text, KEY);
 }
 
 #[tokio::test]
@@ -577,7 +574,7 @@ async fn flat_settings_apply_table_kinds_and_drop_unknowns() {
     assert_eq!(misc.get("pre_check"), Some(&SettingValue::from(true)));
     assert_eq!(
         misc.get("socks5_proxy_url"),
-        Some(&SettingValue::from("socks5://********@example.org:1080"))
+        Some(&SettingValue::from("socks5://user:pass@example.org:1080"))
     );
     // Hand-written malformed text setting; never coerce a flag to text.
     let error = read(

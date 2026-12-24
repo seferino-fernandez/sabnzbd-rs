@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Show the instance's redacted log. The seven-character ends of the keys that SABnzbd leaves in the log remain visible.
+Show the instance's log. SABnzbd masks the keys, passwords and usernames in it, and leaves the last seven characters of its own keys readable.
 
 Usage: sabnzbd instance log [OPTIONS]
 

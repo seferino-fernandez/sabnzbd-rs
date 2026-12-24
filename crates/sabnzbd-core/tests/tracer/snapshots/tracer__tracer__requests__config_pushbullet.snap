@@ -4,7 +4,7 @@ expression: decoded
 ---
 {
   "pushbullet": {
-    "pushbullet_apikey": "********",
+    "pushbullet_apikey": "rig-pushbullet-token",
     "pushbullet_cats": [
       "*"
     ],

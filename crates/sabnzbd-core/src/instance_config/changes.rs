@@ -1,10 +1,10 @@
 use super::ServerQuota;
+use crate::InvalidInput;
 use crate::form::{FormParams, FormValue};
 use crate::input::{
     CategoryName, CertificateVerification, PostProcessingLevel, Priority, ScriptChoice,
     ServerPassword, SorterJobType,
 };
-use crate::{InvalidInput, RedactedUrl};
 use std::time::Duration;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -88,7 +88,6 @@ macro_rules! list_values {
 
 list_values! {
     String, String::as_str;
-    RedactedUrl, RedactedUrl::expose;
     CategoryName, CategoryName::as_str;
     SorterJobType, |kind| kind.wire_value();
 }
@@ -203,7 +202,7 @@ change_builder! {
 change_builder! {
     #[doc(alias = "rss")]
     RssFeed, RssFeedChanges {
-        urls: owned(Vec<RedactedUrl>) => "uri",
+        urls: owned(Vec<String>) => "uri",
         category: owned(CategoryName) => "cat",
         post_processing_level: owned(PostProcessingLevel) => "pp",
         script: owned(ScriptChoice) => "script",

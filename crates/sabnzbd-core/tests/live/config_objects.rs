@@ -1,7 +1,7 @@
 use super::rig::{Result, Rig};
 use sabnzbd_core::input;
 use sabnzbd_core::{
-    CategoryChanges, CategoryName, InstanceConfigQuery, RedactedUrl, RssFeedChanges, SabnzbdClient,
+    CategoryChanges, CategoryName, InstanceConfigQuery, RssFeedChanges, SabnzbdClient,
     ScriptChoice, Section, ServerChanges, ServerQuota, SorterChanges, SorterJobType,
 };
 
@@ -157,17 +157,13 @@ pub(super) async fn saves_rss_feed(client: &SabnzbdClient) -> Result<()> {
         .save_rss_feed(
             &input::ConfigEntryName::new("live-rss-feed")?,
             &RssFeedChanges::new().enabled(false).urls(vec![
-                RedactedUrl::from(String::from("http://fakenews:8000/first?key=one")),
-                RedactedUrl::from(String::from("http://fakenews:8000/second")),
+                "http://fakenews:8000/first?key=one".into(),
+                "http://fakenews:8000/second".into(),
             ]),
         )
         .await?;
     assert_eq!(
-        saved
-            .urls
-            .iter()
-            .map(RedactedUrl::expose)
-            .collect::<Vec<_>>(),
+        saved.urls,
         [
             "http://fakenews:8000/first?key=one",
             "http://fakenews:8000/second"
