@@ -1799,7 +1799,7 @@ async fn binary_version_line() {
         .await
         .code(0)
         .stderr("")
-        .stdout(concat!("sabnzbd-cli ", env!("CARGO_PKG_VERSION"), "\n"));
+        .stdout(concat!("sabnzbd ", env!("CARGO_PKG_VERSION"), "\n"));
 }
 
 #[tokio::test]

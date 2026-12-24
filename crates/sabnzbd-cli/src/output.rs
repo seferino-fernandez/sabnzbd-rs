@@ -262,7 +262,7 @@ pub(crate) fn stdout_result(result: io::Result<()>) -> io::Result<()> {
     }
 }
 
-pub(crate) fn write_line(io: &mut Io, line: &str) -> io::Result<()> {
+fn write_line(io: &mut Io, line: &str) -> io::Result<()> {
     let stdout = io.stdout();
     stdout_result(writeln!(stdout, "{line}").and_then(|()| stdout.flush()))
 }

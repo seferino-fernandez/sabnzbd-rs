@@ -30,7 +30,7 @@ fn binary_version_help_and_exit_codes() {
         .assert()
         .code(0)
         .stderr("")
-        .stdout(concat!("sabnzbd-cli ", env!("CARGO_PKG_VERSION"), "\n"));
+        .stdout(concat!("sabnzbd ", env!("CARGO_PKG_VERSION"), "\n"));
 
     binary().arg("--help").assert().code(0).stderr("").stdout(
         contains("version")
