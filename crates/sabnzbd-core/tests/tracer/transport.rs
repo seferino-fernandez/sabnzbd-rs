@@ -22,10 +22,10 @@ async fn a_redirect_is_reported_once_with_a_safe_location() {
 
 #[tokio::test]
 async fn absolute_redirect_masks_user_info_arbitrary_query_and_held_key() {
-    let location = format!("https://user:pass@host:8443/{KEY}?i=42&r=token#anchor");
+    let location = format!("https://user:pass@host:8443/{KEY}/jane@example?i=42&r=token#anchor");
     let server = server_for(ResponseTemplate::new(302).insert_header("location", location)).await;
     let error = client(&server.uri()).unwrap().version().await.unwrap_err();
-    let expected = "https://********@host:8443/********?i=********&r=********#anchor";
+    let expected = "https://********@host:8443/********/jane@example?i=********&r=********#anchor";
     assert!(matches!(&error, Error::Redirected { location: Some(url), .. } if url == expected));
     assert_eq!(
         error.to_string(),

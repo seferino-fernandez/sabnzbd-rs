@@ -273,7 +273,7 @@ impl Transport {
     }
 
     pub(crate) fn redacted_base_url(&self) -> String {
-        self.error_url(self.base.as_str())
+        Redactor::new(&self.credential).error_url(self.base.as_str())
     }
 
     pub(crate) const fn call(&self, call: Call) -> CallRequest<'_, NoBody> {
@@ -356,7 +356,7 @@ impl Transport {
 
     fn transport_error(&self, error: reqwest::Error) -> Error {
         Error::Transport(TransportError::from_request(
-            self.error_url(self.base.as_str()),
+            self.redacted_base_url(),
             error,
         ))
     }
@@ -371,10 +371,6 @@ impl Transport {
         }
     }
 
-    fn error_url(&self, text: &str) -> String {
-        Redactor::new(&self.credential).error_url(text)
-    }
-
     async fn check_http_status(&self, response: Response) -> Result<Response, Error> {
         let status = response.status();
         if status.is_redirection() {
@@ -382,7 +378,7 @@ impl Transport {
                 .headers()
                 .get(LOCATION)
                 .and_then(|v| v.to_str().ok())
-                .map(|text| self.error_url(text));
+                .map(|text| Redactor::new(&self.credential).redirect_url(text));
             return Err(Error::Redirected {
                 status: status.as_u16(),
                 location,

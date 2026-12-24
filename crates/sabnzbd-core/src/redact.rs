@@ -1,7 +1,7 @@
 //! Keeps credentials out of errors, logs and debug output.
 //!
-//! Reply data is returned as the instance sent it and never passes through here. The one
-//! exception is the text of a refusal, which becomes part of an error.
+//! Reply data is returned as the instance sent it and never passes through here. The exceptions
+//! are the text of a refusal and the address of a redirect, which become part of an error.
 
 use crate::{Credential, MASKED_VALUE};
 use std::{borrow::Cow, ops::Range};
@@ -34,10 +34,20 @@ impl<'a> Redactor<'a> {
         apply_masks(text, self.credential_ranges(text))
     }
 
-    /// Masks the held credential, user information and query values of an address.
+    /// Masks the held credential, user information and query values of a configured address.
+    ///
+    /// The address may be mistyped, so an `@` anywhere ends the user information.
     pub(crate) fn url(self, url: &str) -> String {
+        self.mask_url(url, configured_user_information(url))
+    }
+
+    fn mask_url(
+        self,
+        url: &str,
+        user_information: impl IntoIterator<Item = Range<usize>>,
+    ) -> String {
         let mut masks = self.credential_ranges(url);
-        masks.extend(user_information(url));
+        masks.extend(user_information);
         masks.extend(query_values(url));
         apply_masks(url, masks)
     }
@@ -55,6 +65,12 @@ impl<'a> Redactor<'a> {
     /// Applies [`Self::url`] and then [`Self::error_text`].
     pub(crate) fn error_url(self, url: &str) -> String {
         self.error_text(&self.url(url))
+    }
+
+    /// Masks the held credential, user information and query values of the address an instance
+    /// redirects to, and then applies [`Self::error_text`].
+    pub(crate) fn redirect_url(self, url: &str) -> String {
+        self.error_text(&self.mask_url(url, user_information(url)))
     }
 
     /// Returns the held key, unless it is blank and would match unrelated text.
@@ -98,37 +114,50 @@ fn occurrences(text: &str, wanted: &str) -> impl Iterator<Item = Range<usize>> {
         .map(|(start, matched)| start..start.saturating_add(matched.len()))
 }
 
-/// Locates the user information of `url` and of any address nested in it. An address without
-/// `//` is one that lacks its scheme.
-fn user_information(url: &str) -> impl Iterator<Item = Range<usize>> {
-    let without_scheme = (!url.contains("//")).then_some(0);
-    let after_slashes = url
-        .match_indices("//")
-        // A doubled path separator does not introduce an authority.
-        .filter(|&(slashes, _)| {
-            slashes == 0
-                || url
-                    .get(..slashes)
-                    .is_some_and(|before| before.ends_with(':'))
-        })
-        .map(|(slashes, _)| slashes.saturating_add(2));
-    without_scheme
-        .into_iter()
-        .chain(after_slashes)
-        .filter_map(|start| {
-            let authority = url.get(start..)?.split(['/', '?', '#']).next()?;
-            Some(start..start.saturating_add(authority.rfind('@')?))
-        })
+/// Locates everything between the scheme and the last `@` of a configured address.
+///
+/// An unescaped `/` in a password cannot be told from the start of a path, so a path that holds an
+/// `@` is masked too.
+fn configured_user_information(address: &str) -> Option<Range<usize>> {
+    let end = address.rfind('@')?;
+    Some(scheme_len(address.get(..end)?)..end)
 }
 
-/// Locates the query values of `url`, leaving names, flags and the fragment readable.
+/// Returns the length of `http` or `https` and the separators after it, also when its colon or a
+/// slash is missing. Anything else may be a user name.
+fn scheme_len(address: &str) -> usize {
+    let (scheme, rest) = address.split_at(address.find([':', '/']).unwrap_or_default());
+    let after = rest.trim_start_matches([':', '/']);
+    let is_http = ["", "http", "https"]
+        .iter()
+        .any(|known| scheme.eq_ignore_ascii_case(known));
+    if is_http && rest.trim_start_matches(':').starts_with('/') {
+        address.len().saturating_sub(after.len())
+    } else {
+        0
+    }
+}
+
+/// Locates the user information of `url` and of any address nested in it.
+fn user_information(url: &str) -> impl Iterator<Item = Range<usize>> {
+    url.match_indices("//").filter_map(|(slashes, _)| {
+        // A doubled path separator does not introduce an authority. A scheme or a delimiter does.
+        let before = url.get(..slashes)?.chars().next_back();
+        if before.is_some_and(|c| c == '/' || !c.is_ascii_punctuation()) {
+            return None;
+        }
+        let start = slashes.saturating_add(2);
+        let authority = url.get(start..)?.split(['/', '?', '#']).next()?;
+        Some(start..start.saturating_add(authority.rfind('@')?))
+    })
+}
+
+/// Locates the query values of `url` and any in its fragment, leaving names, flags and a plain
+/// fragment readable.
 fn query_values(url: &str) -> impl Iterator<Item = Range<usize>> {
-    let before_fragment = url.split_once('#').map_or(url, |(before, _)| before);
-    let (path, query) = before_fragment
-        .split_once('?')
-        .unwrap_or((before_fragment, ""));
+    let (path, query) = url.split_once(['?', '#']).unwrap_or((url, ""));
     let mut start = path.len().saturating_add(1);
-    query.split('&').filter_map(move |pair| {
+    query.split(['&', '#']).filter_map(move |pair| {
         let end = start.saturating_add(pair.len());
         start = end.saturating_add(1);
         let (_, value) = pair.split_once('=')?;
@@ -204,18 +233,24 @@ mod tests {
                 "https://host/path?item=two words",
                 "https://host/path?item=********",
             ),
-            (
-                "ftp://user:pw@host/path//jane@example.org",
-                "ftp://********@host/path//jane@example.org",
-            ),
-            (
-                "https://host/token/http://user:pass@n/x",
-                "https://host/token/http://********@n/x",
-            ),
-            ("https://user:p@ss@host", "https://********@host"),
             ("https://host:8443/path/", "https://host:8443/path/"),
-            ("user:pw@host:8080/path", "********@host:8080/path"),
-            ("host:8080/jane@example.org", "host:8080/jane@example.org"),
+            ("https://user:p@ss@host", "https://********@host"),
+            // Mistyped addresses, and passwords that should have been escaped.
+            ("user:pw@host:8080//path", "********@host:8080//path"),
+            ("https:/user:pw@host", "https:/********@host"),
+            ("https:///user:pw@host", "https:///********@host"),
+            ("http//user:pw@host", "http//********@host"),
+            ("pass/word@host", "********@host"),
+            ("ftp://user:pw@host", "********@host"),
+            ("http://user:p/w@host:8080", "http://********@host:8080"),
+            ("http://user:12/w@host", "http://********@host"),
+            ("http://user:p?w@host", "http://********@host"),
+            ("http://user:p?w=1@host", "http://********"),
+            ("http://user:p#w@host", "http://********@host"),
+            (
+                "http://user:p#w@host/api?apikey=secret",
+                "http://********@host/api?apikey=********",
+            ),
         ] {
             assert_eq!(Redactor::without_credential().url(url), expected);
         }
@@ -265,6 +300,42 @@ mod tests {
         let straddling = format!("{}é", "a".repeat(8191));
         assert_eq!(redactor.error_text(&straddling), "a".repeat(8191));
         assert_eq!(redactor.error_text(&"é".repeat(5000)), "é".repeat(4096));
+    }
+
+    #[test]
+    fn redirect_url_masks_only_credentials_and_query_values() {
+        let credential = Credential::api_key("hunter2\"&tail");
+        let redactor = Redactor::new(&credential);
+        for (url, expected) in [
+            (
+                "https://user:p@ss@host/login?user=jane@example.org#top",
+                "https://********@host/login?user=********#top",
+            ),
+            (
+                "ftp://user:pw@host/path//jane@example.org",
+                "ftp://********@host/path//jane@example.org",
+            ),
+            (
+                "https://host/token/http://user:pass@n/x",
+                "https://host/token/http://********@n/x",
+            ),
+            (
+                "https://host/#http://user:pw@n",
+                "https://host/#http://********@n",
+            ),
+            (
+                "https://host/#https://n/?token=secret",
+                "https://host/#https://n/?token=********",
+            ),
+            (
+                "https://host/a,//user:pw@n?b=1#c=secret",
+                "https://host/a,//********@n?b=********#c=********",
+            ),
+            ("/login", "/login"),
+            ("https://host/hunter2%22%26tail", MASKED_VALUE),
+        ] {
+            assert_eq!(redactor.redirect_url(url), expected);
+        }
     }
 
     #[test]
