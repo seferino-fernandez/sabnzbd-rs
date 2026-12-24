@@ -204,6 +204,35 @@ mod linux {
             .unwrap();
     }
 
+    /// A minimal container image has no platform trust store.
+    #[test]
+    fn plain_http_needs_no_platform_roots() {
+        const CHILD: &str = "SABNZBD_TEST_NO_PLATFORM_ROOTS";
+        if std::env::var_os(CHILD).is_some() {
+            #[cfg(feature = "rustls")]
+            builder("https://localhost:8080").build().unwrap_err();
+            builder("http://localhost:8080").build().unwrap();
+            return;
+        }
+        let empty = tempfile::tempdir().unwrap();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "linux::plain_http_needs_no_platform_roots",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .env("SSL_CERT_FILE", empty.path().join("missing.pem"))
+            .env("SSL_CERT_DIR", empty.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
     fn test_ca(name: &str) -> Result<(Certificate, Issuer<'static, KeyPair>), rcgen::Error> {
         let mut params = CertificateParams::default();
         params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);

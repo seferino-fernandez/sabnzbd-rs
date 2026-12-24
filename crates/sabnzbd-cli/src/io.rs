@@ -5,7 +5,7 @@ use sabnzbd_core::env::Env;
 use std::borrow::Cow;
 use std::io::{self, Cursor, IsTerminal as _, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use tracing_subscriber::fmt::MakeWriter;
 
 /// Terminal detection flags for standard streams.
@@ -91,16 +91,47 @@ impl<'a> MakeWriter<'a> for StderrSink {
     }
 }
 
+/// The timezone times are shown in, looked up when the first one is.
+#[derive(Default)]
+pub(crate) struct LocalZone {
+    /// The `TZ` variable.
+    tz: Option<String>,
+    /// The zone to use without a usable `TZ`, or the system's when unset.
+    fallback: Option<TimeZone>,
+    resolved: OnceLock<TimeZone>,
+}
+
+impl LocalZone {
+    pub(crate) fn get(&self) -> &TimeZone {
+        self.resolved.get_or_init(|| {
+            self.tz
+                .as_deref()
+                .and_then(parse_tz)
+                .or_else(|| self.fallback.clone())
+                .unwrap_or_else(TimeZone::system)
+        })
+    }
+}
+
+impl From<TimeZone> for LocalZone {
+    fn from(zone: TimeZone) -> Self {
+        Self {
+            fallback: Some(zone),
+            ..Self::default()
+        }
+    }
+}
+
 /// Standard streams, terminal state, working directory, and timezone for a CLI run.
 pub struct Io {
     stdin: StdinSink,
     stdout: StdoutSink,
     stderr: StderrSink,
     terminals: TerminalFlags,
+    stdout_width: Option<u16>,
     os_current_dir: Option<PathBuf>,
     working_dir_override: Option<PathBuf>,
-    default_time_zone: TimeZone,
-    active_time_zone: Option<TimeZone>,
+    time_zone: LocalZone,
 }
 
 impl Io {
@@ -116,10 +147,12 @@ impl Io {
                 stdout: io::stdout().is_terminal(),
                 stderr: io::stderr().is_terminal(),
             },
+            // Needs comfy-table's default `tty` feature. A terminal that does not know its width
+            // reports zero.
+            stdout_width: comfy_table::Table::new().width().filter(|width| *width > 0),
             os_current_dir: std::env::current_dir().ok(),
             working_dir_override: None,
-            default_time_zone: TimeZone::system(),
-            active_time_zone: None,
+            time_zone: LocalZone::default(),
         }
     }
 
@@ -130,10 +163,10 @@ impl Io {
             stdout: StdoutSink::Memory(Vec::new()),
             stderr: StderrSink::Memory(Arc::new(Mutex::new(Vec::new()))),
             terminals: TerminalFlags::default(),
+            stdout_width: None,
             os_current_dir: None,
             working_dir_override: None,
-            default_time_zone: TimeZone::UTC,
-            active_time_zone: None,
+            time_zone: TimeZone::UTC.into(),
         }
     }
 
@@ -165,6 +198,13 @@ impl Io {
         self
     }
 
+    /// Sets the width in columns of the terminal that standard output writes to.
+    #[must_use]
+    pub const fn with_stdout_width(mut self, columns: u16) -> Self {
+        self.stdout_width = Some(columns);
+        self
+    }
+
     /// Sets whether standard error reports itself as a terminal.
     #[must_use]
     pub fn with_stderr_tty(mut self, is_tty: bool) -> Self {
@@ -182,7 +222,7 @@ impl Io {
     /// Sets the fallback timezone used when `TZ` is unset in the injected `Env`.
     #[must_use]
     pub fn with_time_zone(mut self, zone: TimeZone) -> Self {
-        self.default_time_zone = zone;
+        self.time_zone = zone.into();
         self
     }
 
@@ -238,6 +278,11 @@ impl Io {
         self.terminals.stdout
     }
 
+    /// Returns the terminal's width in columns, or nothing when stdout is not a terminal.
+    pub(crate) const fn stdout_width(&self) -> Option<u16> {
+        self.stdout_width
+    }
+
     pub(crate) const fn stderr_is_terminal(&self) -> bool {
         self.terminals.stderr
     }
@@ -262,31 +307,25 @@ impl Io {
     }
 
     pub(crate) fn apply_env_time_zone(&mut self, env: &impl Env) {
-        self.active_time_zone = resolve_env_time_zone(env);
+        self.time_zone.tz = env.get("TZ");
+        self.time_zone.resolved = OnceLock::new();
     }
 
-    pub(crate) fn time_zone(&self) -> &TimeZone {
-        self.active_time_zone
-            .as_ref()
-            .unwrap_or(&self.default_time_zone)
+    pub(crate) const fn time_zone(&self) -> &LocalZone {
+        &self.time_zone
     }
 }
 
-fn resolve_env_time_zone(env: &impl Env) -> Option<TimeZone> {
-    let raw = env.get("TZ")?;
+fn parse_tz(raw: &str) -> Option<TimeZone> {
     if raw.is_empty() {
         return Some(TimeZone::UTC);
     }
-    let name = raw.strip_prefix(':').unwrap_or(&raw);
-    if let Ok(zone) = TimeZone::get(name) {
-        return Some(zone);
-    }
-    if let Ok(zone) = TimeZone::posix(&raw) {
-        return Some(zone);
-    }
-    // Fall back to Io's default timezone (TimeZone::system() in production,
-    // which natively handles tzfile paths like `:/etc/localtime`, and UTC in memory).
-    None
+    let name = raw.strip_prefix(':').unwrap_or(raw);
+    // The fallback handles the rest: the system zone also reads tzfile paths
+    // such as `:/etc/localtime`.
+    TimeZone::get(name)
+        .or_else(|_unknown| TimeZone::posix(raw))
+        .ok()
 }
 
 #[cfg(test)]
@@ -298,42 +337,22 @@ mod tests {
     #[test]
     fn env_tz_overrides_default_and_falls_back_when_unset_or_unrecognized() {
         let mut io = Io::in_memory().with_time_zone(TimeZone::fixed(jiff::tz::offset(2)));
-        io.apply_env_time_zone(&MapEnv::new());
-        assert_eq!(
-            io.time_zone().to_offset(Timestamp::UNIX_EPOCH),
-            jiff::tz::offset(2)
-        );
-
-        io.apply_env_time_zone(&MapEnv::new().with("TZ", "America/Phoenix"));
-        assert_eq!(
-            io.time_zone().to_offset(Timestamp::UNIX_EPOCH),
-            jiff::tz::offset(-7)
-        );
-
-        io.apply_env_time_zone(&MapEnv::new().with("TZ", ":America/Phoenix"));
-        assert_eq!(
-            io.time_zone().to_offset(Timestamp::UNIX_EPOCH),
-            jiff::tz::offset(-7)
-        );
-
-        io.apply_env_time_zone(&MapEnv::new().with("TZ", ""));
-        assert_eq!(
-            io.time_zone().to_offset(Timestamp::UNIX_EPOCH),
-            jiff::tz::offset(0)
-        );
-
-        io.apply_env_time_zone(&MapEnv::new().with("TZ", "MST7"));
-        assert_eq!(
-            io.time_zone().to_offset(Timestamp::UNIX_EPOCH),
-            jiff::tz::offset(-7)
-        );
-
-        // Unrecognized / tzfile-path TZ values defer to Io's default timezone.
-        io.apply_env_time_zone(&MapEnv::new().with("TZ", ":/etc/localtime"));
-        assert_eq!(
-            io.time_zone().to_offset(Timestamp::UNIX_EPOCH),
-            jiff::tz::offset(2)
-        );
+        for (tz, hours) in [
+            (None, 2),
+            (Some("America/Phoenix"), -7),
+            (Some(":America/Phoenix"), -7),
+            (Some(""), 0),
+            (Some("MST7"), -7),
+            // Unrecognized / tzfile-path TZ values defer to Io's default timezone.
+            (Some(":/etc/localtime"), 2),
+        ] {
+            io.apply_env_time_zone(&tz.map_or_default(|tz| MapEnv::new().with("TZ", tz)));
+            assert_eq!(
+                io.time_zone().get().to_offset(Timestamp::UNIX_EPOCH),
+                jiff::tz::offset(hours),
+                "{tz:?}"
+            );
+        }
     }
 
     #[test]

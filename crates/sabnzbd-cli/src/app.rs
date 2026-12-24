@@ -182,10 +182,6 @@ async fn execute(args: &[OsString], env: &impl Env, io: &mut Io) -> Result<Statu
 }
 
 fn handle_clap_error(error: &clap::Error, env: &impl Env, io: &mut Io) -> Result<Status, CliError> {
-    if error.kind() == clap::error::ErrorKind::DisplayVersion {
-        output::write_line(io, concat!("sabnzbd-cli ", env!("CARGO_PKG_VERSION")))?;
-        return Ok(Status::Success);
-    }
     let allow_ansi = !colour_disabled(env);
     if error.use_stderr() {
         let styled = allow_ansi && io.stderr_is_terminal();

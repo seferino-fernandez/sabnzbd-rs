@@ -10,7 +10,6 @@ use crate::{
     output::{OutputFormat, Reply},
 };
 use clap::FromArgMatches;
-use jiff::tz::TimeZone;
 use sabnzbd_core::{Call, Config, Credential, env::MapEnv};
 use std::fmt::Write as _;
 
@@ -422,12 +421,15 @@ async fn command_plan_output_support_matches_reply_csv_capability() {
             ConfiguredTarget::LocalConfigShow => {
                 let mut config = Config::default();
                 config.credential = Some(Credential::api_key("test"));
-                local_config::show(&config, None).unwrap()
+                local_config::show(&config, None, OutputFormat::Table).unwrap()
             }
             ConfiguredTarget::Instance(instance_plan) => {
                 let (_server, client) = crate::capture_client(capture.unwrap()).await.unwrap();
                 let prepared = instance_plan.prepare(&mut io).unwrap();
-                prepared.run(&client, &TimeZone::UTC).await.unwrap()
+                prepared
+                    .run(&client, io.time_zone(), OutputFormat::Table)
+                    .await
+                    .unwrap()
             }
         };
         assert_eq!(

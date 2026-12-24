@@ -11,7 +11,7 @@ use crate::{
     DEFAULT_LOG_LEVEL,
     commands::CommandOutcome,
     diagnostic::CliError,
-    output::{self, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec},
+    output::{self, CsvColumn, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec},
 };
 
 #[derive(Serialize)]
@@ -63,7 +63,11 @@ impl SettingRow {
     }
 }
 
-pub(crate) fn show(config: &Config, base_dir: Option<&Path>) -> Result<CommandOutcome, CliError> {
+pub(crate) fn show(
+    config: &Config,
+    base_dir: Option<&Path>,
+    format: OutputFormat,
+) -> Result<CommandOutcome, CliError> {
     let credential = config
         .credential
         .as_ref()
@@ -97,7 +101,7 @@ pub(crate) fn show(config: &Config, base_dir: Option<&Path>) -> Result<CommandOu
     }
 
     let envelope = LocalSettingsEnvelope { settings: rows };
-    let listing = LOCAL_SETTINGS.listing(&envelope, &envelope.settings, &())?;
+    let listing = LOCAL_SETTINGS.listing(&envelope, &envelope.settings, &(), format)?;
     Ok(CommandOutcome::ok(Reply::listing(listing)))
 }
 

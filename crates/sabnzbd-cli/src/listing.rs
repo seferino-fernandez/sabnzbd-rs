@@ -1,7 +1,8 @@
 //! Paging and human-readable values shared by listing commands.
 
+use crate::io::LocalZone;
 use clap::Args;
-use jiff::{Timestamp, tz::TimeZone};
+use jiff::Timestamp;
 use sabnzbd_core::input;
 use std::{num::NonZeroU32, time::Duration};
 
@@ -104,15 +105,25 @@ pub(crate) fn duration(value: Duration) -> String {
     }
 }
 
-pub(crate) fn local_time(value: Timestamp, zone: &TimeZone) -> String {
-    jiff::ZonedDateTime::new(value, zone.clone())
-        .strftime("%F %T %:z")
+/// Formats a time to the minute, without its offset, for a narrow column.
+pub(crate) fn local_minute(value: Timestamp, zone: &LocalZone) -> String {
+    format_local(value, zone, "%F %H:%M")
+}
+
+pub(crate) fn local_time(value: Timestamp, zone: &LocalZone) -> String {
+    format_local(value, zone, "%F %T %:z")
+}
+
+fn format_local(value: Timestamp, zone: &LocalZone, format: &str) -> String {
+    jiff::ZonedDateTime::new(value, zone.get().clone())
+        .strftime(format)
         .to_string()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jiff::tz::TimeZone;
 
     #[test]
     fn listing_notice_respects_the_page_boundary_and_offset() {
@@ -147,11 +158,15 @@ mod tests {
         let instant = Timestamp::UNIX_EPOCH;
         let local_zone = TimeZone::fixed(jiff::tz::offset(-7));
         assert_eq!(
-            local_time(instant, &local_zone),
+            local_time(instant, &local_zone.into()),
             "1969-12-31 17:00:00 -07:00"
         );
         assert_eq!(
-            local_time(instant, &TimeZone::unknown()),
+            local_minute(instant, &TimeZone::fixed(jiff::tz::offset(-7)).into()),
+            "1969-12-31 17:00"
+        );
+        assert_eq!(
+            local_time(instant, &TimeZone::unknown().into()),
             "1970-01-01 00:00:00 +00:00"
         );
     }

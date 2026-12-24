@@ -94,6 +94,21 @@ pub struct JobFiles {
     pub job_files: Vec<JobFile>,
 }
 
+/// One page of the files reported for a queue job.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "schema",
+    derive(schemars::JsonSchema),
+    schemars(deny_unknown_fields)
+)]
+#[non_exhaustive]
+pub struct JobFilesPage {
+    /// Files on the page, in the order reported by the instance.
+    pub job_files: Vec<JobFile>,
+    /// Number of files on all pages.
+    pub total: usize,
+}
+
 /// Result of deleting selected job files.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(

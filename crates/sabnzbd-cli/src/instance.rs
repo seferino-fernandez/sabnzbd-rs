@@ -3,7 +3,6 @@
 use std::time::Duration;
 
 use clap::Subcommand;
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::{CategoryName, InstanceStatus, SabnzbdClient, StatusOptions, Warning, Warnings};
@@ -12,8 +11,9 @@ use serde_json::Value;
 use crate::{
     commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
     diagnostic::CliError,
+    io::LocalZone,
     listing,
-    output::{self, ACCEPTANCE, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec},
+    output::{self, ACCEPTANCE, CsvColumn, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec},
 };
 
 const DASHBOARD_CAVEAT: &str = "The dashboard asks an outside service for the instance's public address. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.";
@@ -178,7 +178,8 @@ impl InstanceCommand {
     pub(crate) async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        zone: &LocalZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         let instance = client.instance();
         let write = match self {
@@ -196,7 +197,7 @@ impl InstanceCommand {
             }
             Self::Warnings => {
                 let warnings = instance.warnings().await?;
-                return Ok(CommandOutcome::ok(warnings_reply(&warnings, zone)?));
+                return Ok(CommandOutcome::ok(warnings_reply(&warnings, zone, format)?));
             }
             Self::Log => {
                 let result = instance.log().await?;
@@ -208,12 +209,12 @@ impl InstanceCommand {
             }
             Self::Categories => {
                 let result = instance.categories().await?;
-                let listing = CATEGORIES.listing(&result, &result.categories, &())?;
+                let listing = CATEGORIES.listing(&result, &result.categories, &(), format)?;
                 return Ok(CommandOutcome::ok(Reply::listing(listing)));
             }
             Self::Scripts => {
                 let result = instance.scripts().await?;
-                let listing = SCRIPTS.listing(&result, &result.scripts, &())?;
+                let listing = SCRIPTS.listing(&result, &result.scripts, &(), format)?;
                 return Ok(CommandOutcome::ok(Reply::listing(listing)));
             }
             Self::ClearWarnings => InstanceWriteCall::ClearWarnings,
@@ -289,7 +290,7 @@ impl InstanceWriteCall {
     }
 }
 
-const WARNINGS: TableSpec<Warning, TimeZone> = TableSpec {
+const WARNINGS: TableSpec<Warning, LocalZone> = TableSpec {
     table: &[
         TableColumn::new("logged_at", "Logged at", |warning, zone| {
             Ok(listing::local_time(warning.logged_at, zone))
@@ -320,12 +321,16 @@ const SCRIPTS: TableSpec<String> = TableSpec {
     csv: CsvSpec::Columns(&[CsvColumn::new("name", |script, ()| Ok(script.clone()))]),
 };
 
-fn warnings_reply(result: &Warnings, zone: &TimeZone) -> Result<Reply, CliError> {
-    let listing = WARNINGS.listing(result, &result.warnings, zone)?;
+fn warnings_reply(
+    result: &Warnings,
+    zone: &LocalZone,
+    format: OutputFormat,
+) -> Result<Reply, CliError> {
+    let listing = WARNINGS.listing(result, &result.warnings, zone, format)?;
     Ok(Reply::listing(listing))
 }
 
-fn status_reply(status: &InstanceStatus, zone: &TimeZone) -> Result<Reply, CliError> {
+fn status_reply(status: &InstanceStatus, zone: &LocalZone) -> Result<Reply, CliError> {
     let Value::Object(settings) = serde_json::to_value(status)? else {
         return Err(anyhow::anyhow!("expected an instance status object").into());
     };
@@ -340,7 +345,7 @@ fn status_reply(status: &InstanceStatus, zone: &TimeZone) -> Result<Reply, CliEr
     Reply::key_value(status, rows)
 }
 
-fn status_value(name: &str, value: Value, zone: &TimeZone) -> Result<Value, CliError> {
+fn status_value(name: &str, value: Value, zone: &LocalZone) -> Result<Value, CliError> {
     Ok(match value {
         Value::Object(fields) => Value::Object(
             fields

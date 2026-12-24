@@ -1,9 +1,11 @@
 use super::{DirectUnpack, JobFile, JobFileId, JobId, Queue, QueueJob};
 use crate::{
+    JobFilesPage,
     decode::{Decoded, WireObject, WireValue},
     queue_status::QueueStatusFields,
     transport::DecodeError,
 };
+use std::num::NonZeroUsize;
 
 pub(super) fn decode_queue(root: &WireObject<'_>) -> Result<Queue, DecodeError> {
     let queue = root.object("queue").map_err(DecodeError::InvalidField)?;
@@ -37,22 +39,31 @@ pub(super) fn decode_queue(root: &WireObject<'_>) -> Result<Queue, DecodeError> 
 }
 
 pub(super) fn decode_files(root: &WireObject<'_>) -> Result<Vec<JobFile>, DecodeError> {
-    let files = root
-        .field("files")
-        .map_err(DecodeError::InvalidField)?
-        .array("files")
-        .map_err(DecodeError::InvalidField)?;
-    files
-        .into_iter()
-        .map(|entry| {
-            let file = entry.object("files")?;
-            decode_job_file(&file)
-        })
-        .collect::<Decoded<_>>()
-        .map_err(DecodeError::from)
+    let files = file_list(root)?;
+    Ok(files.iter().map(decode_job_file).collect::<Decoded<_>>()?)
 }
 
-fn decode_job_file(file: &WireObject<'_>) -> Decoded<JobFile> {
+pub(super) fn decode_files_page(
+    root: &WireObject<'_>,
+    start: usize,
+    limit: NonZeroUsize,
+) -> Result<JobFilesPage, DecodeError> {
+    let files = file_list(root)?;
+    let page = files.iter().skip(start).take(limit.get());
+    Ok(JobFilesPage {
+        job_files: page.map(decode_job_file).collect::<Decoded<_>>()?,
+        total: files.len(),
+    })
+}
+
+fn file_list<'a>(root: &WireObject<'a>) -> Result<Vec<WireValue<'a>>, DecodeError> {
+    root.field("files")
+        .and_then(|files| files.array("files"))
+        .map_err(DecodeError::InvalidField)
+}
+
+fn decode_job_file(file: &WireValue<'_>) -> Decoded<JobFile> {
+    let file = file.object("files")?;
     let id = file.text("nzf_id")?;
     Ok(JobFile {
         id: JobFileId::new(id).map_err(|_invalid| "nzf_id")?,

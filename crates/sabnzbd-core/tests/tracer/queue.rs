@@ -2,12 +2,12 @@ use crate::support::{KEY, capture, server_for};
 use sabnzbd_core::input;
 use sabnzbd_core::{
     AddOptions, Call, CategoryName, Credential, DeleteOptions, Error, FileMove, JobFile, JobFileId,
-    JobFileStatus, JobId, NotFoundKind, NzbUpload, OnFinishAction, PostProcessingLevel, Priority,
-    Queue, QueueDeleteAll, QueueJobStatus, QueueQuery, QueueSortKey, QueueStatus, SabnzbdClient,
-    SortDirection,
+    JobFileStatus, JobFilesPage, JobId, NotFoundKind, NzbUpload, OnFinishAction,
+    PostProcessingLevel, Priority, Queue, QueueDeleteAll, QueueJobStatus, QueueQuery, QueueSortKey,
+    QueueStatus, SabnzbdClient, SortDirection,
 };
 use serde_json::{Value, json};
-use std::{future::Future, pin::Pin, time::Duration};
+use std::{future::Future, num::NonZeroUsize, pin::Pin, time::Duration};
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
     matchers::{body_bytes, method, path},
@@ -865,6 +865,71 @@ async fn captured_job_files_round_trip_through_toolkit_json() {
         serde_json::from_value::<Vec<JobFile>>(saved).unwrap(),
         files
     );
+}
+
+async fn files_page_reply(
+    body: &[u8],
+    start: usize,
+    limit: NonZeroUsize,
+) -> Result<JobFilesPage, Error> {
+    let server = server_for(ResponseTemplate::new(200).set_body_bytes(body)).await;
+    let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY)).build()?;
+    client
+        .queue()
+        .files_page(&JobId::new("job")?, start, limit)
+        .await
+}
+
+#[tokio::test]
+async fn files_page_returns_a_slice_and_counts_every_file() {
+    let body = capture("35-files/01-get-files-partway.json").unwrap();
+    let files = files_reply(&body).await.unwrap();
+    for (start, limit, expected) in [
+        (0, 100, &files[..]),
+        (0, 1, &files[..1]),
+        (1, 2, &files[1..3]),
+        (3, 2, &files[3..]),
+        (4, 1, &[]),
+        (usize::MAX, usize::MAX, &[]),
+    ] {
+        let page = files_page_reply(&body, start, NonZeroUsize::new(limit).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(page.job_files, expected, "start {start}, limit {limit}");
+        assert_eq!(page.total, files.len(), "start {start}, limit {limit}");
+    }
+}
+
+#[tokio::test]
+async fn files_page_reads_only_its_own_files() {
+    // Edited capture: captures/35-files/01-get-files-partway.json. Break the last file.
+    let mut reply: Value =
+        serde_json::from_slice(&capture("35-files/01-get-files-partway.json").unwrap()).unwrap();
+    *reply.pointer_mut("/files/3/bytes").unwrap() = json!("unreadable");
+    let body = reply.to_string();
+    let limit = NonZeroUsize::new(3).unwrap();
+    let page = files_page_reply(body.as_bytes(), 0, limit).await.unwrap();
+    assert_eq!((page.job_files.len(), page.total), (3, 4));
+    let result = files_page_reply(body.as_bytes(), 1, limit).await;
+    assert!(
+        matches!(&result, Err(Error::Deserialization { source, .. }) if source.to_string().contains("field bytes")),
+        "{result:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_malformed_file_list_is_an_invalid_field_in_both_reads() {
+    // Hand-written: no captured reply has a malformed list.
+    let body = br#"{"files": null}"#;
+    for result in [
+        files_reply(body).await.map(drop),
+        files_page_reply(body, 0, NonZeroUsize::MIN).await.map(drop),
+    ] {
+        assert!(
+            matches!(&result, Err(Error::Deserialization { source, .. }) if source.to_string() == "invalid field files"),
+            "{result:?}"
+        );
+    }
 }
 
 #[tokio::test]

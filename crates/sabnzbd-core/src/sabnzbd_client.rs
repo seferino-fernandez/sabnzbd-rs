@@ -344,7 +344,10 @@ impl SabnzbdClientBuilder {
             .no_zstd()
             .no_proxy();
         if let Some(proxy) = proxy_for(&base, env)? {
+            // The proxy's own address can use HTTPS.
             http = http.proxy(proxy);
+        } else if base.scheme() == "http" {
+            http = tls::without_platform_roots(http);
         }
         let http = self.tls.build_http(http)?;
         Ok(SabnzbdClient {

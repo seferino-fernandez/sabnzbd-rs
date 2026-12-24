@@ -32,6 +32,7 @@ use sabnzbd_core::{
 use std::{
     collections::{HashMap, HashSet},
     future::{Future, poll_fn},
+    num::NonZeroUsize,
     panic::{AssertUnwindSafe, catch_unwind},
     pin::pin,
     task::Poll,
@@ -1157,6 +1158,8 @@ async fn read_job_files(queue: &QueueHandle<'_>, job: &JobId) -> rig::Result<()>
     let files = queue.files(job).await?.job_files;
     assert_eq!(files.len(), 4);
     assert!(files.iter().any(|file| file.name == "pack.7z"));
+    let page = queue.files_page(job, 1, NonZeroUsize::MIN).await?;
+    assert_eq!((page.job_files.len(), page.total), (1, 4));
     let matching = queue
         .list(&QueueQuery::new().job_ids(input::NonEmpty::one(job.clone())))
         .await?;

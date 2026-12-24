@@ -9,7 +9,7 @@ pub(crate) use table::{assert_model_coverage, assert_table_spec_layout};
 use std::fmt::{self, Display};
 use std::io::{self, BufWriter, ErrorKind, Write};
 
-use comfy_table::{ContentArrangement, Table};
+use comfy_table::{ColumnConstraint, ContentArrangement, Table, Width};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -52,7 +52,7 @@ pub(crate) enum Reply {
         rows: Vec<[String; 2]>,
         json: JsonPayload,
     },
-    /// A tabular listing supporting table (with optional banner), JSON, and CSV output.
+    /// A tabular listing, already built for the output format. Any format is supported.
     Listing(Listing),
     /// A raw regenerated secret line in table mode and a single-key JSON object in JSON mode.
     RawSecret { field: &'static str, value: String },
@@ -179,7 +179,7 @@ fn render_json(reply: Reply, io: &mut Io) -> Result<(), CliError> {
         Reply::Sentence { json, .. }
         | Reply::Scalar { json, .. }
         | Reply::KeyValue { json, .. } => write_line(io, json.as_str())?,
-        Reply::Listing(listing) => write_line(io, listing.json.as_str())?,
+        Reply::Listing(listing) => render_listing(listing, io)?,
         Reply::RawSecret { field, value } => {
             let json =
                 serde_json::to_string_pretty(&std::collections::BTreeMap::from([(field, value)]))?;
@@ -191,10 +191,7 @@ fn render_json(reply: Reply, io: &mut Io) -> Result<(), CliError> {
 
 fn render_csv(reply: Reply, io: &mut Io) -> Result<(), CliError> {
     match reply {
-        Reply::Listing(listing) => {
-            print_csv(io, &listing.csv_headers, &listing.csv_rows)?;
-            Ok(())
-        }
+        Reply::Listing(listing) => Ok(render_listing(listing, io)?),
         Reply::Accepted(_)
         | Reply::Sentence { .. }
         | Reply::Scalar { .. }
@@ -209,26 +206,40 @@ fn render_table(reply: Reply, io: &mut Io) -> Result<(), CliError> {
             write_line(io, &escape_table_text(&sentence))?;
         }
         Reply::Scalar { name, value, .. } => {
-            print_table(io, &["Setting", "Value"], &[vec![name.into(), value]])?;
+            print_table(io, &["Setting", "Value"], &[vec![name.into(), value]], None)?;
         }
         Reply::KeyValue { headers, rows, .. } => {
             let table_rows: Vec<Vec<String>> = rows
                 .into_iter()
                 .map(|[key, value]| vec![key, value])
                 .collect();
-            print_table(io, &headers, &table_rows)?;
+            print_table(io, &headers, &table_rows, None)?;
         }
-        Reply::Listing(listing) => {
-            if let Some(banner) = listing.banner {
-                write_line(io, &escape_table_text(&banner))?;
-            }
-            print_table(io, &listing.table_headers, &listing.table_rows)?;
-        }
+        Reply::Listing(listing) => render_listing(listing, io)?,
         Reply::RawSecret { value, .. } => {
             write_line(io, &escape_table_text(&value))?;
         }
     }
     Ok(())
+}
+
+/// Prints a [`Listing`] in the format it was built for.
+fn render_listing(listing: Listing, io: &mut Io) -> io::Result<()> {
+    match listing {
+        Listing::Json(json) => write_line(io, json.as_str()),
+        Listing::Table {
+            banner,
+            headers,
+            shortened,
+            rows,
+        } => {
+            if let Some(banner) = banner {
+                write_line(io, &escape_table_text(&banner))?;
+            }
+            print_table(io, &headers, &rows, shortened)
+        }
+        Listing::Csv { headers, rows } => print_csv(io, &headers, &rows),
+    }
 }
 
 /// Output format for CLI commands.
@@ -252,7 +263,7 @@ pub(crate) fn stdout_result(result: io::Result<()>) -> io::Result<()> {
     }
 }
 
-pub(crate) fn write_line(io: &mut Io, line: &str) -> io::Result<()> {
+fn write_line(io: &mut Io, line: &str) -> io::Result<()> {
     let stdout = io.stdout();
     stdout_result(writeln!(stdout, "{line}").and_then(|()| stdout.flush()))
 }
@@ -270,8 +281,14 @@ fn escape_table_text(text: &str) -> String {
     escaped
 }
 
-/// Renders `rows` as a [`comfy_table`] table with `headers` and writes it to stdout.
-fn print_table(io: &mut Io, headers: &[&str], rows: &[Vec<String>]) -> io::Result<()> {
+/// Renders `rows` as a [`comfy_table`] table with `headers` and writes it to stdout. Cells of the
+/// `shortened` column are cut when the table is wider than the terminal.
+fn print_table(
+    io: &mut Io,
+    headers: &[&str],
+    rows: &[Vec<String>],
+    shortened: Option<usize>,
+) -> io::Result<()> {
     let mut table = Table::new();
     table.force_no_tty();
     table.set_content_arrangement(ContentArrangement::Disabled);
@@ -279,7 +296,46 @@ fn print_table(io: &mut Io, headers: &[&str], rows: &[Vec<String>]) -> io::Resul
     for row in rows {
         table.add_row(row.iter().map(|cell| escape_table_text(cell)));
     }
+    if let (Some(column), Some(width)) = (shortened, io.stdout_width()) {
+        shorten_column(&mut table, column, width);
+    }
     write_line(io, &table.to_string())
+}
+
+/// Cuts the cells of one column with `…` until `table` is at most `terminal_width` wide, but leaves
+/// the column at least `MIN_WIDTH` wide.
+fn shorten_column(table: &mut Table, index: usize, terminal_width: u16) {
+    const MIN_WIDTH: u16 = 20;
+
+    let content_widths = table.column_max_content_widths();
+    // Every column has a border on its left, and the last one also on its right.
+    let table_width =
+        table
+            .column_iter()
+            .zip(&content_widths)
+            .fold(1_u16, |total, (column, content)| {
+                total
+                    .saturating_add(*content)
+                    .saturating_add(column.padding_width())
+                    .saturating_add(1)
+            });
+    let excess = table_width.saturating_sub(terminal_width);
+    let (Some(&content), Some(column)) = (content_widths.get(index), table.column_mut(index))
+    else {
+        return;
+    };
+    if excess == 0 || content <= MIN_WIDTH {
+        return;
+    }
+    let fitted = content.saturating_sub(excess).max(MIN_WIDTH);
+    column.set_constraint(ColumnConstraint::Absolute(Width::Fixed(
+        fitted.saturating_add(column.padding_width()),
+    )));
+    // Fill the column instead of breaking the text at its last space.
+    column.set_delimiter('\n');
+    for row in table.row_iter_mut() {
+        row.max_height(1);
+    }
 }
 
 /// Escapes a single CSV field, quoting it when necessary.
@@ -461,7 +517,7 @@ mod tests {
             header_ctrl: "x",
         }];
         let listing = CTRL_LISTING_SPEC
-            .listing(&payload, &rows, &())
+            .listing(&payload, &rows, &(), OutputFormat::Table)
             .unwrap()
             .with_banner("Banner:\x1b[33m!");
         let rendered_listing = render_to_string(Reply::listing(listing), OutputFormat::Table);
@@ -470,6 +526,56 @@ mod tests {
         assert!(rendered_listing.contains("cell\\u{1b}[32m"));
         assert!(rendered_listing.contains("plain\\u{7}"));
         assert!(!rendered_listing.contains('\x1b') && !rendered_listing.contains('\x07'));
+    }
+
+    #[test]
+    fn table_cuts_only_the_shortened_column_to_the_terminal_width() {
+        const SPEC: TableSpec<(&str, &str)> = TableSpec {
+            table: &[
+                TableColumn::shortened_to_fit("name", "Name", |row, ()| Ok(row.0.to_owned())),
+                TableColumn::new("id", "ID", |row, ()| Ok(row.1.to_owned())),
+            ],
+            csv: CsvSpec::Columns(&[]),
+        };
+        let rows = [
+            ("A.Release.Name.Without.Any.Spaces.2026.2160p", "id-1"),
+            ("a name made of several short words and so on", "id-2"),
+            ("東京東京東京東京東京東京東京東京東京東京東京", "id-3"),
+            ("short", "id-4"),
+        ];
+        let table = |width: Option<u16>| {
+            let listing = SPEC.listing(&(), &rows, &(), OutputFormat::Table).unwrap();
+            let mut io = Io::in_memory();
+            if let Some(width) = width {
+                io = io.with_stdout_width(width);
+            }
+            render(Reply::listing(listing), OutputFormat::Table, &mut io).unwrap();
+            io.stdout_text()
+        };
+
+        let full = table(None);
+        for (name, id) in rows {
+            assert!(full.contains(name) && full.contains(id), "{full}");
+        }
+        assert_eq!(table(Some(55)), full);
+        assert_eq!(
+            table(Some(40)),
+            concat!(
+                "+-------------------------------+------+\n",
+                "| Name                          | ID   |\n",
+                "+======================================+\n",
+                "| A.Release.Name.Without.Any.S… | id-1 |\n",
+                "|-------------------------------+------|\n",
+                "| a name made of several short… | id-2 |\n",
+                "|-------------------------------+------|\n",
+                "| 東京東京東京東京東京東京東京… | id-3 |\n",
+                "|-------------------------------+------|\n",
+                "| short                         | id-4 |\n",
+                "+-------------------------------+------+\n",
+            )
+        );
+        // The column stays 20 wide in a terminal too narrow for the table.
+        assert_eq!(table(Some(1)), table(Some(31)));
     }
 
     #[test]
@@ -500,7 +606,7 @@ mod tests {
             expected
         );
         let listing = CTRL_LISTING_SPEC
-            .listing(&payload, &[], &())
+            .listing(&payload, &[], &(), OutputFormat::Json)
             .unwrap()
             .with_banner("ignored in json");
         assert_eq!(
@@ -532,7 +638,7 @@ mod tests {
             },
         ];
         let listing = CTRL_LISTING_SPEC
-            .listing(&serde_json::json!({}), &rows, &())
+            .listing(&serde_json::json!({}), &rows, &(), OutputFormat::Csv)
             .unwrap()
             .with_banner("Banner omitted in CSV");
         let csv = render_to_string(Reply::listing(listing), OutputFormat::Csv);
@@ -569,7 +675,11 @@ mod tests {
             assert_eq!(io.stdout_bytes(), b"");
         }
 
-        let listing = Reply::listing(CTRL_LISTING_SPEC.listing(&payload, &[], &()).unwrap());
+        let listing = Reply::listing(
+            CTRL_LISTING_SPEC
+                .listing(&payload, &[], &(), OutputFormat::Csv)
+                .unwrap(),
+        );
         assert!(listing.supports_csv());
         let mut io = Io::in_memory();
         render(listing, OutputFormat::Csv, &mut io).unwrap();
@@ -590,7 +700,7 @@ mod tests {
 
         for format in [OutputFormat::Table, OutputFormat::Json, OutputFormat::Csv] {
             let listing = CTRL_LISTING_SPEC
-                .listing(&serde_json::json!({}), &[], &())
+                .listing(&serde_json::json!({}), &[], &(), format)
                 .unwrap()
                 .with_banner("banner");
             let mut io = Io::in_memory().with_stdout_writer(BrokenPipeWriter);

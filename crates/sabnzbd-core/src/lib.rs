@@ -148,7 +148,7 @@ pub(crate) mod redact;
 mod results;
 pub use results::{
     AddedJobs, Categories, CredentialResult, DeletedAllJobs, DeletedJobFiles, DeletedJobs,
-    InstanceLog, JobFiles, JobPosition, RegeneratedCertificates, RetriedJob, Scripts,
+    InstanceLog, JobFiles, JobFilesPage, JobPosition, RegeneratedCertificates, RetriedJob, Scripts,
     StoredSetting, VersionResult, Warnings,
 };
 

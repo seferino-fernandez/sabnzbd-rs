@@ -6,13 +6,12 @@ use crate::{
     commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
     diagnostic::CliError,
     inputs::{self, LocalFilePath},
-    io::Io,
-    listing::{Paging, local_time, size},
-    output::{self, ACCEPTANCE, CsvSpec, Reply, TableColumn, TableSpec, model_text},
+    io::{Io, LocalZone},
+    listing::{Paging, local_minute, size},
+    output::{self, ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text},
 };
 use clap::{ArgGroup, Args, Subcommand};
 use dangerous::{PreparedHistoryDangerous, Targets};
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::input;
@@ -252,12 +251,17 @@ impl PreparedHistory {
     pub(crate) async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        zone: &LocalZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
-            Self::List { query, paging } => {
+            Self::List { mut query, paging } => {
+                // Only JSON prints the stage logs.
+                if !matches!(format, OutputFormat::Json) {
+                    query = query.without_stage_logs();
+                }
                 let history = client.history().list(&query).await?;
-                let reply = history_reply(&history, zone)?;
+                let reply = history_reply(&history, zone, format)?;
                 let notice = paging.notice(history.jobs.len(), Some(history.job_count));
                 Ok(CommandOutcome::ok(reply).with_notice(notice))
             }
@@ -281,12 +285,12 @@ impl PreparedHistory {
     }
 }
 
-const HISTORY_JOBS: TableSpec<HistoryJob, TimeZone> = TableSpec {
+const HISTORY_JOBS: TableSpec<HistoryJob, LocalZone> = TableSpec {
     table: &[
         TableColumn::new("completed_at", "Completed at", |job, zone| {
-            Ok(local_time(job.completed_at, zone))
+            Ok(local_minute(job.completed_at, zone))
         }),
-        TableColumn::new("name", "Name", |job, _| Ok(job.name.clone())),
+        TableColumn::shortened_to_fit("name", "Name", |job, _| Ok(job.name.clone())),
         TableColumn::new("id", "ID", |job, _| Ok(job.id.as_str().into())),
         TableColumn::new("status", "Status", |job, _| model_text(&job.status)),
         TableColumn::new("category", "Category", |job, _| match &job.category {
@@ -328,8 +332,12 @@ const HISTORY_JOBS: TableSpec<HistoryJob, TimeZone> = TableSpec {
     ]),
 };
 
-fn history_reply(history: &History, zone: &TimeZone) -> Result<Reply, CliError> {
-    let listing = HISTORY_JOBS.listing(history, &history.jobs, zone)?;
+fn history_reply(
+    history: &History,
+    zone: &LocalZone,
+    format: OutputFormat,
+) -> Result<Reply, CliError> {
+    let listing = HISTORY_JOBS.listing(history, &history.jobs, zone, format)?;
     Ok(Reply::listing(listing))
 }
 

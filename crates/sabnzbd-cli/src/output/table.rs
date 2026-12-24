@@ -4,7 +4,7 @@ use serde::Serialize;
 
 use crate::diagnostic::CliError;
 
-use super::{JsonPayload, scalar_text};
+use super::{JsonPayload, OutputFormat, scalar_text};
 
 /// One column in a human-readable table, pairing its model field key (for coverage checks),
 /// display header, and typed cell extractor.
@@ -12,6 +12,8 @@ pub(crate) struct TableColumn<T, C = ()> {
     #[cfg(test)]
     pub(crate) field: &'static str,
     pub(crate) header: &'static str,
+    /// Whether the cells may be cut to fit the table in the terminal.
+    shortened: bool,
     pub(crate) extract: fn(&T, &C) -> Result<String, CliError>,
 }
 
@@ -28,8 +30,20 @@ impl<T, C> TableColumn<T, C> {
             #[cfg(test)]
             field,
             header,
+            shortened: false,
             extract,
         }
+    }
+
+    /// Like [`TableColumn::new`], for the one column whose cells may be cut to fit the terminal.
+    pub(crate) const fn shortened_to_fit(
+        field: &'static str,
+        header: &'static str,
+        extract: fn(&T, &C) -> Result<String, CliError>,
+    ) -> Self {
+        let mut column = Self::new(field, header, extract);
+        column.shortened = true;
+        column
     }
 }
 
@@ -112,56 +126,70 @@ pub(crate) struct TableSpec<T: 'static, C: 'static = ()> {
     pub(crate) csv: CsvSpec<T, C>,
 }
 
-/// A rendered listing payload ready for `output::render` in table, JSON, or CSV format.
+/// A listing built for the one output format it will be printed in.
 #[derive(Debug)]
-pub(crate) struct Listing {
-    pub(super) json: JsonPayload,
-    pub(super) banner: Option<String>,
-    pub(super) table_headers: Vec<&'static str>,
-    pub(super) table_rows: Vec<Vec<String>>,
-    pub(super) csv_headers: Vec<&'static str>,
-    pub(super) csv_rows: Vec<Vec<String>>,
+pub(crate) enum Listing {
+    Json(JsonPayload),
+    Table {
+        banner: Option<String>,
+        headers: Vec<&'static str>,
+        /// The index of the column that may be cut to fit the terminal.
+        shortened: Option<usize>,
+        rows: Vec<Vec<String>>,
+    },
+    Csv {
+        headers: Vec<&'static str>,
+        rows: Vec<Vec<String>>,
+    },
 }
 
 impl Listing {
-    /// Attaches a table-only summary banner shown above the table.
-    pub(crate) fn with_banner(mut self, banner: impl Into<String>) -> Self {
-        self.banner = Some(banner.into());
+    pub(crate) fn json(model: &impl Serialize) -> Result<Self, CliError> {
+        Ok(Self::Json(JsonPayload::from_serialize(model)?))
+    }
+
+    /// Attaches a summary banner shown above a table. JSON and CSV have none.
+    pub(crate) fn with_banner(mut self, text: impl Into<String>) -> Self {
+        if let Self::Table { banner, .. } = &mut self {
+            *banner = Some(text.into());
+        }
         self
     }
 }
 
 impl<T: 'static, C: 'static> TableSpec<T, C> {
-    /// Builds a [`Listing`] from a JSON envelope `model`, row `items`, and formatting `context`.
+    /// Builds a [`Listing`] in `format`: JSON from the envelope `model`, and table or CSV rows
+    /// from `items` and the formatting `context`.
     pub(crate) fn listing<M: Serialize>(
         &self,
         model: &M,
         items: &[T],
         context: &C,
+        format: OutputFormat,
     ) -> Result<Listing, CliError> {
-        let json = JsonPayload::from_serialize(model)?;
-        let table_headers = self.table.iter().map(|column| column.header).collect();
-        let table_rows = items
-            .iter()
-            .map(|item| {
-                self.table
+        Ok(match format {
+            OutputFormat::Json => Listing::json(model)?,
+            OutputFormat::Table => Listing::Table {
+                banner: None,
+                headers: self.table.iter().map(|column| column.header).collect(),
+                shortened: self.table.iter().position(|column| column.shortened),
+                rows: items
                     .iter()
-                    .map(|column| (column.extract)(item, context))
-                    .collect()
-            })
-            .collect::<Result<Vec<Vec<String>>, CliError>>()?;
-        let csv_headers = self.csv.headers();
-        let csv_rows = items
-            .iter()
-            .map(|item| self.csv.extract_row(item, context))
-            .collect::<Result<Vec<Vec<String>>, CliError>>()?;
-        Ok(Listing {
-            json,
-            banner: None,
-            table_headers,
-            table_rows,
-            csv_headers,
-            csv_rows,
+                    .map(|item| {
+                        self.table
+                            .iter()
+                            .map(|column| (column.extract)(item, context))
+                            .collect()
+                    })
+                    .collect::<Result<_, CliError>>()?,
+            },
+            OutputFormat::Csv => Listing::Csv {
+                headers: self.csv.headers(),
+                rows: items
+                    .iter()
+                    .map(|item| self.csv.extract_row(item, context))
+                    .collect::<Result<_, CliError>>()?,
+            },
         })
     }
 }
@@ -276,8 +304,7 @@ mod tests {
         csv: CsvSpec::model_fields(&["id", "count"]),
     };
 
-    #[test]
-    fn table_spec_builds_paired_table_and_csv_rows() {
+    fn sample_listing(format: OutputFormat) -> Listing {
         let envelope = SampleEnvelope {
             z_total: 1,
             a_rows: vec![SampleRow {
@@ -286,16 +313,48 @@ mod tests {
                 tags: vec!["a"],
             }],
         };
-        let listing = SAMPLE_SPEC
-            .listing(&envelope, &envelope.a_rows, &())
+        SAMPLE_SPEC
+            .listing(&envelope, &envelope.a_rows, &(), format)
             .unwrap()
-            .with_banner("Summary");
+            .with_banner("Summary")
+    }
 
-        assert_eq!(listing.banner.as_deref(), Some("Summary"));
-        assert_eq!(listing.table_headers, vec!["ID", "Count"]);
-        assert_eq!(listing.table_rows, vec![vec!["row-1", "3 items"]]);
-        assert_eq!(listing.csv_headers, vec!["id", "count"]);
-        assert_eq!(listing.csv_rows, vec![vec!["row-1", "3"]]);
+    #[test]
+    fn table_spec_builds_table_and_csv_rows() {
+        let Listing::Table {
+            banner,
+            headers: table_headers,
+            shortened,
+            rows: table_rows,
+        } = sample_listing(OutputFormat::Table)
+        else {
+            panic!("expected a table");
+        };
+        assert_eq!(banner.as_deref(), Some("Summary"));
+        assert_eq!(table_headers, vec!["ID", "Count"]);
+        assert_eq!(shortened, None);
+        assert_eq!(table_rows, vec![vec!["row-1", "3 items"]]);
+
+        let Listing::Csv { headers, rows } = sample_listing(OutputFormat::Csv) else {
+            panic!("expected CSV");
+        };
+        assert_eq!(headers, vec!["id", "count"]);
+        assert_eq!(rows, vec![vec!["row-1", "3"]]);
+    }
+
+    #[test]
+    fn listing_builds_only_the_requested_format() {
+        const BROKEN: fn(&(), &()) -> Result<String, CliError> =
+            |(), ()| Err(anyhow::anyhow!("this format was not requested").into());
+        const SPEC: TableSpec<()> = TableSpec {
+            table: &[TableColumn::new("id", "ID", BROKEN)],
+            csv: CsvSpec::Columns(&[CsvColumn::new("id", BROKEN)]),
+        };
+
+        SPEC.listing(&(), &[()], &(), OutputFormat::Json).unwrap();
+        for format in [OutputFormat::Table, OutputFormat::Csv] {
+            SPEC.listing(&(), &[()], &(), format).unwrap_err();
+        }
     }
 
     #[test]

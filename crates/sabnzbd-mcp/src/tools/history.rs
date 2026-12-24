@@ -79,6 +79,9 @@ impl ListHistory {
         if let Some(start) = self.start {
             query = query.start(start);
         }
+        if !self.include_stage_log {
+            query = query.without_stage_logs();
+        }
         Ok((query, self.include_stage_log))
     }
 }

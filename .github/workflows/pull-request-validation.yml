@@ -190,6 +190,7 @@ jobs:
 
     # Fail when a pull request adds code duplicated elsewhere in crates/.
     # Compares against the base branch, so existing clones never fail a PR.
+    # Skips `use` declarations: modules that import the same names are not copies.
     dupes:
         if: github.event_name == 'pull_request'
         runs-on: ubuntu-latest
@@ -199,4 +200,6 @@ jobs:
                   fetch-depth: 0
 
             - name: Check for new clones
-              run: npx --yes jscpd@5.4.3 --baseline-from-ref "origin/${{ github.base_ref }}" --fail-on-new-clones=0 crates
+              run: |
+                  npx --yes jscpd@5.4.3 --baseline-from-ref "origin/${{ github.base_ref }}" --fail-on-new-clones=0 \
+                    --ignore-pattern '(?m)^\s*(pub(\([^)]*\))?\s+)?use\s[^;]*;' crates

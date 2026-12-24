@@ -5,11 +5,10 @@ mod write;
 
 use crate::commands::{CommandOutcome, Confirmation, ConfirmationRequirement};
 use crate::diagnostic::CliError;
-use crate::listing::{Paging, duration, local_time, size};
-use crate::output::{self, ACCEPTANCE, CsvSpec, Reply, TableColumn, TableSpec, model_text};
+use crate::listing::{Paging, duration, size};
+use crate::output::{ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text};
 use clap::{Args, Subcommand};
 use dangerous::{DeleteArgs, PreparedQueueDangerous};
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::input::{
@@ -17,8 +16,7 @@ use sabnzbd_core::input::{
     SpeedLimit, SpeedLimitPercent,
 };
 use sabnzbd_core::{
-    CategoryName, JobFile, JobFileId, JobFiles, JobId, Queue, QueueJob, QueueQuery, QueueSortKey,
-    SabnzbdClient,
+    JobFile, JobFileId, JobFiles, JobId, Queue, QueueJob, QueueQuery, QueueSortKey, SabnzbdClient,
 };
 use write::{
     MoveFilesArgs, PreparedJobWrite, PreparedQueueWrite, pause_duration, speed_limit,
@@ -414,7 +412,7 @@ impl PreparedQueue {
     pub(crate) async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
             Self::List {
@@ -423,13 +421,13 @@ impl PreparedQueue {
                 has_filters,
             } => {
                 let queue = client.queue().list(&query).await?;
-                let reply = queue_reply(&queue, zone)?;
+                let reply = queue_reply(&queue, format)?;
                 let total = (!has_filters).then_some(queue.jobs_matching_search);
                 Ok(CommandOutcome::ok(reply).with_notice(paging.notice(queue.jobs.len(), total)))
             }
             Self::Files(job) => {
                 let files = client.queue().files(&job).await?;
-                Ok(CommandOutcome::ok(files_reply(&files)?))
+                Ok(CommandOutcome::ok(files_reply(&files, format)?))
             }
             Self::Write(command) => command.run(client.queue()).await,
             Self::Dangerous(command) => command.run(client.queue()).await,
@@ -437,31 +435,20 @@ impl PreparedQueue {
     }
 }
 
-const QUEUE_JOBS: TableSpec<QueueJob, TimeZone> = TableSpec {
+const QUEUE_JOBS: TableSpec<QueueJob> = TableSpec {
     table: &[
-        TableColumn::new("position", "Position", |job, _| {
-            Ok(job.position.to_string())
-        }),
-        TableColumn::new("name", "Name", |job, _| Ok(job.name.clone())),
-        TableColumn::new("id", "ID", |job, _| Ok(job.id.as_str().into())),
-        TableColumn::new("status", "Status", |job, _| model_text(&job.status)),
-        TableColumn::new("priority", "Priority", |job, _| model_text(&job.priority)),
-        TableColumn::new("category", "Category", |job, _| match &job.category {
-            Some(CategoryName::Default) => Ok(output::display_category("*").into()),
-            other => model_text(other),
-        }),
-        TableColumn::new("size_bytes", "Size", |job, _| Ok(size(job.size_bytes))),
-        TableColumn::new("size_left_bytes", "Left", |job, _| {
+        TableColumn::new("position", "#", |job, ()| Ok(job.position.to_string())),
+        TableColumn::shortened_to_fit("name", "Name", |job, ()| Ok(job.name.clone())),
+        TableColumn::new("id", "ID", |job, ()| Ok(job.id.as_str().into())),
+        TableColumn::new("status", "Status", |job, ()| model_text(&job.status)),
+        TableColumn::new("size_left_bytes", "Left", |job, ()| {
             Ok(size(job.size_left_bytes))
         }),
-        TableColumn::new("percentage", "Percentage", |job, _| {
+        TableColumn::new("percentage", "Done", |job, ()| {
             Ok(format!("{}%", job.percentage))
         }),
-        TableColumn::new("time_left_seconds", "Time left", |job, _| {
+        TableColumn::new("time_left_seconds", "Time left", |job, ()| {
             Ok(duration(job.time_left))
-        }),
-        TableColumn::new("added_at", "Added at", |job, zone| {
-            Ok(job.added_at.map_or_default(|ts| local_time(ts, zone)))
         }),
     ],
     csv: CsvSpec::model_fields(&[
@@ -508,7 +495,7 @@ const JOB_FILES: TableSpec<JobFile> = TableSpec {
     ]),
 };
 
-fn queue_reply(queue: &Queue, zone: &TimeZone) -> Result<Reply, CliError> {
+fn queue_reply(queue: &Queue, format: OutputFormat) -> Result<Reply, CliError> {
     let banner = format!(
         "Queue: {} | {}/s | {} left",
         model_text(&queue.status)?,
@@ -516,19 +503,20 @@ fn queue_reply(queue: &Queue, zone: &TimeZone) -> Result<Reply, CliError> {
         size(queue.size_left_bytes)
     );
     let listing = QUEUE_JOBS
-        .listing(queue, &queue.jobs, zone)?
+        .listing(queue, &queue.jobs, &(), format)?
         .with_banner(banner);
     Ok(Reply::listing(listing))
 }
 
-fn files_reply(result: &JobFiles) -> Result<Reply, CliError> {
-    let listing = JOB_FILES.listing(result, &result.job_files, &())?;
+fn files_reply(result: &JobFiles, format: OutputFormat) -> Result<Reply, CliError> {
+    let listing = JOB_FILES.listing(result, &result.job_files, &(), format)?;
     Ok(Reply::listing(listing))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::output;
     use anyhow::Context as _;
 
     #[tokio::test]

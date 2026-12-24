@@ -348,6 +348,7 @@ fn named_call_results_are_closed_with_required_fields() -> Result<(), String> {
     object::<models::DeletedJobs>(&[])?;
     object::<models::DeletedAllJobs>(&[])?;
     object::<models::JobFiles>(&[])?;
+    object::<models::JobFilesPage>(&[])?;
     object::<models::DeletedJobFiles>(&[])?;
     object::<models::RetriedJob>(&[])?;
     object::<models::Warnings>(&[])?;

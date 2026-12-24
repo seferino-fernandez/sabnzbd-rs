@@ -164,7 +164,7 @@ man -l ./man/sabnzbd-mcp.1
 
 ## Stability
 
-A tool call a release accepts stays accepted and keeps its meaning until the next `0.y` release. This covers tool and argument names, required arguments, accepted values, and the behavior when an argument is omitted. Adding a tool, an optional argument or an accepted value is compatible. Core governs its models. An acknowledged call returns `{}`. The MCP server governs its paging `total` and the counts and capped ID lists on writes. Renaming a key is breaking. New keys are compatible.
+A tool call a release accepts stays accepted and keeps its meaning until the next `0.y` release. This covers tool and argument names, required arguments, accepted values, and the behavior when an argument is omitted. Adding a tool, an optional argument or an accepted value is compatible. Core governs its models. An acknowledged call returns `{}`. The MCP server governs the counts and capped ID lists on writes. Renaming a key is breaking. New keys are compatible.
 
 Changing whether an existing tool requires confirmation or dropping a promised protocol revision is breaking. An unpromised revision may stop working in any release with a changelog entry. The command line is stable, including `--config`, `--base-url`, `--api-key`, `--nzb-key`, `--read-only`, `-v`, `-q`, `completions` and `man`. The server promises the names, value syntax and defaults of its `[mcp]` settings, their environment variables and `SABNZBD_MCP_COMPLETE`, plus the shared local config settings. The `--version` line and tool error prefixes `confirmation_required:`, `confirmation_declined:` and `response_too_large:` are stable.
 

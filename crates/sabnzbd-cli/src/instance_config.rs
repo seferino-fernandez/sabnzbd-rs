@@ -24,7 +24,8 @@ use crate::{
     io::Io,
     listing,
     output::{
-        self, ACCEPTANCE, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec, display_category,
+        self, ACCEPTANCE, CsvColumn, CsvSpec, Listing, OutputFormat, Reply, TableColumn, TableSpec,
+        display_category,
     },
 };
 
@@ -340,11 +341,15 @@ impl InstanceConfigCommand {
 }
 
 impl PreparedInstanceConfig {
-    pub(crate) async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
+    pub(crate) async fn run(
+        self,
+        client: &SabnzbdClient,
+        format: OutputFormat,
+    ) -> Result<CommandOutcome, CliError> {
         match self {
             Self::Get(query) => {
                 let config = client.instance_config().get(&query).await?;
-                Ok(CommandOutcome::ok(config_reply(&config)?))
+                Ok(CommandOutcome::ok(config_reply(&config, format)?))
             }
             Self::Set(change) => {
                 let stored = client.instance_config().set(change).await?;
@@ -429,7 +434,10 @@ const CONFIG_ENTRIES: TableSpec<ConfigEntryRow> = TableSpec {
     ]),
 };
 
-fn config_reply(config: &InstanceConfig) -> Result<Reply, CliError> {
+fn config_reply(config: &InstanceConfig, format: OutputFormat) -> Result<Reply, CliError> {
+    if matches!(format, OutputFormat::Json) {
+        return Ok(Reply::listing(Listing::json(config)?));
+    }
     let raw = serde_json::to_value(config)?;
     let sections = raw.as_object().context("expected a configuration object")?;
     let mut rows = Vec::new();
@@ -453,7 +461,7 @@ fn config_reply(config: &InstanceConfig) -> Result<Reply, CliError> {
             }
         }
     }
-    let listing = CONFIG_ENTRIES.listing(config, &rows, &())?;
+    let listing = CONFIG_ENTRIES.listing(config, &rows, &(), format)?;
     Ok(Reply::listing(listing))
 }
 
