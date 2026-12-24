@@ -1,4 +1,4 @@
-use super::{History, HistoryJob, RetryAllOutcome, StageLogEntry};
+use super::{History, HistoryJob, HistoryQuery, RetryAllOutcome, StageLogEntry};
 use crate::{
     JobId, PostProcessingLevel,
     decode::{Decoded, WireObject, WireValue},
@@ -6,17 +6,20 @@ use crate::{
 };
 use std::time::Duration;
 
-pub(super) fn decode_history_if_changed(root: &WireObject<'_>) -> Decoded<Option<History>> {
+pub(super) fn decode_history_if_changed(
+    root: &WireObject<'_>,
+    query: &HistoryQuery,
+) -> Decoded<Option<History>> {
     let field = root.field("history")?;
     if field.is_false() {
         return Ok(None);
     }
     let history = field.object("history")?;
-    decode_history_object(&history).map(Some)
+    decode_history_object(&history, query).map(Some)
 }
 
-fn decode_history_object(history: &WireObject<'_>) -> Decoded<History> {
-    let jobs = history.rows("slots", decode_job)?;
+fn decode_history_object(history: &WireObject<'_>, query: &HistoryQuery) -> Decoded<History> {
+    let jobs = history.rows("slots", |job| decode_job(job, query))?;
     Ok(History {
         version: history.text("version")?,
         total_bytes: history.size_bytes("total_size")?,
@@ -30,7 +33,7 @@ fn decode_history_object(history: &WireObject<'_>) -> Decoded<History> {
     })
 }
 
-fn decode_job(job: &WireObject<'_>) -> Decoded<HistoryJob> {
+fn decode_job(job: &WireObject<'_>, query: &HistoryQuery) -> Decoded<HistoryJob> {
     let id = job.text("nzo_id")?;
     Ok(HistoryJob {
         id: JobId::new(id).map_err(|_invalid| "nzo_id")?,
@@ -53,7 +56,11 @@ fn decode_job(job: &WireObject<'_>) -> Decoded<HistoryJob> {
         failure_message: job.optional_text("fail_message")?,
         script_last_line: job.optional_text("script_line")?,
         action_line: job.optional_text("action_line")?,
-        stage_log: stage_log(job)?,
+        stage_log: if query.without_stage_logs {
+            Vec::new()
+        } else {
+            stage_log(job)?
+        },
         md5sum: job.optional_text("md5sum")?,
         duplicate_key: job.optional_text("duplicate_key")?,
         series: job.optional_text("series")?,

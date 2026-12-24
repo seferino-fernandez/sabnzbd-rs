@@ -256,7 +256,11 @@ impl PreparedHistory {
         format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
-            Self::List { query, paging } => {
+            Self::List { mut query, paging } => {
+                // Only JSON prints the stage logs.
+                if !matches!(format, OutputFormat::Json) {
+                    query = query.without_stage_logs();
+                }
                 let history = client.history().list(&query).await?;
                 let reply = history_reply(&history, zone, format)?;
                 let notice = paging.notice(history.jobs.len(), Some(history.job_count));

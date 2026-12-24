@@ -53,7 +53,7 @@ impl HistoryHandle<'_> {
             .call(Call::HistoryList)
             .form(&form)
             .decode("history", |root| {
-                wire::decode_history_if_changed(root)?
+                wire::decode_history_if_changed(root, query)?
                     .ok_or(DecodeError::InvalidOrMissing("history"))
             })
             .await
@@ -79,7 +79,9 @@ impl HistoryHandle<'_> {
             .transport
             .call(Call::HistoryListIfChanged)
             .form(&form)
-            .decode("history", wire::decode_history_if_changed)
+            .decode("history", |root| {
+                wire::decode_history_if_changed(root, query)
+            })
             .await
     }
 

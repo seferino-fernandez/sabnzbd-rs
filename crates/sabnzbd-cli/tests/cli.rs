@@ -2747,6 +2747,22 @@ async fn command_instance(invoke: CoreCall, file: &str, requests: u64) -> io::Re
     capture_instance(Credential::api_key(TEST_KEY), file, requests, invoke).await
 }
 
+/// Like [`command_instance`], but answers with a capture the test has edited.
+async fn edited_instance(
+    invoke: CoreCall,
+    reply: serde_json::Value,
+    requests: u64,
+) -> Result<MockServer> {
+    let server = MockServer::start().await;
+    let reply = ResponseTemplate::new(200).set_body_json(reply);
+    mock_for(&server, Credential::api_key(TEST_KEY), reply, invoke)
+        .await?
+        .expect(requests)
+        .mount(&server)
+        .await;
+    Ok(server)
+}
+
 const ADD_SOURCES: &[(&[&str], CoreCall, &str, bool)] = &[
     (
         &["http://fakenews:8000/nzb/slow-foxtrot.nzb"],
@@ -3095,22 +3111,17 @@ async fn queue_table_escapes_instance_control_characters() {
     *reply.pointer_mut("/queue/slots/0/filename").unwrap() =
         serde_json::json!("Rig\x1b.Pack\r.Files\x07");
     *reply.pointer_mut("/queue/status").unwrap() = serde_json::json!("Status\u{85}");
-    let server = MockServer::start().await;
-    mock_for(
-        &server,
-        Credential::api_key(TEST_KEY),
-        ResponseTemplate::new(200).set_body_json(reply),
+    let server = edited_instance(
         core_call!(
             c,
             c.queue()
                 .list(&QueueQuery::new().limit(input::list_limit(50)?))
         ),
+        reply,
+        1,
     )
     .await
-    .unwrap()
-    .expect(1)
-    .mount(&server)
-    .await;
+    .unwrap();
 
     let output = instance(&server)
         .args(["queue", "list", "--output", "table"])
@@ -3132,19 +3143,8 @@ async fn add_table_escapes_instance_job_id() {
         serde_json::from_slice(&capture("30-queue/10-addurl.json").unwrap()).unwrap();
     *reply.pointer_mut("/nzo_ids/0").unwrap() =
         serde_json::json!("job\x1b-id\r-added\x07-\x7f-\u{85}");
-    let server = MockServer::start().await;
     let (args, invoke, _, _) = ADD_SOURCES[0];
-    mock_for(
-        &server,
-        Credential::api_key(TEST_KEY),
-        ResponseTemplate::new(200).set_body_json(reply),
-        invoke,
-    )
-    .await
-    .unwrap()
-    .expect(1)
-    .mount(&server)
-    .await;
+    let server = edited_instance(invoke, reply, 1).await.unwrap();
 
     let output = instance(&server)
         .arg("add")
@@ -3168,22 +3168,17 @@ async fn history_retry_table_escapes_instance_job_id() {
     let mut reply: serde_json::Value =
         serde_json::from_slice(&capture("40-history/29-retry.json").unwrap()).unwrap();
     *reply.pointer_mut("/nzo_id").unwrap() = serde_json::json!("job\x1b-id\r-retried\x07");
-    let server = MockServer::start().await;
-    mock_for(
-        &server,
-        Credential::api_key(TEST_KEY),
-        ResponseTemplate::new(200).set_body_json(reply),
+    let server = edited_instance(
         core_call!(
             c,
             c.history()
                 .retry(&JobId::new(HISTORY_FAILED_JOB)?, &RetryOptions::new())
         ),
+        reply,
+        1,
     )
     .await
-    .unwrap()
-    .expect(1)
-    .mount(&server)
-    .await;
+    .unwrap();
 
     let output = instance(&server)
         .args(["history", "retry", HISTORY_FAILED_JOB])
@@ -3208,11 +3203,7 @@ async fn instance_config_set_table_escapes_stored_value() {
     *reply
         .pointer_mut("/config/misc/unwanted_extensions/0")
         .unwrap() = serde_json::json!("e\x1bx\re\x07");
-    let server = MockServer::start().await;
-    mock_for(
-        &server,
-        Credential::api_key(TEST_KEY),
-        ResponseTemplate::new(200).set_body_json(reply),
+    let server = edited_instance(
         core_call!(
             c,
             c.instance_config().set(
@@ -3220,12 +3211,11 @@ async fn instance_config_set_table_escapes_stored_value() {
                     .change(vec!["exe", "com"])?
             )
         ),
+        reply,
+        1,
     )
     .await
-    .unwrap()
-    .expect(1)
-    .mount(&server)
-    .await;
+    .unwrap();
 
     let output = instance(&server)
         .args([
@@ -4370,6 +4360,34 @@ async fn history_list_snapshots_every_format() {
             format!("history_list_{format}"),
             std::str::from_utf8(&assertion.get_output().stdout).unwrap()
         );
+    }
+}
+
+#[tokio::test]
+async fn history_list_reads_stage_logs_only_for_json() {
+    // Edited capture: captures/40-history/04-history-page.json. Replace one stage log with a
+    // string, which core cannot read, to show which formats read it.
+    let mut reply: serde_json::Value =
+        serde_json::from_slice(&capture("40-history/04-history-page.json").unwrap()).unwrap();
+    *reply.pointer_mut("/history/slots/0/stage_log").unwrap() = serde_json::json!("unreadable");
+    let server = edited_instance(
+        core_call!(
+            c,
+            c.history()
+                .list(&HistoryQuery::new().limit(input::list_limit(50)?))
+        ),
+        reply,
+        3,
+    )
+    .await
+    .unwrap();
+
+    for (format, code) in [("table", 0), ("csv", 0), ("json", 4)] {
+        instance(&server)
+            .args(["history", "list", "-q", "--output", format])
+            .run()
+            .await
+            .code(code);
     }
 }
 

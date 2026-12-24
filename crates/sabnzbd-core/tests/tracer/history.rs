@@ -166,9 +166,13 @@ async fn history_query_last_setter_wins_between_statuses_and_failed_only() {
 }
 
 async fn history_reply(body: Vec<u8>) -> Result<History, Error> {
+    history_reply_to(&HistoryQuery::new(), body).await
+}
+
+async fn history_reply_to(query: &HistoryQuery, body: Vec<u8>) -> Result<History, Error> {
     let server = server_for(ResponseTemplate::new(200).set_body_bytes(body)).await;
     let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY)).build()?;
-    client.history().list(&HistoryQuery::new()).await
+    client.history().list(query).await
 }
 
 #[tokio::test]
@@ -533,6 +537,23 @@ async fn history_rejects_malformed_stage_log_and_unexpected_no_change() {
         };
         assert_eq!(source.message().split_whitespace().last(), Some(field));
     }
+}
+
+#[tokio::test]
+async fn history_without_stage_logs_changes_nothing_else() {
+    let body = capture("40-history/04-history-page.json").unwrap();
+    let query = HistoryQuery::new().without_stage_logs();
+    let mut expected = history_reply(body.clone()).await.unwrap();
+    assert!(expected.jobs.iter().any(|job| !job.stage_log.is_empty()));
+    for job in &mut expected.jobs {
+        job.stage_log.clear();
+    }
+    assert_eq!(history_reply_to(&query, body).await.unwrap(), expected);
+
+    // Hand-written: the instance replies in the captures only with string stage actions.
+    let bad = include_bytes!("../hand-written/history-bad-stage-log.json");
+    let skipped = history_reply_to(&query, bad.to_vec()).await.unwrap();
+    assert!(skipped.jobs.iter().all(|job| job.stage_log.is_empty()));
 }
 
 #[tokio::test]

@@ -5,7 +5,9 @@ use sabnzbd_core::{
     Config, Credential, DeleteOptions, History, HistoryBulkFilter, HistoryQuery, JobId, NzbUpload,
     RetryOptions, input,
 };
-use sabnzbd_test_support::{TINY_NZB, TINY_NZB_PATH, capture_instance, core_call, mock_for};
+use sabnzbd_test_support::{
+    TINY_NZB, TINY_NZB_PATH, capture, capture_instance, core_call, mock_for, server_for,
+};
 use serde_json::{Value, json};
 use wiremock::{MockServer, ResponseTemplate};
 
@@ -106,6 +108,27 @@ async fn history_filters_and_stage_log_switch_preserve_core_values() {
     let failed_jobs = failed_only["jobs"].as_array().unwrap();
     assert_eq!(failed_jobs.len(), 4);
     assert!(failed_jobs.iter().all(|job| job["status"] == "failed"));
+}
+
+#[tokio::test]
+async fn history_reads_stage_logs_only_when_asked() {
+    // Edited capture: captures/40-history/04-history-page.json. Replace one stage log with a
+    // string, which core cannot read, to show which calls read it.
+    let mut reply: Value =
+        serde_json::from_slice(&capture("40-history/04-history-page.json").unwrap()).unwrap();
+    *reply.pointer_mut("/history/slots/0/stage_log").unwrap() = json!("unreadable");
+    let reply = ResponseTemplate::new(200).set_body_json(reply);
+
+    let without = server_for(reply.clone()).await;
+    assert_succeeded(
+        &call_tool(&tools_for(&without), LIST, json!({})).await,
+        LIST,
+    );
+
+    let with = server_for(reply).await;
+    let args = json!({"include_stage_log": true});
+    let message = call_error(&tools_for(&with), LIST, args).await;
+    assert!(message.contains("stage_log"), "{message}");
 }
 
 #[tokio::test]
@@ -233,10 +256,9 @@ async fn retry_all_returns_successful_outcome_when_some_jobs_fail() {
     let server = MockServer::start().await;
     // Keep the captured retry_all reply shape and IDs; replacing one successful
     // status entry with null is the sole change and represents one failed retry.
-    let mut reply: Value = serde_json::from_slice(
-        &sabnzbd_test_support::capture("40-history/36-retry-all.json").unwrap(),
-    )
-    .expect("retry_all capture is valid JSON");
+    let mut reply: Value =
+        serde_json::from_slice(&capture("40-history/36-retry-all.json").unwrap())
+            .expect("retry_all capture is valid JSON");
     reply["status"][0] = Value::Null;
     mock_for(
         &server,

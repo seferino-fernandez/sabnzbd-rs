@@ -23,6 +23,7 @@ pub struct HistoryQuery {
     archive: bool,
     start: Option<u32>,
     limit: Option<std::num::NonZeroU32>,
+    pub(super) without_stage_logs: bool,
 }
 
 impl HistoryQuery {
@@ -79,6 +80,15 @@ impl HistoryQuery {
     /// Sets the maximum number of jobs to return.
     pub const fn limit(mut self, count: std::num::NonZeroU32) -> Self {
         self.limit = Some(count);
+        self
+    }
+
+    /// Leaves every [`HistoryJob::stage_log`](crate::HistoryJob::stage_log) empty.
+    ///
+    /// The instance always sends the logs. This skips reading them, which makes a long listing
+    /// faster, and a malformed log does not fail the call.
+    pub const fn without_stage_logs(mut self) -> Self {
+        self.without_stage_logs = true;
         self
     }
 
