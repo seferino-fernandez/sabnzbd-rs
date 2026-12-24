@@ -598,7 +598,7 @@ impl PreparedCall {
                     &result,
                 )?))
             }
-            Self::Queue(queue) => queue.run(client, zone, format).await,
+            Self::Queue(queue) => queue.run(client, format).await,
             Self::History(history) => history.run(client, zone, format).await,
             Self::Instance(instance) => instance.run(client, zone, format).await,
             Self::Servers(servers) => servers.run(client, format).await,

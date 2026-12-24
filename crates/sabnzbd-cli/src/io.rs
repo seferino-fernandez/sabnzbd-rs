@@ -128,6 +128,7 @@ pub struct Io {
     stdout: StdoutSink,
     stderr: StderrSink,
     terminals: TerminalFlags,
+    stdout_width: Option<u16>,
     os_current_dir: Option<PathBuf>,
     working_dir_override: Option<PathBuf>,
     time_zone: LocalZone,
@@ -146,6 +147,9 @@ impl Io {
                 stdout: io::stdout().is_terminal(),
                 stderr: io::stderr().is_terminal(),
             },
+            // Needs comfy-table's default `tty` feature. A terminal that does not know its width
+            // reports zero.
+            stdout_width: comfy_table::Table::new().width().filter(|width| *width > 0),
             os_current_dir: std::env::current_dir().ok(),
             working_dir_override: None,
             time_zone: LocalZone::default(),
@@ -159,6 +163,7 @@ impl Io {
             stdout: StdoutSink::Memory(Vec::new()),
             stderr: StderrSink::Memory(Arc::new(Mutex::new(Vec::new()))),
             terminals: TerminalFlags::default(),
+            stdout_width: None,
             os_current_dir: None,
             working_dir_override: None,
             time_zone: TimeZone::UTC.into(),
@@ -190,6 +195,13 @@ impl Io {
     #[must_use]
     pub fn with_stdout_tty(mut self, is_tty: bool) -> Self {
         self.terminals.stdout = is_tty;
+        self
+    }
+
+    /// Sets the width in columns of the terminal that standard output writes to.
+    #[must_use]
+    pub const fn with_stdout_width(mut self, columns: u16) -> Self {
+        self.stdout_width = Some(columns);
         self
     }
 
@@ -264,6 +276,11 @@ impl Io {
 
     pub(crate) const fn stdout_is_terminal(&self) -> bool {
         self.terminals.stdout
+    }
+
+    /// Returns the terminal's width in columns, or nothing when stdout is not a terminal.
+    pub(crate) const fn stdout_width(&self) -> Option<u16> {
+        self.stdout_width
     }
 
     pub(crate) const fn stderr_is_terminal(&self) -> bool {

@@ -7,7 +7,7 @@ use crate::{
     diagnostic::CliError,
     inputs::{self, LocalFilePath},
     io::{Io, LocalZone},
-    listing::{Paging, local_time, size},
+    listing::{Paging, local_minute, size},
     output::{self, ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text},
 };
 use clap::{ArgGroup, Args, Subcommand};
@@ -288,9 +288,9 @@ impl PreparedHistory {
 const HISTORY_JOBS: TableSpec<HistoryJob, LocalZone> = TableSpec {
     table: &[
         TableColumn::new("completed_at", "Completed at", |job, zone| {
-            Ok(local_time(job.completed_at, zone))
+            Ok(local_minute(job.completed_at, zone))
         }),
-        TableColumn::new("name", "Name", |job, _| Ok(job.name.clone())),
+        TableColumn::shortened_to_fit("name", "Name", |job, _| Ok(job.name.clone())),
         TableColumn::new("id", "ID", |job, _| Ok(job.id.as_str().into())),
         TableColumn::new("status", "Status", |job, _| model_text(&job.status)),
         TableColumn::new("category", "Category", |job, _| match &job.category {

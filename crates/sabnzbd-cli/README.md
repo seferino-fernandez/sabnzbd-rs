@@ -126,7 +126,8 @@ Errors, hints, logs and notices go to stderr.
 Queue and history listings show up to 50 jobs by default in any format. Use
 `--all` for all matches, or use `--start` and `--limit` to page. When the
 default limit cuts a listing short, the CLI prints a notice on stderr even
-with `-q`.
+with `-q`. In a terminal, their tables cut long job names, so that they fit from
+about 120 columns. Piped tables, JSON and CSV keep the full names.
 
 ```shell
 sabnzbd queue list --output json | jq '.jobs'

@@ -9,7 +9,7 @@ pub(crate) use table::{assert_model_coverage, assert_table_spec_layout};
 use std::fmt::{self, Display};
 use std::io::{self, BufWriter, ErrorKind, Write};
 
-use comfy_table::{ContentArrangement, Table};
+use comfy_table::{ColumnConstraint, ContentArrangement, Table, Width};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -206,14 +206,14 @@ fn render_table(reply: Reply, io: &mut Io) -> Result<(), CliError> {
             write_line(io, &escape_table_text(&sentence))?;
         }
         Reply::Scalar { name, value, .. } => {
-            print_table(io, &["Setting", "Value"], &[vec![name.into(), value]])?;
+            print_table(io, &["Setting", "Value"], &[vec![name.into(), value]], None)?;
         }
         Reply::KeyValue { headers, rows, .. } => {
             let table_rows: Vec<Vec<String>> = rows
                 .into_iter()
                 .map(|[key, value]| vec![key, value])
                 .collect();
-            print_table(io, &headers, &table_rows)?;
+            print_table(io, &headers, &table_rows, None)?;
         }
         Reply::Listing(listing) => render_listing(listing, io)?,
         Reply::RawSecret { value, .. } => {
@@ -230,12 +230,13 @@ fn render_listing(listing: Listing, io: &mut Io) -> io::Result<()> {
         Listing::Table {
             banner,
             headers,
+            shortened,
             rows,
         } => {
             if let Some(banner) = banner {
                 write_line(io, &escape_table_text(&banner))?;
             }
-            print_table(io, &headers, &rows)
+            print_table(io, &headers, &rows, shortened)
         }
         Listing::Csv { headers, rows } => print_csv(io, &headers, &rows),
     }
@@ -280,8 +281,14 @@ fn escape_table_text(text: &str) -> String {
     escaped
 }
 
-/// Renders `rows` as a [`comfy_table`] table with `headers` and writes it to stdout.
-fn print_table(io: &mut Io, headers: &[&str], rows: &[Vec<String>]) -> io::Result<()> {
+/// Renders `rows` as a [`comfy_table`] table with `headers` and writes it to stdout. Cells of the
+/// `shortened` column are cut when the table is wider than the terminal.
+fn print_table(
+    io: &mut Io,
+    headers: &[&str],
+    rows: &[Vec<String>],
+    shortened: Option<usize>,
+) -> io::Result<()> {
     let mut table = Table::new();
     table.force_no_tty();
     table.set_content_arrangement(ContentArrangement::Disabled);
@@ -289,7 +296,46 @@ fn print_table(io: &mut Io, headers: &[&str], rows: &[Vec<String>]) -> io::Resul
     for row in rows {
         table.add_row(row.iter().map(|cell| escape_table_text(cell)));
     }
+    if let (Some(column), Some(width)) = (shortened, io.stdout_width()) {
+        shorten_column(&mut table, column, width);
+    }
     write_line(io, &table.to_string())
+}
+
+/// Cuts the cells of one column with `…` until `table` is at most `terminal_width` wide, but leaves
+/// the column at least `MIN_WIDTH` wide.
+fn shorten_column(table: &mut Table, index: usize, terminal_width: u16) {
+    const MIN_WIDTH: u16 = 20;
+
+    let content_widths = table.column_max_content_widths();
+    // Every column has a border on its left, and the last one also on its right.
+    let table_width =
+        table
+            .column_iter()
+            .zip(&content_widths)
+            .fold(1_u16, |total, (column, content)| {
+                total
+                    .saturating_add(*content)
+                    .saturating_add(column.padding_width())
+                    .saturating_add(1)
+            });
+    let excess = table_width.saturating_sub(terminal_width);
+    let (Some(&content), Some(column)) = (content_widths.get(index), table.column_mut(index))
+    else {
+        return;
+    };
+    if excess == 0 || content <= MIN_WIDTH {
+        return;
+    }
+    let fitted = content.saturating_sub(excess).max(MIN_WIDTH);
+    column.set_constraint(ColumnConstraint::Absolute(Width::Fixed(
+        fitted.saturating_add(column.padding_width()),
+    )));
+    // Fill the column instead of breaking the text at its last space.
+    column.set_delimiter('\n');
+    for row in table.row_iter_mut() {
+        row.max_height(1);
+    }
 }
 
 /// Escapes a single CSV field, quoting it when necessary.
@@ -480,6 +526,56 @@ mod tests {
         assert!(rendered_listing.contains("cell\\u{1b}[32m"));
         assert!(rendered_listing.contains("plain\\u{7}"));
         assert!(!rendered_listing.contains('\x1b') && !rendered_listing.contains('\x07'));
+    }
+
+    #[test]
+    fn table_cuts_only_the_shortened_column_to_the_terminal_width() {
+        const SPEC: TableSpec<(&str, &str)> = TableSpec {
+            table: &[
+                TableColumn::shortened_to_fit("name", "Name", |row, ()| Ok(row.0.to_owned())),
+                TableColumn::new("id", "ID", |row, ()| Ok(row.1.to_owned())),
+            ],
+            csv: CsvSpec::Columns(&[]),
+        };
+        let rows = [
+            ("A.Release.Name.Without.Any.Spaces.2026.2160p", "id-1"),
+            ("a name made of several short words and so on", "id-2"),
+            ("東京東京東京東京東京東京東京東京東京東京東京", "id-3"),
+            ("short", "id-4"),
+        ];
+        let table = |width: Option<u16>| {
+            let listing = SPEC.listing(&(), &rows, &(), OutputFormat::Table).unwrap();
+            let mut io = Io::in_memory();
+            if let Some(width) = width {
+                io = io.with_stdout_width(width);
+            }
+            render(Reply::listing(listing), OutputFormat::Table, &mut io).unwrap();
+            io.stdout_text()
+        };
+
+        let full = table(None);
+        for (name, id) in rows {
+            assert!(full.contains(name) && full.contains(id), "{full}");
+        }
+        assert_eq!(table(Some(55)), full);
+        assert_eq!(
+            table(Some(40)),
+            concat!(
+                "+-------------------------------+------+\n",
+                "| Name                          | ID   |\n",
+                "+======================================+\n",
+                "| A.Release.Name.Without.Any.S… | id-1 |\n",
+                "|-------------------------------+------|\n",
+                "| a name made of several short… | id-2 |\n",
+                "|-------------------------------+------|\n",
+                "| 東京東京東京東京東京東京東京… | id-3 |\n",
+                "|-------------------------------+------|\n",
+                "| short                         | id-4 |\n",
+                "+-------------------------------+------+\n",
+            )
+        );
+        // The column stays 20 wide in a terminal too narrow for the table.
+        assert_eq!(table(Some(1)), table(Some(31)));
     }
 
     #[test]

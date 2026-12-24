@@ -12,6 +12,8 @@ pub(crate) struct TableColumn<T, C = ()> {
     #[cfg(test)]
     pub(crate) field: &'static str,
     pub(crate) header: &'static str,
+    /// Whether the cells may be cut to fit the table in the terminal.
+    shortened: bool,
     pub(crate) extract: fn(&T, &C) -> Result<String, CliError>,
 }
 
@@ -28,8 +30,20 @@ impl<T, C> TableColumn<T, C> {
             #[cfg(test)]
             field,
             header,
+            shortened: false,
             extract,
         }
+    }
+
+    /// Like [`TableColumn::new`], for the one column whose cells may be cut to fit the terminal.
+    pub(crate) const fn shortened_to_fit(
+        field: &'static str,
+        header: &'static str,
+        extract: fn(&T, &C) -> Result<String, CliError>,
+    ) -> Self {
+        let mut column = Self::new(field, header, extract);
+        column.shortened = true;
+        column
     }
 }
 
@@ -119,6 +133,8 @@ pub(crate) enum Listing {
     Table {
         banner: Option<String>,
         headers: Vec<&'static str>,
+        /// The index of the column that may be cut to fit the terminal.
+        shortened: Option<usize>,
         rows: Vec<Vec<String>>,
     },
     Csv {
@@ -156,6 +172,7 @@ impl<T: 'static, C: 'static> TableSpec<T, C> {
             OutputFormat::Table => Listing::Table {
                 banner: None,
                 headers: self.table.iter().map(|column| column.header).collect(),
+                shortened: self.table.iter().position(|column| column.shortened),
                 rows: items
                     .iter()
                     .map(|item| {
@@ -307,6 +324,7 @@ mod tests {
         let Listing::Table {
             banner,
             headers: table_headers,
+            shortened,
             rows: table_rows,
         } = sample_listing(OutputFormat::Table)
         else {
@@ -314,6 +332,7 @@ mod tests {
         };
         assert_eq!(banner.as_deref(), Some("Summary"));
         assert_eq!(table_headers, vec!["ID", "Count"]);
+        assert_eq!(shortened, None);
         assert_eq!(table_rows, vec![vec!["row-1", "3 items"]]);
 
         let Listing::Csv { headers, rows } = sample_listing(OutputFormat::Csv) else {

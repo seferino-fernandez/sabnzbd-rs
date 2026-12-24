@@ -3479,7 +3479,7 @@ async fn empty_queue_listings_keep_their_headers() {
             ),
             "20-errors/55-queue-nzo-ids-unknown.json",
             vec!["list"],
-            "Position",
+            "Time left",
         ),
         (
             core_call!(c, c.queue().files(&JobId::new(MISSING_JOB)?)),
