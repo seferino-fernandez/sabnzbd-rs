@@ -1,4 +1,5 @@
 use crate::support::{KEY, capture, server_for};
+use jiff::SignedDuration;
 use sabnzbd_core::input;
 use sabnzbd_core::{
     AddOptions, Call, CategoryName, Credential, DeleteOptions, Error, FileMove, JobFile, JobFileId,
@@ -217,7 +218,7 @@ async fn numeric_boolean_and_absence_encodings() {
     assert_eq!(second.script, None);
     assert_eq!(second.direct_unpack, None);
     assert_eq!(second.time_left.as_secs(), 97445);
-    assert_eq!(second.average_age, Some(Duration::from_secs(7200)));
+    assert_eq!(second.average_age, Some(SignedDuration::from_hours(2)));
     assert_eq!(second.added_at.unwrap().to_string(), "1970-01-01T00:00:01Z");
     let idle = list_reply(NO_PAUSE, KEY).await.unwrap();
     assert!(idle.paused);
@@ -850,7 +851,7 @@ async fn captured_job_files_round_trip_through_toolkit_json() {
     assert_eq!(finished.status, JobFileStatus::Finished);
     assert_eq!(finished.size_bytes, 628);
     assert_eq!(finished.size_left_bytes, 0);
-    assert_eq!(finished.age, Some(Duration::from_hours(1103 * 24)));
+    assert_eq!(finished.age, Some(SignedDuration::from_hours(1103 * 24)));
     assert_eq!(finished.par2_set, None);
     assert_eq!(active.status, JobFileStatus::Active);
     assert_eq!(active.size_left_bytes, 681_574);

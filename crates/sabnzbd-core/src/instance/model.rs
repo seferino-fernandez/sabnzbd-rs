@@ -1,8 +1,8 @@
 use crate::{
     OnFinishAction,
-    decode::{optional_seconds, reply_enum, seconds},
+    decode::{optional_seconds, reply_enum, signed_seconds},
 };
-use jiff::Timestamp;
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -71,10 +71,12 @@ pub struct InstanceStatus {
     /// Scheduled on-queue-finish action.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub on_finish_action: Option<OnFinishAction>,
-    /// Uptime from the instance's coarse age, precise to the displayed unit.
-    #[serde(rename = "uptime_seconds", with = "seconds")]
-    #[cfg_attr(feature = "schema", schemars(with = "u64"))]
-    pub uptime: Duration,
+    /// Uptime from the instance's coarse age, rounded down to the displayed unit.
+    ///
+    /// Negative when the instance's clock was set back to before it started.
+    #[serde(rename = "uptime_seconds", with = "signed_seconds")]
+    #[cfg_attr(feature = "schema", schemars(with = "i64"))]
+    pub uptime: SignedDuration,
     /// Process identifier of the instance.
     pub process_id: u32,
     /// Active language code.

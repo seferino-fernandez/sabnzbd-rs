@@ -5,7 +5,7 @@ mod write;
 
 use crate::commands::{CommandOutcome, Confirmation, ConfirmationRequirement};
 use crate::diagnostic::CliError;
-use crate::listing::{Paging, duration, size};
+use crate::listing::{Paging, age, duration, size};
 use crate::output::{ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text};
 use clap::{Args, Subcommand};
 use dangerous::{DeleteArgs, PreparedQueueDangerous};
@@ -481,7 +481,7 @@ const JOB_FILES: TableSpec<JobFile> = TableSpec {
             Ok(size(file.size_left_bytes))
         }),
         TableColumn::new("age_seconds", "Age", |file, ()| {
-            Ok(file.age.map_or_default(duration))
+            Ok(file.age.map_or_default(age))
         }),
     ],
     csv: CsvSpec::model_fields(&[

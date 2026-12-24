@@ -5,7 +5,7 @@
 
 use super::{Decoded, ReplyEnum};
 use crate::{CategoryName, Secret};
-use jiff::{Timestamp, civil::Date};
+use jiff::{SignedDuration, Timestamp, civil::Date};
 use serde::{
     Deserialize, Deserializer,
     de::{MapAccess, Visitor},
@@ -247,7 +247,7 @@ impl<'a> WireValue<'a> {
         })
     }
 
-    pub(crate) fn age(&self, field: &'static str) -> Decoded<Option<Duration>> {
+    pub(crate) fn age(&self, field: &'static str) -> Decoded<Option<SignedDuration>> {
         if self.is_zero() {
             return Ok(None);
         }
@@ -261,8 +261,8 @@ impl<'a> WireValue<'a> {
                 "d" => 86400,
                 _ => return None,
             };
-            Some(Duration::from_secs(
-                amount.parse::<u64>().ok()?.checked_mul(seconds)?,
+            Some(SignedDuration::from_secs(
+                amount.parse::<i64>().ok()?.checked_mul(seconds)?,
             ))
         })
     }
@@ -449,7 +449,7 @@ impl<'a> WireObject<'a> {
         self.optional_field(key, WireValue::pause)
     }
 
-    pub(crate) fn age(&self, key: &'static str) -> Decoded<Option<Duration>> {
+    pub(crate) fn age(&self, key: &'static str) -> Decoded<Option<SignedDuration>> {
         self.optional_field(key, WireValue::age)
     }
 

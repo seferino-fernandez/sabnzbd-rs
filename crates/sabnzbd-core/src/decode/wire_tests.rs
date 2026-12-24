@@ -1,6 +1,6 @@
 use super::{ReplyEnum, WireObject, WireValue};
 use crate::{CategoryName, MASKED_VALUE};
-use jiff::{Timestamp, civil::Date};
+use jiff::{SignedDuration, Timestamp, civil::Date};
 use std::time::Duration;
 
 fn parse_value(bytes: &[u8]) -> WireValue<'_> {
@@ -134,8 +134,6 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
             "pause_zero": "0",
             "pause_neg": "-5",
             "pause_mmss": "12:34",
-            "age": "4h",
-            "age_zero": 0,
             "ts": 1700000000,
             "ts_zero": "0",
             "bad_time": "99:99"
@@ -155,14 +153,28 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
         Ok(Some(Duration::from_secs(12 * 60 + 34)))
     );
     assert_eq!(obj.pause("missing"), Ok(None));
-    assert_eq!(obj.age("age"), Ok(Some(Duration::from_hours(4))));
-    assert_eq!(obj.age("age_zero"), Ok(None));
     assert_eq!(
         obj.timestamp("ts"),
         Ok(Some(Timestamp::from_second(1_700_000_000).unwrap()))
     );
     assert_eq!(obj.timestamp("ts_zero"), Ok(None));
     assert_eq!(obj.time_left("bad_time"), Err("bad_time"));
+}
+
+#[test]
+fn age_is_signed_because_a_date_can_be_ahead_of_the_instance() {
+    for (raw, expected) in [
+        (r#""4h""#, Ok(Some(SignedDuration::from_hours(4)))),
+        (r#""0m""#, Ok(Some(SignedDuration::ZERO))),
+        (r#""-2d""#, Ok(Some(SignedDuration::from_hours(-48)))),
+        ("0", Ok(None)),
+        (r#""-""#, Ok(None)),
+        (r#""--2d""#, Err("avg_age")),
+        (r#""-2""#, Err("avg_age")),
+    ] {
+        let value = parse_value(raw.as_bytes());
+        assert_eq!(value.age("avg_age"), expected, "{raw}");
+    }
 }
 
 #[test]

@@ -1,6 +1,6 @@
 use super::{JobFileId, JobId};
-use crate::decode::{optional_seconds, reply_enum, seconds};
-use jiff::Timestamp;
+use crate::decode::{optional_seconds, optional_signed_seconds, reply_enum, seconds};
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -89,13 +89,16 @@ pub struct JobFile {
     pub size_bytes: u64,
     /// Remaining size from MiB with two decimals (about 10 KiB).
     pub size_left_bytes: u64,
-    /// Article age, precise to the displayed unit.
-    #[serde(default, rename = "age_seconds", with = "optional_seconds")]
+    /// Article age, rounded down to the displayed unit.
+    ///
+    /// Negative when the article is dated after the instance's clock. Any such date less than a
+    /// day ahead reads as one day.
+    #[serde(default, rename = "age_seconds", with = "optional_signed_seconds")]
     #[cfg_attr(
         feature = "schema",
-        schemars(skip_serializing_if = "Option::is_none", with = "Option<u64>")
+        schemars(skip_serializing_if = "Option::is_none", with = "Option<i64>")
     )]
-    pub age: Option<Duration>,
+    pub age: Option<SignedDuration>,
     /// PAR2 set name when the instance reports it.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub par2_set: Option<String>,
@@ -224,13 +227,20 @@ pub struct QueueJob {
     #[serde(rename = "time_left_seconds", with = "seconds")]
     #[cfg_attr(feature = "schema", schemars(with = "u64"))]
     pub time_left: Duration,
-    /// Average article age, precise to the displayed unit.
-    #[serde(default, rename = "average_age_seconds", with = "optional_seconds")]
+    /// Average article age, rounded down to the displayed unit.
+    ///
+    /// Negative when the articles are dated after the instance's clock. Any such date less than a
+    /// day ahead reads as one day.
+    #[serde(
+        default,
+        rename = "average_age_seconds",
+        with = "optional_signed_seconds"
+    )]
     #[cfg_attr(
         feature = "schema",
-        schemars(skip_serializing_if = "Option::is_none", with = "Option<u64>")
+        schemars(skip_serializing_if = "Option::is_none", with = "Option<i64>")
     )]
-    pub average_age: Option<Duration>,
+    pub average_age: Option<SignedDuration>,
     /// Instant the job was added, to the second.
     #[cfg_attr(
         feature = "schema",
