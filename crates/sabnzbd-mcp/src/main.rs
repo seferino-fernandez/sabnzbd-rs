@@ -140,9 +140,9 @@ fn start_logging(args: &Args, config: &Config) -> anyhow::Result<()> {
                 && std::env::var_os("TERM").is_none_or(|v| v != "dumb"),
         )
         .finish()
-        // At trace level rmcp prints whole messages, which hold tool results and their secrets.
+        // Below info, rmcp prints whole messages, which hold tool arguments and results.
         .with(filter_fn(|metadata| {
-            *metadata.level() != Level::TRACE || !metadata.target().starts_with("rmcp")
+            *metadata.level() <= Level::INFO || !metadata.target().starts_with("rmcp")
         }))
         .try_init()
         .map_err(|error| anyhow::anyhow!("could not start logging: {error}"))
