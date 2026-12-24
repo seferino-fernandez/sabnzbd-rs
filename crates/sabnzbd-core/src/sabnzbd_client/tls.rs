@@ -74,6 +74,13 @@ impl TlsSettings {
     }
 }
 
+/// Skips loading the platform's certificates, for a client that never uses TLS.
+pub(super) fn without_platform_roots(http: ClientBuilder) -> ClientBuilder {
+    #[cfg(any(feature = "rustls", feature = "native-tls"))]
+    let http = http.tls_certs_only([]);
+    http
+}
+
 fn select_backend(http: ClientBuilder) -> ClientBuilder {
     #[cfg(feature = "rustls")]
     let http = http.tls_backend_rustls();

@@ -55,8 +55,8 @@ which one runs. To use the library, add `sabnzbd-core = "0.1"` to
 binaries.
 
 On a system without CA certificates, such as a minimal container, both binaries
-fail with `builder setting http: invalid value`, even for an `http://` URL.
-Set `SSL_CERT_FILE` to the path of a CA bundle to fix it.
+fail with `builder setting http: invalid value` for an `https://` URL or behind
+a proxy. Set `SSL_CERT_FILE` to the path of a CA bundle to fix it.
 
 ## Quick start
 
