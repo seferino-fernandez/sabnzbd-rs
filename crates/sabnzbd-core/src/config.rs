@@ -104,7 +104,12 @@ impl fmt::Debug for Config {
         f.debug_struct("Config")
             .field("base_url", &self.base_url_for_log())
             .field("credential", &self.credential)
-            .field("log", &self.log)
+            .field(
+                "log",
+                &LogConfig {
+                    level: self.masked_log_level(),
+                },
+            )
             .field("http", &self.http)
             .field("config_file", &self.config_file)
             .field("sources", &self.sources)
@@ -218,6 +223,13 @@ impl Config {
             .map(|path| redactor.text(&path.to_string_lossy()))
     }
 
+    /// Returns the configured log level with credentials masked, because an address or a key may be
+    /// pasted into the wrong setting.
+    fn masked_log_level(&self) -> Option<String> {
+        let redactor = Redactor::optional(self.credential.as_ref());
+        self.log.level.as_deref().map(|level| redactor.url(level))
+    }
+
     /// Resolves the startup log level, with a warning when the configured one is invalid.
     ///
     /// The flag wins over the configured level, and `default` applies when neither is usable.
@@ -230,14 +242,12 @@ impl Config {
         if let Some(level) = flag {
             return (level, None);
         }
-        let Some(value) = &self.log.level else {
-            return (default, None);
-        };
-        if let Ok(level) = value.trim().parse() {
+        if let Some(level) = self.log.level.as_ref().and_then(|v| v.trim().parse().ok()) {
             return (level, None);
         }
-        // The value may be an address or a key pasted into the wrong setting.
-        let value = Redactor::optional(self.credential.as_ref()).url(value);
+        let Some(value) = self.masked_log_level() else {
+            return (default, None);
+        };
         let warning = format!(
             "ignoring invalid log level {value:?} (expected trace, debug, info, warn, error or off); using {default}"
         );

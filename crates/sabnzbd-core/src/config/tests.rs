@@ -962,6 +962,22 @@ fn startup_settings_are_safe_before_formatting() {
 }
 
 #[test]
+fn an_address_pasted_as_the_log_level_is_masked() {
+    let config = Config {
+        log: LogConfig {
+            level: Some("http://user:sentinel@host".into()),
+        },
+        ..Config::default()
+    };
+    let shown = config
+        .resolved_settings("info")
+        .find(|(setting, _)| setting.file == "log.level")
+        .map(|(_, value)| value.unwrap());
+    assert_eq!(shown, Some("http://********@host".into()));
+    assert!(!format!("{config:?}").contains("sentinel"));
+}
+
+#[test]
 fn config_debug_masks_base_url_and_keeps_other_fields() {
     let overrides = ConfigOverrides {
         base_url: Some("https://user:sentinel-password@host/path?token=x".into()),
