@@ -156,7 +156,7 @@ async fn bad_candidate_key() {
 }
 
 #[tokio::test]
-async fn unknown_refusals_redact_before_applying_the_byte_bound() {
+async fn unknown_refusals_mask_only_the_held_key_before_the_byte_bound() {
     let fixture = include_str!("../hand-written/refusal.json");
     let long = fixture.replace("refusal:", &format!("{} refusal:", "é".repeat(4200)));
     for body in [fixture, long.as_str()] {
@@ -165,7 +165,6 @@ async fn unknown_refusals_redact_before_applying_the_byte_bound() {
             .unwrap_err();
         let text = error.to_string();
         assert_no_held_key(&text);
-        assert!(!text.contains("unrelated-secret"));
         let Error::InstanceFailure(detail) = error else {
             panic!("expected instance refusal");
         };
@@ -174,7 +173,7 @@ async fn unknown_refusals_redact_before_applying_the_byte_bound() {
         if body == fixture {
             assert_eq!(
                 message,
-                "refusal: ********; password=******** see https://********@host:8080/path?id=********&i=********"
+                "refusal: ********; password=unrelated-secret see https://user:pass@host:8080/path?id=42&i=99"
             );
         } else {
             assert_eq!(message.len(), 8192);

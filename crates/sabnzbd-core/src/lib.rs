@@ -65,27 +65,30 @@
 //! before an error. A request that times out while the instance is processing it may have acted.
 //! The variants that any call can return are listed under
 //! [errors common to every call](Error#errors-common-to-every-call).
-//! [`Error::public_message`] returns a redacted, user-safe message, and [`Error::is_not_found`]
-//! checks for missing targets.
+//! [`Error::public_message`] returns a message without the client's key, and
+//! [`Error::is_not_found`] checks for missing targets.
 //!
 //! # Secrets
 //!
-//! Client credentials and [`Secret`] values are backed by [`secrecy::SecretString`].
-//! [`Secret`] masks a value in debug output and serialized models while preserving `SABnzbd`'s
-//! ten-asterisk withheld placeholder. [`RedactedUrl`] masks secrets embedded in URLs.
-//! Use [`Secret::expose`] or [`RedactedUrl::expose`] when you need the original value.
-//! Core redacts credentials from error text and `Debug` output so messages can be displayed safely.
+//! Replies are returned as `SABnzbd` sent them, including the keys, passwords and indexer URLs
+//! they hold. `SABnzbd` itself replaces the passwords it withholds with ten asterisks.
+//!
+//! Client credentials and the password and key settings are backed by [`secrecy::SecretString`].
+//! A [`Secret`] is masked in debug output but serializes as the value itself. Other text can hold
+//! a password or key too, such as a job's source URL or the SOCKS5 proxy address. It is readable in
+//! debug output, so do not log whole replies.
+//!
+//! Core logs no reply data. It masks the client's key in errors and in the debug output of the
+//! client and its configuration.
 //!
 //! ```
-//! use sabnzbd_core::{MASKED_VALUE, RedactedUrl, Secret};
+//! use sabnzbd_core::{MASKED_VALUE, Secret};
 //!
 //! let secret = Secret::from("hunter2");
 //! assert_eq!(format!("{secret:?}"), MASKED_VALUE);
 //! assert_eq!(secret.expose(), Some("hunter2"));
-//!
-//! let url = RedactedUrl::from("https://indexer.example/get?apikey=hunter2".to_owned());
-//! assert!(!format!("{url:?}").contains("hunter2"));
-//! assert!(url.expose().contains("hunter2"));
+//! assert_eq!(serde_json::to_string(&secret)?, r#""hunter2""#);
+//! # Ok::<(), serde_json::Error>(())
 //! ```
 //!
 //! # Connecting
@@ -112,7 +115,7 @@
 //!   accepts HTTP and refuses HTTPS and certificate settings. Both backends are tested on
 //!   Linux only. See [`SabnzbdClientBuilder::trusted_certificate_pem`] for hostname limits.
 //! - `config` adds local settings, credential loading, `SabnzbdClient::from_config`, and conversion to a client builder.
-//! - `schema` adds JSON Schema for caller inputs and public models such as [`Queue`], [`Secret`] and [`RedactedUrl`].
+//! - `schema` adds JSON Schema for caller inputs and public models such as [`Queue`] and [`Secret`].
 //! - `clap` adds command-line value parsing to input enums such as [`input::Priority`].
 //!
 //! # MSRV and stability
@@ -240,7 +243,7 @@ mod form;
 pub mod input;
 mod sabnzbd_client;
 mod transport;
-pub use field_values::{MASKED_VALUE, RedactedUrl, Secret};
+pub use field_values::{MASKED_VALUE, Secret};
 pub use input::ServerPassword;
 pub use secrecy::{ExposeSecret, SecretString};
 

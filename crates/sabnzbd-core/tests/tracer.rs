@@ -9,8 +9,8 @@ mod tracer {
     mod instance_config;
     mod proxy_address;
     mod queue;
-    mod redaction;
     mod requests;
+    mod secrets;
     mod servers;
     mod transport;
 }

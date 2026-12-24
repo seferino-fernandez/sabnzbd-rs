@@ -252,7 +252,7 @@ pub struct ServerConnection {
 pub struct Warning {
     /// Severity of the logged event.
     pub level: WarningLevel,
-    /// Warning text with secrets redacted.
+    /// Warning text.
     pub text: String,
     /// When the instance logged the warning, to the second.
     #[cfg_attr(feature = "schema", schemars(with = "crate::decode::Timestamp"))]

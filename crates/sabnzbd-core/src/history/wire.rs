@@ -18,7 +18,7 @@ pub(super) fn decode_history_if_changed(root: &WireObject<'_>) -> Decoded<Option
 fn decode_history_object(history: &WireObject<'_>) -> Decoded<History> {
     let jobs = history.rows("slots", decode_job)?;
     Ok(History {
-        version: history.plain_text("version")?,
+        version: history.text("version")?,
         total_bytes: history.size_bytes("total_size")?,
         month_bytes: history.size_bytes("month_size")?,
         week_bytes: history.size_bytes("week_size")?,
@@ -31,33 +31,33 @@ fn decode_history_object(history: &WireObject<'_>) -> Decoded<History> {
 }
 
 fn decode_job(job: &WireObject<'_>) -> Decoded<HistoryJob> {
-    let id = job.plain_text("nzo_id")?;
+    let id = job.text("nzo_id")?;
     Ok(HistoryJob {
         id: JobId::new(id).map_err(|_invalid| "nzo_id")?,
-        name: job.plain_text("name")?,
-        nzb_name: job.plain_text("nzb_name")?,
+        name: job.text("name")?,
+        nzb_name: job.text("nzb_name")?,
         status: job.reply_enum("status")?,
         category: job.optional_category_name("category")?,
         post_processing_level: post_processing_level(job)?,
-        script: job.optional_plain_text("script")?,
-        source_url: job.optional_redacted_url("url")?,
-        details_url: job.optional_redacted_url("url_info")?,
-        report: job.optional_plain_text("report")?,
-        completed_folder: job.optional_plain_text("storage")?,
-        temporary_folder: job.optional_plain_text("path")?,
+        script: job.optional_text("script")?,
+        source_url: job.optional_text("url")?,
+        details_url: job.optional_text("url_info")?,
+        report: job.optional_text("report")?,
+        completed_folder: job.optional_text("storage")?,
+        temporary_folder: job.optional_text("path")?,
         size_bytes: job.exact_bytes("bytes")?,
         download_time: duration(job, "download_time")?,
         post_processing_time: duration(job, "postproc_time")?,
         completed_at: job.timestamp("completed")?.ok_or("completed")?,
         added_at: job.timestamp("time_added")?,
-        failure_message: job.optional_instance_text("fail_message")?,
-        script_last_line: job.optional_instance_text("script_line")?,
-        action_line: job.optional_instance_text("action_line")?,
+        failure_message: job.optional_text("fail_message")?,
+        script_last_line: job.optional_text("script_line")?,
+        action_line: job.optional_text("action_line")?,
         stage_log: stage_log(job)?,
-        md5sum: job.optional_plain_text("md5sum")?,
-        duplicate_key: job.optional_plain_text("duplicate_key")?,
-        series: job.optional_plain_text("series")?,
-        password: job.optional_plain_text("password")?,
+        md5sum: job.optional_text("md5sum")?,
+        duplicate_key: job.optional_text("duplicate_key")?,
+        series: job.optional_text("series")?,
+        password: job.optional_text("password")?,
         archived: job.boolean("archive")?,
         post_processing_active: job.boolean("loaded")?,
         retryable: job.boolean("retry")?,
@@ -97,17 +97,17 @@ fn stage_log(job: &WireObject<'_>) -> Decoded<Vec<StageLogEntry>> {
         let stage = entry
             .get("name")
             .ok_or("stage_log.name")?
-            .instance_text("stage_log.name")?;
+            .text("stage_log.name")?;
         let lines = entry
             .get("actions")
             .ok_or("stage_log.actions")?
-            .instance_text_list("stage_log.actions")?;
+            .text_list("stage_log.actions")?;
         Ok(StageLogEntry { stage, lines })
     })
 }
 
 fn decode_retry_id(value: &WireValue<'_>, field: &'static str) -> Decoded<JobId> {
-    let id = if let Ok(text) = value.plain_text(field) {
+    let id = if let Ok(text) = value.text(field) {
         text
     } else {
         let (status, ids) = value.tuple2(field)?;
@@ -118,7 +118,7 @@ fn decode_retry_id(value: &WireValue<'_>, field: &'static str) -> Decoded<JobId>
         let [only] = items.as_slice() else {
             return Err(field);
         };
-        only.plain_text(field)?
+        only.text(field)?
     };
     JobId::new(id).map_err(|_invalid| field)
 }

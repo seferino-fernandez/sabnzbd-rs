@@ -1,5 +1,5 @@
 {
-  "_fixture": "hand-written: mixed case, exact large byte count and redaction",
+  "_fixture": "hand-written: mixed case, exact large byte count and credentials",
   "files": [
     {"nzf_id":"file-1","filename":"first.bin","status":"aCtIvE","bytes":9007199254740993.0,"mbleft":0,"age":"0"},
     {"nzf_id":"file-held+key&suffix","filename":"password=title https://example.test/file?key=hidden","status":"future held+key&suffix","bytes":"628.00","mbleft":"0.00","age":false,"set":"set held+key&suffix"}

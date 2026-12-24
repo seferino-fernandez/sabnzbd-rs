@@ -32,7 +32,7 @@ impl QueueStatusFields {
                 .map(|bytes| bytes.filter(|_| have_quota))
         };
         Ok(Self {
-            version: object.plain_text("version")?,
+            version: object.text("version")?,
             paused: object.boolean("paused")?,
             all_paused: object.boolean("paused_all")?,
             pause_time_left: object.pause("pause_int")?,

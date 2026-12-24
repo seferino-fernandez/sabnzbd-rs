@@ -1,17 +1,20 @@
 //! Protocol exchanges through the real binary's pipes, independent of the SDK.
 
-use std::{process::Stdio, time::Duration};
+use std::{path::Path, process::Stdio, time::Duration};
 
 use anyhow::Context as _;
 use sabnzbd_core::Credential;
 use sabnzbd_test_support::{capture_instance, core_call};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
-use tokio::process::{ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+use tokio::task::JoinHandle;
 use wiremock::MockServer;
 
 #[path = "stdio/confirmation.rs"]
 mod confirmation;
+#[path = "stdio/log.rs"]
+mod log;
 #[path = "stdio/read_only.rs"]
 mod read_only;
 #[path = "stdio/response_budget.rs"]
@@ -115,26 +118,18 @@ async fn exchange_inner(version: &str, startup: Startup) -> anyhow::Result<()> {
                 .env("SABNZBD_MCP_UNKNOWN", "ignored");
         }
     }
-    let mut child = command
+    command
         .arg("-v")
         .arg("--config")
         .arg(config.path())
         .arg("--base-url")
-        .arg(server.uri())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()?;
-    let mut stdin = child.stdin.take().context("missing subprocess stdin")?;
-    let mut stdout = BufReader::new(child.stdout.take().context("missing subprocess stdout")?);
-    // Drain stderr concurrently so a verbose SDK cannot block the protocol pipe.
-    let mut stderr = child.stderr.take().context("missing subprocess stderr")?;
-    let logs = tokio::spawn(async move {
-        let mut logs = String::new();
-        stderr.read_to_string(&mut logs).await?;
-        std::io::Result::Ok(logs)
-    });
+        .arg(server.uri());
+    let Subprocess {
+        mut child,
+        mut stdin,
+        mut stdout,
+        logs,
+    } = Subprocess::spawn(command)?;
     let meta = handshake(&mut stdin, &mut stdout, version, &json!({})).await?;
     check_catalogue(&mut stdin, &mut stdout, version, &meta, startup).await?;
     check_call(&mut stdin, &mut stdout, &meta, &server, &expected).await?;
@@ -386,22 +381,39 @@ async fn call_once(
     tool: &str,
     arguments: Value,
 ) -> anyhow::Result<Value> {
+    let config = tempfile::NamedTempFile::new()?;
+    std::fs::write(config.path(), toml)?;
+    let command = server_command(server, config.path(), key);
+    let (response, _logs) = call_and_read_logs(command, tool, arguments).await?;
+    Ok(response)
+}
+
+/// Prepares the real binary with an empty environment except for `key`.
+fn server_command(server: &MockServer, config: &Path, key: &str) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_sabnzbd-mcp"));
+    command
+        .env_clear()
+        .env("SABNZBD_API_KEY", key)
+        .arg("--config")
+        .arg(config)
+        .arg("--base-url")
+        .arg(server.uri());
+    command
+}
+
+/// Runs `command` for one tool call and returns the response and everything written to stderr.
+async fn call_and_read_logs(
+    command: Command,
+    tool: &str,
+    arguments: Value,
+) -> anyhow::Result<(Value, String)> {
     tokio::time::timeout(Duration::from_secs(15), async {
-        let config = tempfile::NamedTempFile::new()?;
-        std::fs::write(config.path(), toml)?;
-        let mut child = Command::new(env!("CARGO_BIN_EXE_sabnzbd-mcp"))
-            .env_clear()
-            .env("SABNZBD_API_KEY", key)
-            .arg("--config")
-            .arg(config.path())
-            .arg("--base-url")
-            .arg(server.uri())
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()?;
-        let mut stdin = child.stdin.take().context("missing subprocess stdin")?;
-        let mut stdout = BufReader::new(child.stdout.take().context("missing subprocess stdout")?);
+        let Subprocess {
+            mut child,
+            mut stdin,
+            mut stdout,
+            logs,
+        } = Subprocess::spawn(command)?;
         handshake(&mut stdin, &mut stdout, "2025-11-25", &json!({})).await?;
         let response = exchange_message(
             &mut stdin,
@@ -413,9 +425,44 @@ async fn call_once(
         .await?;
         drop(stdin);
         let status = child.wait().await?;
-        anyhow::ensure!(status.success(), "MCP subprocess exited with {status}");
-        Ok(response)
+        let logs = logs.await??;
+        anyhow::ensure!(
+            status.success(),
+            "MCP subprocess exited with {status}: {logs}"
+        );
+        Ok((response, logs))
     })
     .await
     .context("tool call and EOF shutdown timed out")?
+}
+
+/// A running server, its protocol pipes and its log.
+struct Subprocess {
+    child: Child,
+    stdin: ChildStdin,
+    stdout: BufReader<ChildStdout>,
+    logs: JoinHandle<std::io::Result<String>>,
+}
+
+impl Subprocess {
+    fn spawn(mut command: Command) -> anyhow::Result<Self> {
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()?;
+        let mut stderr = child.stderr.take().context("missing subprocess stderr")?;
+        Ok(Self {
+            stdin: child.stdin.take().context("missing subprocess stdin")?,
+            stdout: BufReader::new(child.stdout.take().context("missing subprocess stdout")?),
+            // Read stderr concurrently so a verbose SDK cannot block the protocol pipe.
+            logs: tokio::spawn(async move {
+                let mut logs = String::new();
+                stderr.read_to_string(&mut logs).await?;
+                Ok(logs)
+            }),
+            child,
+        })
+    }
 }

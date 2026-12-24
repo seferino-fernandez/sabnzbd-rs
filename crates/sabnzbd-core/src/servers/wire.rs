@@ -3,18 +3,17 @@ use crate::{
     decode::{Decoded, WireObject, WireValue},
     transport::DecodeError,
 };
-use std::collections::BTreeMap;
 
 pub(super) fn decode_statistics(root: &WireObject<'_>) -> Result<ServerStatistics, DecodeError> {
     let servers_object = root.object("servers").map_err(DecodeError::InvalidField)?;
     let (total_bytes, month_bytes, week_bytes, day_bytes) = decode_totals(root)?;
-    let mut servers = BTreeMap::new();
-    for (name, value) in servers_object.plain_text_entries() {
-        let stat = value.object("servers")?;
-        if servers.insert(name, decode_statistic(&stat)?).is_some() {
-            return Err(DecodeError::InvalidOrMissing("servers"));
-        }
-    }
+    let servers = servers_object
+        .entries()
+        .map(|(name, value)| {
+            let stat = value.object("servers")?;
+            Ok((name.to_owned(), decode_statistic(&stat)?))
+        })
+        .collect::<Decoded<_>>()?;
     Ok(ServerStatistics {
         total_bytes,
         month_bytes,

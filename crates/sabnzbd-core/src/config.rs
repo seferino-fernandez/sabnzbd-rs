@@ -215,7 +215,7 @@ impl Config {
         let redactor = Redactor::optional(self.credential.as_ref());
         self.config_file
             .as_ref()
-            .map(|path| redactor.plain_text(&path.to_string_lossy()).into_owned())
+            .map(|path| redactor.text(&path.to_string_lossy()))
     }
 
     /// Resolves the startup log level, with a warning when the configured one is invalid.
@@ -236,12 +236,12 @@ impl Config {
         if let Ok(level) = value.trim().parse() {
             return (level, None);
         }
-        let redactor = Redactor::optional(self.credential.as_ref());
-        let value = format!("{:?}", redactor.plain_text(value));
+        // The value may be an address or a key pasted into the wrong setting.
+        let value = Redactor::optional(self.credential.as_ref()).url(value);
         let warning = format!(
-            "ignoring invalid log level {value} (expected trace, debug, info, warn, error or off); using {default}"
+            "ignoring invalid log level {value:?} (expected trace, debug, info, warn, error or off); using {default}"
         );
-        (default, Some(redactor.plain_text(&warning).into_owned()))
+        (default, Some(warning))
     }
 
     /// Loads shared settings from the local file, environment and overrides.

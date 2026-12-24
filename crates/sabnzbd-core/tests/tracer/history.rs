@@ -1,4 +1,4 @@
-use crate::support::{KEY, assert_no_held_key, capture, server_for};
+use crate::support::{KEY, capture, server_for};
 use sabnzbd_core::input;
 use sabnzbd_core::{
     Call, Credential, DeleteOptions, Error, History, HistoryBulkFilter, HistoryJobStatus,
@@ -311,7 +311,7 @@ async fn history_retry_and_abort_map_captured_not_found() {
 }
 
 #[tokio::test]
-async fn history_retry_all_counts_nulls_redacts_ids_and_round_trips() {
+async fn history_retry_all_counts_nulls_and_round_trips() {
     // Hand-written reply based on 40-history/36-retry-all, which has no null entries.
     let body = include_bytes!("../hand-written/history-retry-all-with-failures.json");
     let server = server_for(ResponseTemplate::new(200).set_body_bytes(body.as_slice())).await;
@@ -323,7 +323,7 @@ async fn history_retry_all_counts_nulls_redacts_ids_and_round_trips() {
     assert_eq!(
         encoded,
         json!({
-            "job_ids": ["bd31b267-2afa-4558-b0dc-ffccccb7914c", "********"],
+            "job_ids": ["bd31b267-2afa-4558-b0dc-ffccccb7914c", KEY],
             "failed": 2
         })
     );
@@ -437,10 +437,10 @@ async fn history_captured_jobs_round_trip() {
 }
 
 #[tokio::test]
-async fn history_decodes_encodings_and_redacts_text_by_field() {
+async fn history_decodes_encodings_and_returns_text_as_sent() {
     // Hand-written: captures have no history URL with query credentials, mixed-case status,
     // or exact size beyond the safe floating-point integer range.
-    let body = include_bytes!("../hand-written/history-encodings-and-redaction.json");
+    let body = include_bytes!("../hand-written/history-encodings-and-credentials.json");
     let history = history_reply(body.to_vec()).await.unwrap();
     assert_eq!(history.change_counter, u64::MAX);
     assert_eq!(history.total_bytes, 1536);
@@ -466,23 +466,26 @@ async fn history_decodes_encodings_and_redacts_text_by_field() {
     assert!(job.retryable);
     assert_eq!(
         job.name,
-        "password=job https://example.org/nzb?key=********"
+        "password=job https://example.org/nzb?key=url-secret"
     );
     assert_eq!(job.password.as_deref(), Some("job-password"));
     assert_eq!(
         job.failure_message.as_deref(),
-        Some("password=******** ********")
-    );
-    assert_eq!(job.script_last_line.as_deref(), Some("apikey=********"));
-    assert_eq!(job.action_line.as_deref(), Some("token=********"));
-    assert_eq!(job.stage_log[0].lines, ["password=********", ""]);
-    assert_eq!(
-        job.source_url.as_ref().unwrap().expose(),
-        "https://user:source-secret@example.org/nzb?key=url-secret"
+        Some("password=failure-secret held+key&suffix")
     );
     assert_eq!(
-        job.details_url.as_ref().unwrap().expose(),
-        "/held+key&suffix/details?key=details-secret"
+        job.script_last_line.as_deref(),
+        Some("apikey=script-secret")
+    );
+    assert_eq!(job.action_line.as_deref(), Some("token=action-secret"));
+    assert_eq!(job.stage_log[0].lines, ["password=stage-secret", ""]);
+    assert_eq!(
+        job.source_url.as_deref(),
+        Some("https://user:source-secret@example.org/nzb?key=url-secret")
+    );
+    assert_eq!(
+        job.details_url.as_deref(),
+        Some("/held+key&suffix/details?key=details-secret")
     );
 
     let saved = serde_json::to_value(&history).unwrap();
@@ -492,15 +495,11 @@ async fn history_decodes_encodings_and_redacts_text_by_field() {
     assert_eq!(saved_job["post_processing_time_seconds"], json!(null));
     assert_eq!(
         saved_job["source_url"],
-        "https://********@example.org/nzb?key=********"
+        "https://user:source-secret@example.org/nzb?key=url-secret"
     );
-    assert_eq!(saved_job["details_url"], "/********/details?key=********");
-    let debug = format!("{history:?}");
-    assert!(!debug.contains("-secret"));
-    assert_no_held_key(&debug);
     assert_eq!(
         unknown.status,
-        HistoryJobStatus::Unrecognized("Future state ********".into())
+        HistoryJobStatus::Unrecognized("Future state held+key&suffix".into())
     );
     assert_eq!(
         unknown.post_processing_level,
@@ -508,7 +507,7 @@ async fn history_decodes_encodings_and_redacts_text_by_field() {
     );
     assert_eq!(unknown.size_bytes, Some(12));
     assert_eq!(unknown.post_processing_time, Some(Duration::from_secs(37)));
-    assert_eq!(saved["jobs"][1]["status"], "Future state ********");
+    assert_eq!(saved["jobs"][1]["status"], "Future state held+key&suffix");
     let restored: History = serde_json::from_value(saved.clone()).unwrap();
     assert_eq!(serde_json::to_value(restored).unwrap(), saved);
 }
@@ -539,7 +538,7 @@ async fn history_rejects_malformed_stage_log_and_unexpected_no_change() {
 #[tokio::test]
 async fn history_bytes_preserve_all_significant_digits_in_an_exponent() {
     // Hand-written: no captured history job has a byte count above 2^53.
-    let body = include_str!("../hand-written/history-encodings-and-redaction.json")
+    let body = include_str!("../hand-written/history-encodings-and-credentials.json")
         .replace("9007199254740993.0", "1.8446744073709551615e19");
     let history = history_reply(body.into_bytes()).await.unwrap();
     assert_eq!(history.jobs[0].size_bytes, Some(u64::MAX));

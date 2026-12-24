@@ -27,7 +27,7 @@ async fn list_queue(base_url: &str, api_key: String) -> Result<(), Error> {
 | `rustls` | yes | HTTPS with rustls. Takes precedence when both TLS features are enabled. |
 | `native-tls` | no | HTTPS with the system TLS library when rustls is disabled. |
 | `config` | no | Load local settings and credentials from flags, environment and TOML. |
-| `schema` | no | JSON Schema for public models and redacted values. |
+| `schema` | no | JSON Schema for public models and caller inputs. |
 | `clap` | no | Command-line value parsing for enums accepted by calls. |
 
 ## Compatibility

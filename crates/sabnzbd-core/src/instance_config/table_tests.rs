@@ -41,16 +41,14 @@ fn table_settings_are_sorted_by_name() {
 
 #[test]
 fn captured_settings_decode_as_their_table_kind() {
-    let credential = crate::Credential::api_key("test");
     for &(section, file) in CAPTURES {
         let bytes = sabnzbd_test_support::capture(file).unwrap();
         let capture: Value = serde_json::from_slice(&bytes).unwrap();
         let values = capture["config"][section.as_str()].as_object().unwrap();
-        let root =
-            crate::decode::WireValue::parse(&bytes, crate::redact::Redactor::new(&credential))
-                .unwrap()
-                .object("root")
-                .unwrap();
+        let root = crate::decode::WireValue::parse(&bytes)
+            .unwrap()
+            .object("root")
+            .unwrap();
         let section_wire = root
             .object("config")
             .unwrap()

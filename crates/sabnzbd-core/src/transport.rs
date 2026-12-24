@@ -220,15 +220,14 @@ impl<'a, B: IntoRequestBody<'a>> CallRequest<'a, B> {
         reply::position(call, &bytes, PositionShape::Nested, &transport.credential)
     }
 
-    /// Reads plain-text UTF-8 log output inline and redacts it.
-    // Inline by design because core does not depend on `tokio`; see `InstanceHandle::log`.
+    /// Reads plain-text UTF-8 log output.
     pub(crate) async fn log(self) -> Result<String, Error> {
         let transport = self.transport;
         let call = self.call;
         let bytes = transport
             .send_bytes(call, self.body.into_request_body())
             .await?;
-        reply::log(call, &bytes, &transport.credential)
+        reply::log(call, bytes, &transport.credential)
     }
 
     /// After HTTP 200, a lifecycle call may take down its own response stream.

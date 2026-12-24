@@ -1,7 +1,7 @@
 use crate::support::{KEY, capture, server_for};
 use sabnzbd_core::{
-    AccessDeniedReason, Call, Credential, Error, MASKED_VALUE, SabnzbdClient, StatusOptions,
-    Warning, WarningLevel,
+    AccessDeniedReason, Call, Credential, Error, SabnzbdClient, StatusOptions, Warning,
+    WarningLevel,
 };
 use serde_json::Value;
 use std::{future::Future, pin::Pin};
@@ -128,12 +128,9 @@ async fn captured_log_retains_sabnzbd_key_tails() {
 }
 
 #[tokio::test]
-async fn log_applies_credential_url_and_free_text_masks() {
-    let server = server_for(
-        ResponseTemplate::new(200)
-            .set_body_bytes(include_bytes!("../hand-written/instance-log.txt").as_slice()),
-    )
-    .await;
+async fn log_is_returned_as_sent() {
+    let sent = include_str!("../hand-written/instance-log.txt");
+    let server = server_for(ResponseTemplate::new(200).set_body_bytes(sent)).await;
     let log = api_client(&server.uri())
         .unwrap()
         .instance()
@@ -141,12 +138,7 @@ async fn log_applies_credential_url_and_free_text_masks() {
         .await
         .unwrap()
         .log;
-    assert_eq!(
-        log,
-        format!(
-            "NZB job password={MASKED_VALUE}\nkey is {MASKED_VALUE}\nhttps://{MASKED_VALUE}@example.test/log?item={MASKED_VALUE}\napi_key = {MASKED_VALUE}\nnzb_key = <HASH>xyz0123\n"
-        )
-    );
+    assert_eq!(log, sent);
 }
 
 fn api_client(url: &str) -> Result<SabnzbdClient, Error> {
@@ -293,7 +285,7 @@ async fn warning_reply(body: &'static [u8]) -> Result<Vec<Warning>, Error> {
 }
 
 #[tokio::test]
-async fn warnings_decode_severity_and_redact_instance_text() {
+async fn warnings_decode_severity_and_return_text_as_sent() {
     let warnings = warning_reply(include_bytes!(
         "../hand-written/instance-warning-encodings.json"
     ))
@@ -307,13 +299,12 @@ async fn warnings_decode_severity_and_redact_instance_text() {
         warnings[2].level,
         WarningLevel::Unrecognized("NOTICE".to_owned())
     );
-    for secret in ["rig-warning-secret", "rig-url-secret", "us:pw", KEY] {
-        assert!(
-            !warnings[0].text.contains(secret),
-            "{secret} remained in warning"
-        );
-    }
-    assert!(warnings[0].text.contains("example.test/path?token="));
+    assert_eq!(
+        warnings[0].text,
+        format!(
+            "password=rig-warning-secret at https://us:pw@example.test/path?token=rig-url-secret with {KEY}"
+        )
+    );
     let saved = serde_json::to_value(&warnings).unwrap();
     assert_eq!(saved[0]["level"], "warning");
     assert_eq!(saved[2]["level"], "NOTICE");

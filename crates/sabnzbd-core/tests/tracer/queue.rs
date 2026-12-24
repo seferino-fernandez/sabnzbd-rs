@@ -1,4 +1,4 @@
-use crate::support::{KEY, assert_no_held_key, capture, server_for};
+use crate::support::{KEY, capture, server_for};
 use sabnzbd_core::input;
 use sabnzbd_core::{
     AddOptions, Call, CategoryName, Credential, DeleteOptions, Error, FileMove, JobFile, JobFileId,
@@ -868,7 +868,7 @@ async fn captured_job_files_round_trip_through_toolkit_json() {
 }
 
 #[tokio::test]
-async fn job_file_status_normalizes_known_values_and_redacts_unknown_text() {
+async fn job_file_status_normalizes_known_values_and_keeps_unknown_text() {
     let files = files_reply(include_bytes!("../hand-written/job-files-encodings.json"))
         .await
         .unwrap();
@@ -878,18 +878,17 @@ async fn job_file_status_normalizes_known_values_and_redacts_unknown_text() {
     assert_eq!(active.status, JobFileStatus::Active);
     assert_eq!(active.size_bytes, 9_007_199_254_740_993);
     assert_eq!(active.age, None);
-    assert_eq!(unknown.id.as_str(), "file-********");
+    assert_eq!(unknown.id.as_str(), "file-held+key&suffix");
     assert_eq!(
         unknown.name,
-        "password=title https://example.test/file?key=********"
+        "password=title https://example.test/file?key=hidden"
     );
     assert_eq!(
         unknown.status,
-        JobFileStatus::Unrecognized("future ********".into())
+        JobFileStatus::Unrecognized("future held+key&suffix".into())
     );
-    assert_eq!(unknown.par2_set.as_deref(), Some("set ********"));
+    assert_eq!(unknown.par2_set.as_deref(), Some("set held+key&suffix"));
     let saved = serde_json::to_string(&files).unwrap();
-    assert_no_held_key(&saved);
     assert_eq!(serde_json::from_str::<Vec<JobFile>>(&saved).unwrap(), files);
 }
 
@@ -936,27 +935,32 @@ async fn purge_keeps_fixed_refusals_with_empty_id_lists() {
 }
 
 #[tokio::test]
-async fn text_fields_apply_their_redaction_rules() {
-    let queue = list_reply(include_bytes!("../hand-written/queue-redaction.json"), KEY)
-        .await
-        .unwrap();
+async fn text_fields_are_returned_as_sent() {
+    let queue = list_reply(
+        include_bytes!("../hand-written/queue-credentials.json"),
+        KEY,
+    )
+    .await
+    .unwrap();
     let job = &queue.jobs[0];
-    assert_eq!(queue.version, "version ********");
-    assert_eq!(job.id.as_str(), "job/********");
+    assert_eq!(queue.version, "version held+key&suffix");
+    assert_eq!(job.id.as_str(), "job/held+key&suffix");
     assert_eq!(
         job.name,
-        "password=title https://********@host/path?x=********"
+        "password=title https://name:pass@host/path?x=query"
     );
     assert_eq!(
         job.category,
-        Some(CategoryName::Named("cat ********".into()))
+        Some(CategoryName::Named("cat held+key&suffix".into()))
     );
-    assert_eq!(job.script.as_deref(), Some("script ********"));
-    assert_eq!(job.password.as_deref(), Some("job ********"));
-    assert_eq!(job.labels, ["server password=********", "********"]);
-    assert_no_held_key(&format!("{queue:?}"));
-    let saved = serde_json::to_string(&queue).unwrap();
-    assert_no_held_key(&saved);
+    assert_eq!(job.script.as_deref(), Some("script held+key&suffix"));
+    assert_eq!(job.password.as_deref(), Some("job held+key&suffix"));
+    assert_eq!(
+        job.labels,
+        ["server password=label-secret", "held+key&suffix"]
+    );
+    let saved = serde_json::to_value(&queue).unwrap();
+    assert_eq!(saved["jobs"][0]["name"], job.name);
 }
 
 #[tokio::test]

@@ -1,5 +1,4 @@
 use crate::decode::{WireObject, WireValue};
-use crate::redact::Redactor;
 use crate::{
     AccessDeniedReason, Call, Credential, Error, InvalidInput, JobFileId, JobId, NotFoundKind,
 };
@@ -92,7 +91,7 @@ pub(super) enum PositionShape {
     Nested,
 }
 
-/// A validated JSON object reply parsed once with read-time redaction.
+/// A validated JSON object reply parsed once.
 pub(super) struct JsonReply<'a> {
     call: Call,
     field: &'static str,
@@ -109,7 +108,7 @@ impl<'a> JsonReply<'a> {
         refusal: RefusalMode,
         credential: &'a Credential,
     ) -> Result<Self, Error> {
-        let root = WireValue::parse(bytes, Redactor::new(credential)).map_err(|error| {
+        let root = WireValue::parse(bytes).map_err(|error| {
             Error::decode(
                 call,
                 &format!(
@@ -178,7 +177,7 @@ impl<'a> JsonReply<'a> {
             }
             return Err(Error::silent_refusal(self.call));
         };
-        let Ok(error) = Error::refusal(self.call, &error_value) else {
+        let Ok(error) = Error::refusal(self.call, &error_value, self.credential) else {
             return Err(Error::decode(
                 self.call,
                 "expected text in field error",
@@ -226,7 +225,7 @@ impl<'a> JsonReply<'a> {
     fn id_strings(&self, field: IdField) -> Result<Vec<String>, Error> {
         self.require_primary()?;
         self.root
-            .plain_text_list(field.name())
+            .text_list(field.name())
             .map_err(|_invalid| self.field_error("invalid", field.name()))
     }
 }
@@ -315,15 +314,15 @@ pub(super) fn position(
         .ok_or_else(|| reply.field_error("invalid", "position"))
 }
 
-pub(super) fn log(call: Call, bytes: &[u8], credential: &Credential) -> Result<String, Error> {
-    let text = str::from_utf8(bytes).map_err(|error| {
+pub(super) fn log(call: Call, bytes: Vec<u8>, credential: &Credential) -> Result<String, Error> {
+    String::from_utf8(bytes).map_err(|error| {
+        let valid = error.utf8_error().valid_up_to();
         Error::decode(
             call,
-            &format!("invalid utf-8 in the log at byte {}", error.valid_up_to()),
+            &format!("invalid utf-8 in the log at byte {valid}"),
             credential,
         )
-    })?;
-    Ok(Redactor::new(credential).log(text).into_owned())
+    })
 }
 
 #[cfg(test)]
@@ -358,10 +357,7 @@ mod tests {
         ] {
             let error = parse_body(Call::Version, body, "version", &credential)
                 .and_then(|reply| {
-                    reply.decode(|root| {
-                        root.plain_text("version")
-                            .map_err(DecodeError::InvalidField)
-                    })
+                    reply.decode(|root| root.text("version").map_err(DecodeError::InvalidField))
                 })
                 .unwrap_err();
             assert!(
@@ -644,7 +640,7 @@ mod tests {
             &credential,
         )
         .unwrap()
-        .decode_with_status(|root| root.plain_text("nzo_id").map_err(DecodeError::InvalidField))
+        .decode_with_status(|root| root.text("nzo_id").map_err(DecodeError::InvalidField))
         .unwrap();
         assert_eq!(value, "SABnzbd_nzo_1");
 
@@ -655,7 +651,7 @@ mod tests {
             &credential,
         )
         .unwrap()
-        .decode_with_status(|root| root.plain_text("nzo_id").map_err(DecodeError::InvalidField))
+        .decode_with_status(|root| root.text("nzo_id").map_err(DecodeError::InvalidField))
         .unwrap_err();
         assert_decode_message(missing_status, Call::HistoryRetry, "missing field status");
 
@@ -669,7 +665,7 @@ mod tests {
             }
         ));
 
-        let invalid_utf8 = log(Call::InstanceLog, &[b'o', b'k', 0xff], &credential).unwrap_err();
+        let invalid_utf8 = log(Call::InstanceLog, vec![b'o', b'k', 0xff], &credential).unwrap_err();
         assert_decode_message(
             invalid_utf8,
             Call::InstanceLog,
@@ -678,7 +674,7 @@ mod tests {
     }
 
     #[test]
-    fn refusal_classification_recognizes_known_phrases_and_redacts_free_text() {
+    fn refusals_recognize_known_phrases_and_mask_only_the_held_key() {
         let credential = Credential::api_key("not");
         let unsupported = acknowledged(
             Call::QueuePause,
@@ -706,14 +702,14 @@ mod tests {
         let secret_cred = cred();
         let redacted = acknowledged(
             Call::QueuePause,
-            br#"{"status":false,"error":"bad key super-secret-api-key"}"#,
+            br#"{"status":false,"error":"bad key super-secret-api-key password=other"}"#,
             RefusalMode::Standard,
             &secret_cred,
         )
         .unwrap_err();
         assert!(matches!(
             redacted,
-            Error::InstanceFailure(ref detail) if detail.message() == Some("bad key ********")
+            Error::InstanceFailure(ref detail) if detail.message() == Some("bad key ******** password=other")
         ));
     }
 }

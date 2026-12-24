@@ -271,8 +271,8 @@ fn describe_restart(
     format!(
         "{last_error}Re-spawning logged after call: {respawning}; \
          fresh startup seen in mounted log: {}; \
-         startup lines before call: {before}; startup lines in last redacted log: {startup_at_end}; \
-         last three lines from the redacted log:\n{last_log_lines}",
+         startup lines before call: {before}; startup lines in last log: {startup_at_end}; \
+         last three lines from the log:\n{last_log_lines}",
         observed.started
     )
 }
@@ -288,7 +288,7 @@ fn connection_refused(error: &Error) -> bool {
     })
 }
 
-/// Track the end of the current file inside the full redacted showlog attachment.
+/// Track the end of the current file inside the full showlog attachment.
 #[derive(Default)]
 struct LogCursor {
     end: usize,

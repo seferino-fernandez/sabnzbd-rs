@@ -12,11 +12,13 @@ use std::{
     io::{IsTerminal as _, Write, stderr},
     process::ExitCode,
 };
-use tracing_subscriber::EnvFilter;
+use tracing_subscriber::{
+    EnvFilter, filter::filter_fn, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+};
 
 use clap::{CommandFactory, Parser};
 use shared::{Args, Command};
-use tracing::level_filters::LevelFilter;
+use tracing::{Level, level_filters::LevelFilter};
 
 use crate::config::{McpConfig, ServerConfig};
 use crate::tools::AppTools;
@@ -137,6 +139,11 @@ fn start_logging(args: &Args, config: &Config) -> anyhow::Result<()> {
                 && std::env::var_os("NO_COLOR").is_none()
                 && std::env::var_os("TERM").is_none_or(|v| v != "dumb"),
         )
+        .finish()
+        // At trace level rmcp prints whole messages, which hold tool results and their secrets.
+        .with(filter_fn(|metadata| {
+            *metadata.level() != Level::TRACE || !metadata.target().starts_with("rmcp")
+        }))
         .try_init()
         .map_err(|error| anyhow::anyhow!("could not start logging: {error}"))
 }

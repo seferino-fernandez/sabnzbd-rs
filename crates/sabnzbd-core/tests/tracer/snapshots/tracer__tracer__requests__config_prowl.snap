@@ -4,7 +4,7 @@ expression: decoded
 ---
 {
   "prowl": {
-    "prowl_apikey": "********",
+    "prowl_apikey": "rig-prowl-token",
     "prowl_cats": [
       "*"
     ],

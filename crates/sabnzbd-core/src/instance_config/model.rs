@@ -1,7 +1,6 @@
 use super::{ServerQuota, Settings, quota};
 use crate::{
-    CategoryName, CertificateVerification, PostProcessingLevel, Priority, RedactedUrl,
-    ScriptChoice, Secret,
+    CategoryName, CertificateVerification, PostProcessingLevel, Priority, ScriptChoice, Secret,
     decode::{optional_seconds, reply_enum, seconds},
 };
 use serde::{Deserialize, Serialize};
@@ -128,7 +127,7 @@ pub struct Server {
     /// Account username.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub username: Option<String>,
-    /// Account password, masked on output.
+    /// Account password, masked in debug output.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub password: Option<Secret>,
     /// Connection limit.
@@ -217,8 +216,8 @@ pub struct Category {
 pub struct RssFeed {
     /// Feed configuration name.
     pub name: String,
-    /// Feed URLs with credentials masked on output.
-    pub urls: Vec<RedactedUrl>,
+    /// Feed URLs.
+    pub urls: Vec<String>,
     /// Category override.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     #[doc(alias = "cat")]

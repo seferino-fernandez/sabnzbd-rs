@@ -3,7 +3,7 @@ use std::time::Duration;
 use clap::Args;
 use sabnzbd_core::input;
 use sabnzbd_core::{
-    CategoryChanges, RedactedUrl, RssFeedChanges, ServerChanges, ServerQuota, SorterChanges,
+    CategoryChanges, RssFeedChanges, ServerChanges, ServerQuota, SorterChanges,
     input::{CertificateVerification, PostProcessingLevel, Priority, SorterJobType},
 };
 
@@ -283,7 +283,7 @@ impl SaveRssFeed {
     pub(super) fn prepare(self) -> (input::ConfigEntryName, RssFeedChanges) {
         let mut changes = RssFeedChanges::new();
         if !self.url.is_empty() {
-            changes = changes.urls(self.url.into_iter().map(RedactedUrl::from).collect());
+            changes = changes.urls(self.url);
         }
         if let Some(value) = self.category {
             changes = changes.category(value);

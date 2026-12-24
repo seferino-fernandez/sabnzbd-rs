@@ -1,11 +1,10 @@
-//! Single-pass `RawValue`-backed wire decoding with read-time redaction.
+//! Single-pass `RawValue`-backed wire decoding.
 //!
-//! Neither [`WireValue`] nor [`WireObject`] exposes raw unredacted text or
-//! `serde_json::Value`. Every text accessor applies [`Redactor`] as the caller
-//! reads the field.
+//! Text accessors return what the instance sent. A failed conversion names the field, never its
+//! value.
 
 use super::{Decoded, ReplyEnum};
-use crate::{CategoryName, RedactedUrl, Secret, redact::Redactor};
+use crate::{CategoryName, Secret};
 use jiff::{Timestamp, civil::Date};
 use serde::{
     Deserialize, Deserializer,
@@ -17,12 +16,10 @@ use std::{borrow::Cow, collections::BTreeMap, fmt, time::Duration};
 #[derive(Clone, Copy)]
 pub(crate) struct WireValue<'a> {
     raw: &'a RawValue,
-    redactor: Redactor<'a>,
 }
 
 pub(crate) struct WireObject<'a> {
     fields: BTreeMap<Cow<'a, str>, &'a RawValue>,
-    redactor: Redactor<'a>,
 }
 
 #[derive(Deserialize)]
@@ -56,12 +53,8 @@ impl<'de> Deserialize<'de> for ObjectMap<'de> {
 }
 
 impl<'a> WireValue<'a> {
-    pub(crate) fn parse(
-        bytes: &'a [u8],
-        redactor: Redactor<'a>,
-    ) -> Result<Self, serde_json::Error> {
-        let raw = serde_json::from_slice::<&'a RawValue>(bytes)?;
-        Ok(Self { raw, redactor })
+    pub(crate) fn parse(bytes: &'a [u8]) -> Result<Self, serde_json::Error> {
+        serde_json::from_slice(bytes).map(|raw| Self { raw })
     }
 
     fn raw_str(&self) -> Option<Cow<'a, str>> {
@@ -87,32 +80,6 @@ impl<'a> WireValue<'a> {
         } else {
             None
         }
-    }
-
-    fn redact_plain(&self, text: Cow<'_, str>) -> String {
-        match self.redactor.plain_text(&text) {
-            Cow::Borrowed(_) => text.into_owned(),
-            Cow::Owned(safe) => safe,
-        }
-    }
-
-    fn redact_instance(&self, text: Cow<'_, str>) -> String {
-        match self.redactor.instance_text(&text) {
-            Cow::Borrowed(_) => text.into_owned(),
-            Cow::Owned(safe) => safe,
-        }
-    }
-
-    fn redact_category(&self, text: Cow<'_, str>) -> CategoryName {
-        if text == "*" {
-            CategoryName::Default
-        } else {
-            CategoryName::Named(self.redact_plain(text))
-        }
-    }
-
-    fn redact_enum<E: ReplyEnum>(&self, text: Cow<'_, str>) -> E {
-        E::known(&text).unwrap_or_else(|| E::unrecognized(self.redact_plain(text)))
     }
 
     pub(crate) fn is_null(&self) -> bool {
@@ -156,10 +123,7 @@ impl<'a> WireValue<'a> {
             return None;
         }
         let ObjectMap(fields) = serde_json::from_str(raw).ok()?;
-        Some(WireObject {
-            fields,
-            redactor: self.redactor,
-        })
+        Some(WireObject { fields })
     }
 
     pub(crate) fn object(&self, field: &'static str) -> Decoded<WireObject<'a>> {
@@ -172,15 +136,7 @@ impl<'a> WireValue<'a> {
             return None;
         }
         let items = serde_json::from_str::<Vec<&'a RawValue>>(raw).ok()?;
-        Some(
-            items
-                .into_iter()
-                .map(|item| Self {
-                    raw: item,
-                    redactor: self.redactor,
-                })
-                .collect(),
-        )
+        Some(items.into_iter().map(|item| Self { raw: item }).collect())
     }
 
     pub(crate) fn array(&self, field: &'static str) -> Decoded<Vec<Self>> {
@@ -205,16 +161,7 @@ impl<'a> WireValue<'a> {
         }
         let (first, second) =
             serde_json::from_str::<(&'a RawValue, &'a RawValue)>(raw).map_err(|_invalid| field)?;
-        Ok((
-            Self {
-                raw: first,
-                redactor: self.redactor,
-            },
-            Self {
-                raw: second,
-                redactor: self.redactor,
-            },
-        ))
+        Ok((Self { raw: first }, Self { raw: second }))
     }
 
     pub(crate) fn boolean(&self) -> Option<bool> {
@@ -348,67 +295,16 @@ impl<'a> WireValue<'a> {
         }
     }
 
-    pub(crate) fn plain_text(&self, field: &'static str) -> Decoded<String> {
-        self.raw_str()
-            .map(|text| self.redact_plain(text))
-            .ok_or(field)
+    pub(crate) fn text(&self, field: &'static str) -> Decoded<String> {
+        self.raw_str().map(Cow::into_owned).ok_or(field)
     }
 
-    pub(crate) fn plain_text_scalar(&self, field: &'static str) -> Decoded<String> {
-        self.raw_scalar()
-            .map(|text| self.redact_plain(text))
-            .ok_or(field)
+    pub(crate) fn text_scalar(&self, field: &'static str) -> Decoded<String> {
+        self.raw_scalar().map(Cow::into_owned).ok_or(field)
     }
 
-    pub(crate) fn optional_plain_text(&self, field: &'static str) -> Decoded<Option<String>> {
-        self.optional(field, |value| {
-            value.raw_str().map(|text| value.redact_plain(text))
-        })
-    }
-
-    pub(crate) fn instance_text(&self, field: &'static str) -> Decoded<String> {
-        self.raw_str()
-            .map(|text| self.redact_instance(text))
-            .ok_or(field)
-    }
-
-    pub(crate) fn optional_instance_text(&self, field: &'static str) -> Decoded<Option<String>> {
-        self.optional(field, |value| {
-            value.raw_str().map(|text| value.redact_instance(text))
-        })
-    }
-
-    pub(crate) fn url_text_scalar(&self, field: &'static str) -> Decoded<String> {
-        self.raw_scalar()
-            .map(|text| self.redactor.url(&text))
-            .ok_or(field)
-    }
-
-    pub(crate) fn optional_url_text(&self, field: &'static str) -> Decoded<Option<String>> {
-        self.optional(field, |value| {
-            value.raw_str().map(|text| value.redactor.url(&text))
-        })
-    }
-
-    pub(crate) fn redacted_url(&self, field: &'static str) -> Decoded<RedactedUrl> {
-        self.raw_str()
-            .map(|text| {
-                let safe = self.redactor.url(&text);
-                RedactedUrl::from_parts(text.into_owned(), safe)
-            })
-            .ok_or(field)
-    }
-
-    pub(crate) fn optional_redacted_url(
-        &self,
-        field: &'static str,
-    ) -> Decoded<Option<RedactedUrl>> {
-        self.optional(field, |value| {
-            value.raw_str().map(|text| {
-                let safe = value.redactor.url(&text);
-                RedactedUrl::from_parts(text.into_owned(), safe)
-            })
-        })
+    pub(crate) fn optional_text(&self, field: &'static str) -> Decoded<Option<String>> {
+        self.optional(field, |value| value.raw_str().map(Cow::into_owned))
     }
 
     pub(crate) fn raw_secret(&self, field: &'static str) -> Decoded<secrecy::SecretString> {
@@ -432,74 +328,42 @@ impl<'a> WireValue<'a> {
     }
 
     pub(crate) fn category_name(&self, field: &'static str) -> Decoded<CategoryName> {
-        self.raw_str()
-            .map(|text| self.redact_category(text))
-            .ok_or(field)
+        self.raw_str().map(category_name).ok_or(field)
     }
 
     pub(crate) fn optional_category_name(
         &self,
         field: &'static str,
     ) -> Decoded<Option<CategoryName>> {
-        self.optional(field, |value| {
-            value.raw_str().map(|text| value.redact_category(text))
-        })
+        self.optional(field, |value| value.raw_str().map(category_name))
     }
 
     pub(crate) fn reply_enum<E: ReplyEnum>(&self, field: &'static str) -> Decoded<E> {
-        self.raw_str()
-            .map(|text| self.redact_enum(text))
-            .ok_or(field)
+        self.raw_str().map(reply_enum).ok_or(field)
     }
 
     pub(crate) fn reply_enum_scalar<E: ReplyEnum>(&self, field: &'static str) -> Decoded<E> {
-        self.raw_scalar()
-            .map(|text| self.redact_enum(text))
-            .ok_or(field)
+        self.raw_scalar().map(reply_enum).ok_or(field)
     }
 
     pub(crate) fn optional_reply_enum<E: ReplyEnum>(
         &self,
         field: &'static str,
     ) -> Decoded<Option<E>> {
-        self.optional(field, |value| {
-            value.raw_str().map(|text| value.redact_enum(text))
-        })
+        self.optional(field, |value| value.raw_str().map(reply_enum))
     }
 
     pub(crate) fn optional_reply_enum_scalar<E: ReplyEnum>(
         &self,
         field: &'static str,
     ) -> Decoded<Option<E>> {
-        self.optional(field, |value| {
-            value.raw_scalar().map(|text| value.redact_enum(text))
-        })
+        self.optional(field, |value| value.raw_scalar().map(reply_enum))
     }
 
-    pub(crate) fn error_message(&self, field: &'static str) -> Decoded<String> {
-        self.raw_str()
-            .map(|text| self.redactor.error_message(&text))
-            .ok_or(field)
-    }
-
-    pub(crate) fn plain_text_list(&self, field: &'static str) -> Decoded<Vec<String>> {
+    pub(crate) fn text_list(&self, field: &'static str) -> Decoded<Vec<String>> {
         self.array(field)?
             .into_iter()
-            .map(|item| item.plain_text(field))
-            .collect()
-    }
-
-    pub(crate) fn instance_text_list(&self, field: &'static str) -> Decoded<Vec<String>> {
-        self.array(field)?
-            .into_iter()
-            .map(|item| item.instance_text(field))
-            .collect()
-    }
-
-    pub(crate) fn redacted_url_list(&self, field: &'static str) -> Decoded<Vec<RedactedUrl>> {
-        self.array(field)?
-            .into_iter()
-            .map(|item| item.redacted_url(field))
+            .map(|item| item.text(field))
             .collect()
     }
 
@@ -510,17 +374,14 @@ impl<'a> WireValue<'a> {
             .split(',')
             .map(str::trim)
             .filter(|pattern| !pattern.is_empty())
-            .map(|pattern| self.redact_plain(Cow::Borrowed(pattern)))
+            .map(str::to_owned)
             .collect())
     }
 }
 
 impl<'a> WireObject<'a> {
     pub(crate) fn get(&self, key: &str) -> Option<WireValue<'a>> {
-        self.fields.get(key).map(|&raw| WireValue {
-            raw,
-            redactor: self.redactor,
-        })
+        self.fields.get(key).map(|&raw| WireValue { raw })
     }
 
     pub(crate) fn field(&self, key: &'static str) -> Decoded<WireValue<'a>> {
@@ -603,28 +464,12 @@ impl<'a> WireObject<'a> {
         self.optional_field(key, WireValue::timestamp)
     }
 
-    pub(crate) fn plain_text(&self, key: &'static str) -> Decoded<String> {
-        self.field(key)?.plain_text(key)
+    pub(crate) fn text(&self, key: &'static str) -> Decoded<String> {
+        self.field(key)?.text(key)
     }
 
-    pub(crate) fn optional_plain_text(&self, key: &'static str) -> Decoded<Option<String>> {
-        self.optional_field(key, WireValue::optional_plain_text)
-    }
-
-    pub(crate) fn instance_text(&self, key: &'static str) -> Decoded<String> {
-        self.field(key)?.instance_text(key)
-    }
-
-    pub(crate) fn optional_instance_text(&self, key: &'static str) -> Decoded<Option<String>> {
-        self.optional_field(key, WireValue::optional_instance_text)
-    }
-
-    pub(crate) fn optional_url_text(&self, key: &'static str) -> Decoded<Option<String>> {
-        self.optional_field(key, WireValue::optional_url_text)
-    }
-
-    pub(crate) fn optional_redacted_url(&self, key: &'static str) -> Decoded<Option<RedactedUrl>> {
-        self.optional_field(key, WireValue::optional_redacted_url)
+    pub(crate) fn optional_text(&self, key: &'static str) -> Decoded<Option<String>> {
+        self.optional_field(key, WireValue::optional_text)
     }
 
     pub(crate) fn raw_secret(&self, key: &'static str) -> Decoded<secrecy::SecretString> {
@@ -668,36 +513,18 @@ impl<'a> WireObject<'a> {
         self.optional_field(key, WireValue::optional_reply_enum_scalar)
     }
 
-    pub(crate) fn plain_text_list(&self, key: &'static str) -> Decoded<Vec<String>> {
-        self.field(key)?.plain_text_list(key)
-    }
-
-    pub(crate) fn instance_text_list(&self, key: &'static str) -> Decoded<Vec<String>> {
-        self.field(key)?.instance_text_list(key)
-    }
-
-    pub(crate) fn redacted_url_list(&self, key: &'static str) -> Decoded<Vec<RedactedUrl>> {
-        self.field(key)?.redacted_url_list(key)
+    pub(crate) fn text_list(&self, key: &'static str) -> Decoded<Vec<String>> {
+        self.field(key)?.text_list(key)
     }
 
     pub(crate) fn comma_patterns(&self, key: &'static str) -> Decoded<Vec<String>> {
         self.field(key)?.comma_patterns(key)
     }
 
-    pub(crate) fn plain_text_entries(&self) -> Vec<(String, WireValue<'a>)> {
+    pub(crate) fn entries(&self) -> impl Iterator<Item = (&str, WireValue<'a>)> {
         self.fields
             .iter()
-            .map(|(key, &raw)| {
-                let safe_key = self.redactor.plain_text(key).into_owned();
-                (
-                    safe_key,
-                    WireValue {
-                        raw,
-                        redactor: self.redactor,
-                    },
-                )
-            })
-            .collect()
+            .map(|(key, &raw)| (key.as_ref(), WireValue { raw }))
     }
 
     pub(crate) fn date_map<T>(
@@ -706,12 +533,8 @@ impl<'a> WireObject<'a> {
         mut decode: impl FnMut(&WireValue<'a>) -> Option<T>,
     ) -> Decoded<BTreeMap<Date, T>> {
         let mut days = BTreeMap::new();
-        for (day, &raw) in &self.fields {
+        for (day, value) in self.entries() {
             let parsed_day = day.parse().map_err(|_invalid| field)?;
-            let value = WireValue {
-                raw,
-                redactor: self.redactor,
-            };
             if days
                 .insert(parsed_day, decode(&value).ok_or(field)?)
                 .is_some()
@@ -724,22 +547,20 @@ impl<'a> WireObject<'a> {
 
     pub(crate) fn numbered_entries(&self, prefix: &str) -> Vec<(usize, WireValue<'a>)> {
         let mut entries: Vec<(usize, WireValue<'a>)> = self
-            .fields
-            .iter()
-            .filter_map(|(key, &raw)| {
-                let index = key.strip_prefix(prefix)?.parse::<usize>().ok()?;
-                Some((
-                    index,
-                    WireValue {
-                        raw,
-                        redactor: self.redactor,
-                    },
-                ))
-            })
+            .entries()
+            .filter_map(|(key, value)| Some((key.strip_prefix(prefix)?.parse().ok()?, value)))
             .collect();
         entries.sort_by_key(|(index, _)| *index);
         entries
     }
+}
+
+fn category_name(text: Cow<'_, str>) -> CategoryName {
+    CategoryName::from(text.into_owned())
+}
+
+fn reply_enum<E: ReplyEnum>(text: Cow<'_, str>) -> E {
+    E::known(&text).unwrap_or_else(|| E::unrecognized(text.into_owned()))
 }
 
 pub(crate) fn parse_truncated_bytes(text: &str) -> Option<u64> {

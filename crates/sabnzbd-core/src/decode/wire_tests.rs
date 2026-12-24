@@ -1,54 +1,37 @@
 use super::{ReplyEnum, WireObject, WireValue};
-use crate::{CategoryName, Credential, MASKED_VALUE, redact::Redactor};
+use crate::{CategoryName, MASKED_VALUE};
 use jiff::{Timestamp, civil::Date};
 use std::time::Duration;
 
-fn cred() -> Credential {
-    Credential::api_key("super-secret-api-key")
+fn parse_value(bytes: &[u8]) -> WireValue<'_> {
+    WireValue::parse(bytes).expect("valid test JSON")
 }
 
-fn parse_value<'a>(bytes: &'a [u8], cred: &'a Credential) -> WireValue<'a> {
-    WireValue::parse(bytes, Redactor::new(cred)).expect("valid test JSON")
-}
-
-fn parse_object<'a>(bytes: &'a [u8], cred: &'a Credential) -> WireObject<'a> {
-    parse_value(bytes, cred)
-        .as_object()
-        .expect("root JSON object")
+fn parse_object(bytes: &[u8]) -> WireObject<'_> {
+    parse_value(bytes).as_object().expect("root JSON object")
 }
 
 #[test]
 fn parse_reports_json_syntax_error_with_line_and_column() {
-    let credential = cred();
-    let error = WireValue::parse(
-        br#"{"status":false,"error":"unclosed"#,
-        Redactor::new(&credential),
-    )
-    .err()
-    .expect("syntax error");
+    let error = WireValue::parse(br#"{"status":false,"error":"unclosed"#)
+        .err()
+        .expect("syntax error");
     assert_eq!(error.line(), 1);
     assert_eq!(error.column(), 33);
 }
 
 #[test]
 fn object_array_rows_and_tuple2_reject_wrong_shapes() {
-    let credential = cred();
+    assert!(parse_value(b"[1, 2]").as_object().is_none());
+    assert_eq!(parse_value(b"false").object("queue").err(), Some("queue"));
+    assert!(parse_value(b"false").is_false());
+    assert!(parse_value(b"null").is_null());
+    assert!(parse_value(b"[]").is_empty_array());
+    assert!(!parse_value(b"[1]").is_empty_array());
+    assert!(!parse_value(b"{}").is_empty_array());
 
-    assert!(parse_value(b"[1, 2]", &credential).as_object().is_none());
-    assert_eq!(
-        parse_value(b"false", &credential).object("queue").err(),
-        Some("queue")
-    );
-    assert!(parse_value(b"false", &credential).is_false());
-    assert!(parse_value(b"null", &credential).is_null());
-    assert!(parse_value(b"[]", &credential).is_empty_array());
-    assert!(!parse_value(b"[1]", &credential).is_empty_array());
-    assert!(!parse_value(b"{}", &credential).is_empty_array());
-
-    let obj = parse_object(
-        br#"{"pair":["OK",["id1"]],"short":["OK"],"obj":{},"rows":[{"n":1},2]}"#,
-        &credential,
-    );
+    let obj =
+        parse_object(br#"{"pair":["OK",["id1"]],"short":["OK"],"obj":{},"rows":[{"n":1},2]}"#);
     assert_eq!(obj.field("missing").err(), Some("missing"));
     let (first, second) = obj.field("pair").unwrap().tuple2("pair").unwrap();
     assert!(first.is_string("OK"));
@@ -64,7 +47,6 @@ fn object_array_rows_and_tuple2_reject_wrong_shapes() {
 
 #[test]
 fn absence_sentinels_cover_null_false_and_placeholder_strings() {
-    let credential = cred();
     for raw in [
         b"null".as_slice(),
         b"false".as_slice(),
@@ -73,7 +55,7 @@ fn absence_sentinels_cover_null_false_and_placeholder_strings() {
         br#""-""#.as_slice(),
     ] {
         assert!(
-            parse_value(raw, &credential).is_absent(),
+            parse_value(raw).is_absent(),
             "expected absent for {}",
             String::from_utf8_lossy(raw)
         );
@@ -88,7 +70,7 @@ fn absence_sentinels_cover_null_false_and_placeholder_strings() {
         b"[]".as_slice(),
     ] {
         assert!(
-            !parse_value(raw, &credential).is_absent(),
+            !parse_value(raw).is_absent(),
             "expected present for {}",
             String::from_utf8_lossy(raw)
         );
@@ -97,13 +79,11 @@ fn absence_sentinels_cover_null_false_and_placeholder_strings() {
 
 #[test]
 fn numeric_boolean_and_ratio_scalars_decode_mixed_wire_encodings() {
-    let credential = cred();
     let obj = parse_object(
         br#"{
             "bt": true, "bf": false, "b1": 1, "b0": 0, "bs1": "1", "bs0": "0", "bbad": "yes",
             "u": "42", "s": -1, "c": 7, "ratio": "3/12", "bad_ratio": "3"
         }"#,
-        &credential,
     );
 
     assert_eq!(obj.boolean("bt"), Ok(true));
@@ -124,7 +104,6 @@ fn numeric_boolean_and_ratio_scalars_decode_mixed_wire_encodings() {
 
 #[test]
 fn exact_bytes_preserves_integers_above_f64_precision_and_rejects_fractions() {
-    let credential = cred();
     let obj = parse_object(
         br#"{
             "big_num": 9007199254740993,
@@ -134,7 +113,6 @@ fn exact_bytes_preserves_integers_above_f64_precision_and_rejects_fractions() {
             "frac": 12.5,
             "bool_true": true
         }"#,
-        &credential,
     );
 
     assert_eq!(obj.exact_bytes("big_num"), Ok(Some(9_007_199_254_740_993)));
@@ -148,7 +126,6 @@ fn exact_bytes_preserves_integers_above_f64_precision_and_rejects_fractions() {
 
 #[test]
 fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
-    let credential = cred();
     let obj = parse_object(
         br#"{
             "mb": "1.5",
@@ -163,7 +140,6 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
             "ts_zero": "0",
             "bad_time": "99:99"
         }"#,
-        &credential,
     );
 
     assert_eq!(obj.scaled_bytes("mb", 1 << 20), Ok(1_572_864));
@@ -190,71 +166,43 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
 }
 
 #[test]
-fn text_and_url_accessors_apply_redaction_rules_at_read_time() {
-    let credential = cred();
+fn text_accessors_return_what_the_instance_sent() {
+    let url = "https://user:pw@example.com/feed?apikey=123&r=x y";
     let obj = parse_object(
         br#"{
-            "plain": "key=super-secret-api-key https://user:pw@example.com/a?token=abc",
-            "instance": "password=hunter2 with super-secret-api-key",
-            "url": "https://user:pw@example.com/feed?apikey=123&r=xyz",
-            "error": "failed with password=hunter2 and super-secret-api-key",
-            "patterns": " a , super-secret-api-key , ",
+            "text": "password=hunter2 https:\/\/user:pw@example.com/a?token=abc",
+            "url": "https://user:pw@example.com/feed?apikey=123&r=x y",
+            "list": ["token=abc", ""],
+            "patterns": " a , apikey=123 , ",
             "absent": "None",
             "not_text": 123
         }"#,
-        &credential,
     );
 
     assert_eq!(
-        obj.plain_text("plain").unwrap(),
-        format!("key={MASKED_VALUE} https://{MASKED_VALUE}@example.com/a?token={MASKED_VALUE}")
+        obj.text("text").as_deref(),
+        Ok("password=hunter2 https://user:pw@example.com/a?token=abc")
+    );
+    assert_eq!(obj.optional_text("url"), Ok(Some(url.to_owned())));
+    assert_eq!(
+        obj.text_list("list"),
+        Ok(vec!["token=abc".to_owned(), String::new()])
     );
     assert_eq!(
-        obj.instance_text("instance").unwrap(),
-        format!("password={MASKED_VALUE} with {MASKED_VALUE}")
+        obj.comma_patterns("patterns"),
+        Ok(vec!["a".to_owned(), "apikey=123".to_owned()])
     );
+    assert_eq!(obj.optional_text("absent"), Ok(None));
+    assert_eq!(obj.optional_text("missing"), Ok(None));
+    assert_eq!(obj.text("not_text"), Err("not_text"));
     assert_eq!(
-        obj.optional_url_text("url").unwrap().as_deref(),
-        Some(
-            format!(
-                "https://{MASKED_VALUE}@example.com/feed?apikey={MASKED_VALUE}&r={MASKED_VALUE}"
-            )
-            .as_str()
-        )
-    );
-    let redacted_url = obj.field("url").unwrap().redacted_url("url").unwrap();
-    assert_eq!(
-        redacted_url.expose(),
-        "https://user:pw@example.com/feed?apikey=123&r=xyz"
-    );
-    assert_eq!(
-        format!("{redacted_url:?}"),
-        format!(
-            "{:?}",
-            format!(
-                "https://{MASKED_VALUE}@example.com/feed?apikey={MASKED_VALUE}&r={MASKED_VALUE}"
-            )
-        )
-    );
-    assert_eq!(
-        obj.field("error").unwrap().error_message("error").unwrap(),
-        format!("failed with password={MASKED_VALUE} and {MASKED_VALUE}")
-    );
-    assert_eq!(
-        obj.comma_patterns("patterns").unwrap(),
-        vec!["a".to_owned(), MASKED_VALUE.to_owned()]
-    );
-    assert_eq!(obj.optional_plain_text("absent"), Ok(None));
-    assert_eq!(obj.optional_plain_text("missing"), Ok(None));
-    assert_eq!(obj.plain_text("not_text"), Err("not_text"));
-    assert_eq!(
-        obj.field("not_text").unwrap().plain_text_scalar("not_text"),
+        obj.field("not_text").unwrap().text_scalar("not_text"),
         Ok("123".to_owned())
     );
 }
 
 #[test]
-fn typed_text_accessors_apply_redaction_rules_at_read_time() {
+fn typed_text_accessors_keep_unknown_text() {
     #[derive(Debug, PartialEq, Eq)]
     enum SampleEnum {
         Known,
@@ -264,21 +212,19 @@ fn typed_text_accessors_apply_redaction_rules_at_read_time() {
         fn known(text: &str) -> Option<Self> {
             (text == "ok").then_some(Self::Known)
         }
-        fn unrecognized(safe: String) -> Self {
-            Self::Other(safe)
+        fn unrecognized(text: String) -> Self {
+            Self::Other(text)
         }
     }
 
-    let credential = cred();
     let obj = parse_object(
         br#"{
             "secret": "raw-server-password",
             "cat_default": "*",
-            "cat_named": "tv-super-secret-api-key",
+            "cat_named": "tv-apikey=123",
             "enum_known": "ok",
-            "enum_unknown": "state-super-secret-api-key"
+            "enum_unknown": "state-apikey=123"
         }"#,
-        &credential,
     );
 
     let secret = obj.field("secret").unwrap().secret("secret").unwrap();
@@ -288,7 +234,7 @@ fn typed_text_accessors_apply_redaction_rules_at_read_time() {
     assert_eq!(obj.category_name("cat_default"), Ok(CategoryName::Default));
     assert_eq!(
         obj.category_name("cat_named"),
-        Ok(CategoryName::Named(format!("tv-{MASKED_VALUE}")))
+        Ok(CategoryName::Named("tv-apikey=123".to_owned()))
     );
 
     assert_eq!(
@@ -297,28 +243,28 @@ fn typed_text_accessors_apply_redaction_rules_at_read_time() {
     );
     assert_eq!(
         obj.reply_enum::<SampleEnum>("enum_unknown"),
-        Ok(SampleEnum::Other(format!("state-{MASKED_VALUE}")))
+        Ok(SampleEnum::Other("state-apikey=123".to_owned()))
     );
 }
 
 #[test]
-fn dynamic_map_helpers_redact_or_parse_keys_without_exposing_raw_names() {
-    let credential = cred();
+fn dynamic_map_helpers_keep_or_parse_keys() {
     let obj = parse_object(
         br#"{
-            "servers": {"news.super-secret-api-key.example": 10},
+            "servers": {"news.example": 10},
             "daily": {"2026-04-01": 512, "2026-04-02": "1024"},
             "bad_daily": {"not-a-date": 1},
             "rss": {"filter2": ["a"], "filter0": ["b"], "other": "x", "filterbad": "y"},
             "min_size": "1.5M"
         }"#,
-        &credential,
     );
 
-    let servers = obj.object("servers").unwrap().plain_text_entries();
-    assert_eq!(servers.len(), 1);
-    assert_eq!(servers[0].0, format!("news.{MASKED_VALUE}.example"));
-    assert_eq!(servers[0].1.unsigned(), Some(10));
+    let servers = obj.object("servers").unwrap();
+    let entries: Vec<_> = servers
+        .entries()
+        .map(|(name, value)| (name, value.unsigned()))
+        .collect();
+    assert_eq!(entries, [("news.example", Some(10))]);
 
     let daily = obj
         .object("daily")

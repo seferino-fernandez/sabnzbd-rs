@@ -1,5 +1,5 @@
 ---
-source: crates/sabnzbd-mcp/src/tools/server.rs
+source: crates/sabnzbd-mcp/src/tools/server_tests.rs
 expression: body
 ---
 {
@@ -262,7 +262,7 @@ expression: body
       "id": "84b3c171-951c-4316-b142-86031b7f14a9",
       "labels": [],
       "missing_bytes": 0,
-      "name": "Trying to fetch NZB from http://fakenews:8000/slow/600/slow-golf.nzb?apikey=********",
+      "name": "Trying to fetch NZB from http://fakenews:8000/slow/600/slow-golf.nzb?apikey=rig-indexer-secret",
       "password": null,
       "percentage": 0,
       "position": 12,

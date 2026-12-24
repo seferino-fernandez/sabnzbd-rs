@@ -102,9 +102,7 @@ impl SabnzbdClient {
         self.transport
             .call(Call::Version)
             .decode("version", |root| {
-                let version = root
-                    .plain_text("version")
-                    .map_err(DecodeError::InvalidField)?;
+                let version = root.text("version").map_err(DecodeError::InvalidField)?;
                 Ok::<_, DecodeError>(VersionResult { version })
             })
             .await

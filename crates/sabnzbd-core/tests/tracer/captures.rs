@@ -2,7 +2,7 @@ mod calls;
 mod record;
 
 use record::{Record, indexed};
-use sabnzbd_core::{Credential, Error, SabnzbdClient};
+use sabnzbd_core::{Credential, Error, MASKED_VALUE, SabnzbdClient};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{collections::BTreeMap, fmt::Debug};
 use wiremock::{Mock, MockServer, matchers::method};
@@ -57,7 +57,6 @@ struct Rig {
 
 #[derive(Deserialize)]
 struct OtherSecrets {
-    url_key: String,
     server_password: String,
 }
 
@@ -72,7 +71,7 @@ async fn every_capture_is_accounted_for() {
         .settings
         .values()
         .flat_map(BTreeMap::values)
-        .chain([&rig.other.url_key, &rig.other.server_password])
+        .chain([&rig.other.server_password])
         .map(String::as_str)
         .collect();
     let key = &rig.settings["misc"]["api_key"];
@@ -102,15 +101,20 @@ async fn every_capture_is_accounted_for() {
             "{id}: expected {:?}, got {public_error:?}",
             record.expected
         );
-        let (text, debug) = match decoded {
-            Ok(output) => (output.json, output.debug),
-            Err(error) => (error.to_string(), format!("{error:?}")),
+        let debug = match decoded {
+            Ok(output) => {
+                // SABnzbd withholds a password as ten asterisks. Core adds no mask of its own.
+                assert!(
+                    !output.json.replace("**********", "").contains(MASKED_VALUE),
+                    "{id}: decoded {label} was masked"
+                );
+                output.debug
+            }
+            Err(error) => format!("{error} {error:?}"),
         };
         assert!(
-            secrets
-                .iter()
-                .all(|s| !text.contains(s) && !debug.contains(s)),
-            "{id}: decoded {label} exposes a rig secret"
+            secrets.iter().all(|secret| !debug.contains(secret)),
+            "{id}: {label} exposes a rig secret in an error or in debug output"
         );
     }
     assert!(

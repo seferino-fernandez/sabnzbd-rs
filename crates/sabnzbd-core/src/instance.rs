@@ -126,15 +126,12 @@ impl InstanceHandle<'_> {
             .await
     }
 
-    /// Returns the instance's log as redacted text.
+    /// Returns the instance's log.
     ///
-    /// Sends `showlog`. The seven-character ends of the keys that `SABnzbd` leaves in the log
-    /// remain visible.
+    /// Sends `showlog`. `SABnzbd` masks keys, passwords and usernames in the log before it
+    /// replies, and leaves the last seven characters of its keys readable.
     ///
-    /// The reply is limited to 64 MiB after decoding. The UTF-8 check and redaction run inline
-    /// on the calling task, without an await point, in time linear in the log's size. If a
-    /// current-thread runtime must stay responsive, call this from a task on a multi-thread
-    /// runtime.
+    /// The reply is limited to 64 MiB after decoding.
     ///
     /// # Errors
     /// Returns an [error common to every call](Error#errors-common-to-every-call). A log that

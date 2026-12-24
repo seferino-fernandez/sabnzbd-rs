@@ -6,7 +6,6 @@ use sabnzbd_core::{Credential, HistoryQuery, QueueQuery, input};
 use sabnzbd_test_support::{capture, mock_for};
 
 use anyhow::{Context as _, ensure};
-use sabnzbd_core::MASKED_VALUE;
 use serde_json::{Value, json};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -117,8 +116,8 @@ async fn oversized_queue_fails_at_default_budget_and_a_higher_budget_allows_it()
 }
 
 #[tokio::test]
-async fn budget_boundary_counts_redacted_utf8_text_bytes() -> anyhow::Result<()> {
-    let name = format!("{} {KEY}", "é".repeat(140));
+async fn budget_boundary_counts_utf8_text_bytes() -> anyhow::Result<()> {
+    let name = "é".repeat(140);
     let server = MockServer::start().await;
     mount_queue(&server, 1, &name, 3).await?;
     let args = json!({"limit":1});
@@ -126,10 +125,6 @@ async fn budget_boundary_counts_redacted_utf8_text_bytes() -> anyhow::Result<()>
     let baseline = call(&server, None, QUEUE, args.clone()).await?;
     let full = successful_result(&baseline)?;
     let text = result_text(full)?;
-    ensure!(
-        text.contains(&format!("{} {MASKED_VALUE}", "é".repeat(140))) && !text.contains(KEY),
-        "expected the credential mask in the job name"
-    );
     let size = text.len();
     ensure!(
         text.chars().count() < size,

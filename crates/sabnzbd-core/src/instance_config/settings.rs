@@ -1,11 +1,10 @@
 use super::{
     Section,
-    settings_table::{SETTINGS_TABLE, Setting, SettingKind, TextKind},
+    settings_table::{SETTINGS_TABLE, Setting, SettingKind},
 };
 use crate::{
     Error, InvalidInput, NotFoundKind, Secret,
     decode::{Decoded, WireObject, WireValue},
-    redact::Redactor,
 };
 use serde::{
     Deserialize, Deserializer, Serialize,
@@ -98,14 +97,6 @@ impl<'de> Deserialize<'de> for Settings {
 struct SettingSeed(&'static Setting);
 
 impl SettingSeed {
-    fn redact_text(&self, text: &str) -> SettingValue {
-        let redactor = Redactor::without_credential();
-        SettingValue::Text(match self.0.text_kind {
-            TextKind::Plain => redactor.plain_text(text).into_owned(),
-            TextKind::Url => redactor.url(text),
-        })
-    }
-
     fn decode_scalar(&self, text: &str) -> Option<SettingValue> {
         if self.0.secret {
             return None;
@@ -122,7 +113,7 @@ impl SettingSeed {
                 .ok()
                 .filter(|value| value.is_finite())
                 .map(SettingValue::Decimal),
-            SettingKind::Text => Some(self.redact_text(text)),
+            SettingKind::Text => Some(SettingValue::from(text)),
             SettingKind::List => None,
         }
     }
@@ -176,7 +167,7 @@ impl<'de> Visitor<'de> for SettingSeed {
         match self.0.kind {
             SettingKind::Decimal => Ok(SettingValue::Decimal(value)),
             SettingKind::Text => serde_json::to_string(&value)
-                .map(|text| self.redact_text(&text))
+                .map(SettingValue::Text)
                 .map_err(|_invalid| E::custom(self.0.name)),
             SettingKind::Boolean | SettingKind::Integer | SettingKind::List => {
                 Err(E::custom(self.0.name))
@@ -200,13 +191,12 @@ impl<'de> Visitor<'de> for SettingSeed {
         if self.0.secret || !matches!(self.0.kind, SettingKind::List) {
             return Err(A::Error::custom(self.0.name));
         }
-        let redactor = Redactor::without_credential();
         let mut items = Vec::new();
         while let Some(item) = seq
             .next_element::<String>()
             .map_err(|_invalid| A::Error::custom(self.0.name))?
         {
-            items.push(redactor.plain_text(&item).into_owned());
+            items.push(item);
         }
         Ok(SettingValue::List(items))
     }
@@ -326,20 +316,8 @@ impl Setting {
             SettingKind::Boolean => value.boolean().map(SettingValue::Boolean),
             SettingKind::Integer => value.signed().map(SettingValue::Integer),
             SettingKind::Decimal => value.decimal().map(SettingValue::Decimal),
-            SettingKind::Text => match self.text_kind {
-                TextKind::Plain => value
-                    .plain_text_scalar(self.name)
-                    .ok()
-                    .map(SettingValue::Text),
-                TextKind::Url => value
-                    .url_text_scalar(self.name)
-                    .ok()
-                    .map(SettingValue::Text),
-            },
-            SettingKind::List => value
-                .plain_text_list(self.name)
-                .ok()
-                .map(SettingValue::List),
+            SettingKind::Text => value.text_scalar(self.name).ok().map(SettingValue::Text),
+            SettingKind::List => value.text_list(self.name).ok().map(SettingValue::List),
         }
     }
 }
@@ -360,7 +338,7 @@ pub enum SettingValue {
     Text(String),
     /// An ordered list of text values.
     List(Vec<String>),
-    /// An optional secret, masked in debug output and JSON.
+    /// An optional secret, masked in debug output.
     Secret(Option<Secret>),
 }
 
@@ -412,7 +390,6 @@ impl From<Secret> for SettingValue {
 #[cfg(test)]
 mod tests {
     use super::{SettingValue, Settings};
-    use crate::MASKED_VALUE;
 
     #[test]
     fn settings_deserialize_works_from_str_and_from_value() {
@@ -447,15 +424,13 @@ mod tests {
         );
         assert_eq!(
             from_str.get("socks5_proxy_url"),
-            Some(&SettingValue::Text(format!(
-                "socks5://{MASKED_VALUE}@proxy.example:1080"
-            )))
+            Some(&SettingValue::from("socks5://user:pass@proxy.example:1080"))
         );
         assert_eq!(
             from_str.get("local_ranges"),
-            Some(&SettingValue::List(vec![
-                "192.168.1.".to_owned(),
-                format!("https://{MASKED_VALUE}@example.com/a?token={MASKED_VALUE}"),
+            Some(&SettingValue::from(vec![
+                "192.168.1.",
+                "https://u:p@example.com/a?token=1",
             ]))
         );
         assert!(matches!(

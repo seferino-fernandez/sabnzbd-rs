@@ -65,7 +65,7 @@ impl ServersHandle<'_> {
             .transport
             .call(Call::ServersTest)
             .form(&options.form())
-            .decode("value", decode::instance_outcome)
+            .decode("value", decode::outcome)
             .await
     }
 
