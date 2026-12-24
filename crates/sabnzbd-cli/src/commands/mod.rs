@@ -317,7 +317,7 @@ impl ConfiguredPlan {
     ) -> Result<Status, CliError> {
         let outcome = match self.target {
             ConfiguredTarget::LocalConfigShow => {
-                local_config::show(&config, io.working_dir_override())?
+                local_config::show(&config, io.working_dir_override(), format)?
             }
             ConfiguredTarget::Instance(plan) => {
                 // Phase 5: prepare inputs (read files/stdin and construct validated core inputs).
@@ -329,7 +329,7 @@ impl ConfiguredPlan {
                 }
                 let client = build_client(config)?;
                 let zone = io.time_zone().clone();
-                prepared.run(&client, &zone).await?
+                prepared.run(&client, &zone, format).await?
             }
         };
         #[cfg(any(test, debug_assertions))]
@@ -580,6 +580,7 @@ impl PreparedCall {
         self,
         client: &SabnzbdClient,
         zone: &TimeZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
             Self::Add(add) => add.run(client).await,
@@ -599,12 +600,12 @@ impl PreparedCall {
                     &result,
                 )?))
             }
-            Self::Queue(queue) => queue.run(client, zone).await,
-            Self::History(history) => history.run(client, zone).await,
-            Self::Instance(instance) => instance.run(client, zone).await,
-            Self::Servers(servers) => servers.run(client).await,
+            Self::Queue(queue) => queue.run(client, zone, format).await,
+            Self::History(history) => history.run(client, zone, format).await,
+            Self::Instance(instance) => instance.run(client, zone, format).await,
+            Self::Servers(servers) => servers.run(client, format).await,
             Self::OrphanedJobs(jobs) => jobs.run(client).await,
-            Self::InstanceConfig(config) => config.run(client).await,
+            Self::InstanceConfig(config) => config.run(client, format).await,
         }
     }
 }

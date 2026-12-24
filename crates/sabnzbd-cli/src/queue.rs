@@ -6,7 +6,9 @@ mod write;
 use crate::commands::{CommandOutcome, Confirmation, ConfirmationRequirement};
 use crate::diagnostic::CliError;
 use crate::listing::{Paging, duration, local_time, size};
-use crate::output::{self, ACCEPTANCE, CsvSpec, Reply, TableColumn, TableSpec, model_text};
+use crate::output::{
+    self, ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text,
+};
 use clap::{Args, Subcommand};
 use dangerous::{DeleteArgs, PreparedQueueDangerous};
 use jiff::tz::TimeZone;
@@ -415,6 +417,7 @@ impl PreparedQueue {
         self,
         client: &SabnzbdClient,
         zone: &TimeZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
             Self::List {
@@ -423,13 +426,13 @@ impl PreparedQueue {
                 has_filters,
             } => {
                 let queue = client.queue().list(&query).await?;
-                let reply = queue_reply(&queue, zone)?;
+                let reply = queue_reply(&queue, zone, format)?;
                 let total = (!has_filters).then_some(queue.jobs_matching_search);
                 Ok(CommandOutcome::ok(reply).with_notice(paging.notice(queue.jobs.len(), total)))
             }
             Self::Files(job) => {
                 let files = client.queue().files(&job).await?;
-                Ok(CommandOutcome::ok(files_reply(&files)?))
+                Ok(CommandOutcome::ok(files_reply(&files, format)?))
             }
             Self::Write(command) => command.run(client.queue()).await,
             Self::Dangerous(command) => command.run(client.queue()).await,
@@ -508,7 +511,7 @@ const JOB_FILES: TableSpec<JobFile> = TableSpec {
     ]),
 };
 
-fn queue_reply(queue: &Queue, zone: &TimeZone) -> Result<Reply, CliError> {
+fn queue_reply(queue: &Queue, zone: &TimeZone, format: OutputFormat) -> Result<Reply, CliError> {
     let banner = format!(
         "Queue: {} | {}/s | {} left",
         model_text(&queue.status)?,
@@ -516,13 +519,13 @@ fn queue_reply(queue: &Queue, zone: &TimeZone) -> Result<Reply, CliError> {
         size(queue.size_left_bytes)
     );
     let listing = QUEUE_JOBS
-        .listing(queue, &queue.jobs, zone)?
+        .listing(queue, &queue.jobs, zone, format)?
         .with_banner(banner);
     Ok(Reply::listing(listing))
 }
 
-fn files_reply(result: &JobFiles) -> Result<Reply, CliError> {
-    let listing = JOB_FILES.listing(result, &result.job_files, &())?;
+fn files_reply(result: &JobFiles, format: OutputFormat) -> Result<Reply, CliError> {
+    let listing = JOB_FILES.listing(result, &result.job_files, &(), format)?;
     Ok(Reply::listing(listing))
 }
 

@@ -13,7 +13,7 @@ use crate::{
     commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
     diagnostic::CliError,
     listing,
-    output::{self, ACCEPTANCE, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec},
+    output::{self, ACCEPTANCE, CsvColumn, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec},
 };
 
 const DASHBOARD_CAVEAT: &str = "The dashboard asks an outside service for the instance's public address. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.";
@@ -179,6 +179,7 @@ impl InstanceCommand {
         self,
         client: &SabnzbdClient,
         zone: &TimeZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         let instance = client.instance();
         let write = match self {
@@ -196,7 +197,7 @@ impl InstanceCommand {
             }
             Self::Warnings => {
                 let warnings = instance.warnings().await?;
-                return Ok(CommandOutcome::ok(warnings_reply(&warnings, zone)?));
+                return Ok(CommandOutcome::ok(warnings_reply(&warnings, zone, format)?));
             }
             Self::Log => {
                 let result = instance.log().await?;
@@ -208,12 +209,12 @@ impl InstanceCommand {
             }
             Self::Categories => {
                 let result = instance.categories().await?;
-                let listing = CATEGORIES.listing(&result, &result.categories, &())?;
+                let listing = CATEGORIES.listing(&result, &result.categories, &(), format)?;
                 return Ok(CommandOutcome::ok(Reply::listing(listing)));
             }
             Self::Scripts => {
                 let result = instance.scripts().await?;
-                let listing = SCRIPTS.listing(&result, &result.scripts, &())?;
+                let listing = SCRIPTS.listing(&result, &result.scripts, &(), format)?;
                 return Ok(CommandOutcome::ok(Reply::listing(listing)));
             }
             Self::ClearWarnings => InstanceWriteCall::ClearWarnings,
@@ -320,8 +321,12 @@ const SCRIPTS: TableSpec<String> = TableSpec {
     csv: CsvSpec::Columns(&[CsvColumn::new("name", |script, ()| Ok(script.clone()))]),
 };
 
-fn warnings_reply(result: &Warnings, zone: &TimeZone) -> Result<Reply, CliError> {
-    let listing = WARNINGS.listing(result, &result.warnings, zone)?;
+fn warnings_reply(
+    result: &Warnings,
+    zone: &TimeZone,
+    format: OutputFormat,
+) -> Result<Reply, CliError> {
+    let listing = WARNINGS.listing(result, &result.warnings, zone, format)?;
     Ok(Reply::listing(listing))
 }
 

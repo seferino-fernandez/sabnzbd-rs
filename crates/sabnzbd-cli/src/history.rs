@@ -8,7 +8,7 @@ use crate::{
     inputs::{self, LocalFilePath},
     io::Io,
     listing::{Paging, local_time, size},
-    output::{self, ACCEPTANCE, CsvSpec, Reply, TableColumn, TableSpec, model_text},
+    output::{self, ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text},
 };
 use clap::{ArgGroup, Args, Subcommand};
 use dangerous::{PreparedHistoryDangerous, Targets};
@@ -253,11 +253,12 @@ impl PreparedHistory {
         self,
         client: &SabnzbdClient,
         zone: &TimeZone,
+        format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
             Self::List { query, paging } => {
                 let history = client.history().list(&query).await?;
-                let reply = history_reply(&history, zone)?;
+                let reply = history_reply(&history, zone, format)?;
                 let notice = paging.notice(history.jobs.len(), Some(history.job_count));
                 Ok(CommandOutcome::ok(reply).with_notice(notice))
             }
@@ -328,8 +329,12 @@ const HISTORY_JOBS: TableSpec<HistoryJob, TimeZone> = TableSpec {
     ]),
 };
 
-fn history_reply(history: &History, zone: &TimeZone) -> Result<Reply, CliError> {
-    let listing = HISTORY_JOBS.listing(history, &history.jobs, zone)?;
+fn history_reply(
+    history: &History,
+    zone: &TimeZone,
+    format: OutputFormat,
+) -> Result<Reply, CliError> {
+    let listing = HISTORY_JOBS.listing(history, &history.jobs, zone, format)?;
     Ok(Reply::listing(listing))
 }
 

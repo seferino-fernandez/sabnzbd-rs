@@ -52,7 +52,7 @@ pub(crate) enum Reply {
         rows: Vec<[String; 2]>,
         json: JsonPayload,
     },
-    /// A tabular listing supporting table (with optional banner), JSON, and CSV output.
+    /// A tabular listing, already built for the output format. Any format is supported.
     Listing(Listing),
     /// A raw regenerated secret line in table mode and a single-key JSON object in JSON mode.
     RawSecret { field: &'static str, value: String },
@@ -179,7 +179,7 @@ fn render_json(reply: Reply, io: &mut Io) -> Result<(), CliError> {
         Reply::Sentence { json, .. }
         | Reply::Scalar { json, .. }
         | Reply::KeyValue { json, .. } => write_line(io, json.as_str())?,
-        Reply::Listing(listing) => write_line(io, listing.json.as_str())?,
+        Reply::Listing(listing) => render_listing(listing, io)?,
         Reply::RawSecret { field, value } => {
             let json =
                 serde_json::to_string_pretty(&std::collections::BTreeMap::from([(field, value)]))?;
@@ -191,10 +191,7 @@ fn render_json(reply: Reply, io: &mut Io) -> Result<(), CliError> {
 
 fn render_csv(reply: Reply, io: &mut Io) -> Result<(), CliError> {
     match reply {
-        Reply::Listing(listing) => {
-            print_csv(io, &listing.csv_headers, &listing.csv_rows)?;
-            Ok(())
-        }
+        Reply::Listing(listing) => Ok(render_listing(listing, io)?),
         Reply::Accepted(_)
         | Reply::Sentence { .. }
         | Reply::Scalar { .. }
@@ -218,17 +215,30 @@ fn render_table(reply: Reply, io: &mut Io) -> Result<(), CliError> {
                 .collect();
             print_table(io, &headers, &table_rows)?;
         }
-        Reply::Listing(listing) => {
-            if let Some(banner) = listing.banner {
-                write_line(io, &escape_table_text(&banner))?;
-            }
-            print_table(io, &listing.table_headers, &listing.table_rows)?;
-        }
+        Reply::Listing(listing) => render_listing(listing, io)?,
         Reply::RawSecret { value, .. } => {
             write_line(io, &escape_table_text(&value))?;
         }
     }
     Ok(())
+}
+
+/// Prints a [`Listing`] in the format it was built for.
+fn render_listing(listing: Listing, io: &mut Io) -> io::Result<()> {
+    match listing {
+        Listing::Json(json) => write_line(io, json.as_str()),
+        Listing::Table {
+            banner,
+            headers,
+            rows,
+        } => {
+            if let Some(banner) = banner {
+                write_line(io, &escape_table_text(&banner))?;
+            }
+            print_table(io, &headers, &rows)
+        }
+        Listing::Csv { headers, rows } => print_csv(io, &headers, &rows),
+    }
 }
 
 /// Output format for CLI commands.
@@ -461,7 +471,7 @@ mod tests {
             header_ctrl: "x",
         }];
         let listing = CTRL_LISTING_SPEC
-            .listing(&payload, &rows, &())
+            .listing(&payload, &rows, &(), OutputFormat::Table)
             .unwrap()
             .with_banner("Banner:\x1b[33m!");
         let rendered_listing = render_to_string(Reply::listing(listing), OutputFormat::Table);
@@ -500,7 +510,7 @@ mod tests {
             expected
         );
         let listing = CTRL_LISTING_SPEC
-            .listing(&payload, &[], &())
+            .listing(&payload, &[], &(), OutputFormat::Json)
             .unwrap()
             .with_banner("ignored in json");
         assert_eq!(
@@ -532,7 +542,7 @@ mod tests {
             },
         ];
         let listing = CTRL_LISTING_SPEC
-            .listing(&serde_json::json!({}), &rows, &())
+            .listing(&serde_json::json!({}), &rows, &(), OutputFormat::Csv)
             .unwrap()
             .with_banner("Banner omitted in CSV");
         let csv = render_to_string(Reply::listing(listing), OutputFormat::Csv);
@@ -569,7 +579,11 @@ mod tests {
             assert_eq!(io.stdout_bytes(), b"");
         }
 
-        let listing = Reply::listing(CTRL_LISTING_SPEC.listing(&payload, &[], &()).unwrap());
+        let listing = Reply::listing(
+            CTRL_LISTING_SPEC
+                .listing(&payload, &[], &(), OutputFormat::Csv)
+                .unwrap(),
+        );
         assert!(listing.supports_csv());
         let mut io = Io::in_memory();
         render(listing, OutputFormat::Csv, &mut io).unwrap();
@@ -590,7 +604,7 @@ mod tests {
 
         for format in [OutputFormat::Table, OutputFormat::Json, OutputFormat::Csv] {
             let listing = CTRL_LISTING_SPEC
-                .listing(&serde_json::json!({}), &[], &())
+                .listing(&serde_json::json!({}), &[], &(), format)
                 .unwrap()
                 .with_banner("banner");
             let mut io = Io::in_memory().with_stdout_writer(BrokenPipeWriter);

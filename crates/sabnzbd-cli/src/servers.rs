@@ -12,7 +12,7 @@ use crate::{
     inputs::{self, LocalFilePath},
     io::Io,
     listing,
-    output::{ACCEPTANCE, CsvColumn, CsvSpec, Reply, TableColumn, TableSpec},
+    output::{ACCEPTANCE, CsvColumn, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec},
 };
 
 #[derive(Subcommand)]
@@ -146,10 +146,15 @@ impl ServersCommand {
 }
 
 impl PreparedServers {
-    pub(crate) async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
+    pub(crate) async fn run(
+        self,
+        client: &SabnzbdClient,
+        format: OutputFormat,
+    ) -> Result<CommandOutcome, CliError> {
         match self {
             Self::Statistics => Ok(CommandOutcome::ok(statistics_reply(
                 &client.servers().statistics().await?,
+                format,
             )?)),
             Self::Test(options) => {
                 CommandOutcome::from_outcome(&client.servers().test(&options).await?)
@@ -203,7 +208,10 @@ const SERVER_STATISTICS: TableSpec<ServerRow> = TableSpec {
     ]),
 };
 
-fn statistics_reply(statistics: &ServerStatistics) -> Result<Reply, CliError> {
+fn statistics_reply(
+    statistics: &ServerStatistics,
+    format: OutputFormat,
+) -> Result<Reply, CliError> {
     let rows: Vec<ServerRow> = statistics
         .servers
         .iter()
@@ -215,7 +223,7 @@ fn statistics_reply(statistics: &ServerStatistics) -> Result<Reply, CliError> {
             day_bytes: stat.day_bytes,
         })
         .collect();
-    let listing = SERVER_STATISTICS.listing(statistics, &rows, &())?;
+    let listing = SERVER_STATISTICS.listing(statistics, &rows, &(), format)?;
     Ok(Reply::listing(listing))
 }
 
