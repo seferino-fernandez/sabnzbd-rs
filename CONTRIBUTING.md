@@ -59,8 +59,10 @@ point the rig at a real instance.
 Write commit messages and pull request titles as
 [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`,
 `docs:`, `chore:`): releases are cut by release-plz, which builds the
-changelog from them. Maintainers merge the standing release PR; you don't need
-to bump versions.
+changelog from them. Mark a breaking change with `!` (`feat!:`):
+`just semver-check` rejects one in `sabnzbd-core` when no commit since the last
+release is marked. Maintainers merge the standing release PR; you
+don't need to bump versions.
 
 ## Security
 
