@@ -93,6 +93,10 @@ async fn serve_stdio(client: SabnzbdClient, config: &McpConfig) -> anyhow::Resul
     let service = match tools.serve(rmcp::transport::io::stdio_pipes()).await {
         Ok(service) => service,
         Err(rmcp::service::ServerInitializeError::ConnectionClosed(_)) => return Ok(()),
+        // The library's error prints the whole message.
+        Err(rmcp::service::ServerInitializeError::ExpectedInitializeRequest(_)) => {
+            anyhow::bail!("the client's first message was not a request")
+        }
         Err(error) => return Err(error.into()),
     };
     match service.waiting().await? {

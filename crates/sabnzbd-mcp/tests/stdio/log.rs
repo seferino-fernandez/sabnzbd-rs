@@ -52,6 +52,30 @@ async fn an_unreadable_message_stays_out_of_the_log() -> anyhow::Result<()> {
     .await?
 }
 
+#[tokio::test]
+async fn a_first_message_that_is_not_a_request_stays_out_of_the_error() -> anyhow::Result<()> {
+    let config = tempfile::NamedTempFile::new()?;
+    let server = wiremock::MockServer::start().await;
+    let Subprocess {
+        mut child,
+        mut stdin,
+        stdout: _stdout,
+        logs,
+    } = Subprocess::spawn(server_command(&server, config.path(), KEY))?;
+    tokio::time::timeout(Duration::from_secs(15), async {
+        stdin
+            .write_all(br#"{"jsonrpc":"2.0","id":1,"result":{"password":"sentinel"}}"#)
+            .await?;
+        stdin.write_all(b"\n").await?;
+        ensure!(!child.wait().await?.success(), "the server accepted it");
+        let logs = logs.await??;
+        ensure!(logs.contains("first message was not a request"), "{logs}");
+        ensure!(!logs.contains("sentinel"), "{logs}");
+        Ok(())
+    })
+    .await?
+}
+
 async fn keys_stay_out_of_the_log(
     configure: fn(&mut Command) -> &mut Command,
 ) -> anyhow::Result<()> {
