@@ -6,13 +6,12 @@ use crate::{
     commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
     diagnostic::CliError,
     inputs::{self, LocalFilePath},
-    io::Io,
+    io::{Io, LocalZone},
     listing::{Paging, local_time, size},
     output::{self, ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text},
 };
 use clap::{ArgGroup, Args, Subcommand};
 use dangerous::{PreparedHistoryDangerous, Targets};
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::input;
@@ -252,7 +251,7 @@ impl PreparedHistory {
     pub(crate) async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        zone: &LocalZone,
         format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
@@ -286,7 +285,7 @@ impl PreparedHistory {
     }
 }
 
-const HISTORY_JOBS: TableSpec<HistoryJob, TimeZone> = TableSpec {
+const HISTORY_JOBS: TableSpec<HistoryJob, LocalZone> = TableSpec {
     table: &[
         TableColumn::new("completed_at", "Completed at", |job, zone| {
             Ok(local_time(job.completed_at, zone))
@@ -335,7 +334,7 @@ const HISTORY_JOBS: TableSpec<HistoryJob, TimeZone> = TableSpec {
 
 fn history_reply(
     history: &History,
-    zone: &TimeZone,
+    zone: &LocalZone,
     format: OutputFormat,
 ) -> Result<Reply, CliError> {
     let listing = HISTORY_JOBS.listing(history, &history.jobs, zone, format)?;

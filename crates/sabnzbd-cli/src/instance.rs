@@ -3,7 +3,6 @@
 use std::time::Duration;
 
 use clap::Subcommand;
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::{CategoryName, InstanceStatus, SabnzbdClient, StatusOptions, Warning, Warnings};
@@ -12,6 +11,7 @@ use serde_json::Value;
 use crate::{
     commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
     diagnostic::CliError,
+    io::LocalZone,
     listing,
     output::{self, ACCEPTANCE, CsvColumn, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec},
 };
@@ -178,7 +178,7 @@ impl InstanceCommand {
     pub(crate) async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        zone: &LocalZone,
         format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         let instance = client.instance();
@@ -290,7 +290,7 @@ impl InstanceWriteCall {
     }
 }
 
-const WARNINGS: TableSpec<Warning, TimeZone> = TableSpec {
+const WARNINGS: TableSpec<Warning, LocalZone> = TableSpec {
     table: &[
         TableColumn::new("logged_at", "Logged at", |warning, zone| {
             Ok(listing::local_time(warning.logged_at, zone))
@@ -323,14 +323,14 @@ const SCRIPTS: TableSpec<String> = TableSpec {
 
 fn warnings_reply(
     result: &Warnings,
-    zone: &TimeZone,
+    zone: &LocalZone,
     format: OutputFormat,
 ) -> Result<Reply, CliError> {
     let listing = WARNINGS.listing(result, &result.warnings, zone, format)?;
     Ok(Reply::listing(listing))
 }
 
-fn status_reply(status: &InstanceStatus, zone: &TimeZone) -> Result<Reply, CliError> {
+fn status_reply(status: &InstanceStatus, zone: &LocalZone) -> Result<Reply, CliError> {
     let Value::Object(settings) = serde_json::to_value(status)? else {
         return Err(anyhow::anyhow!("expected an instance status object").into());
     };
@@ -345,7 +345,7 @@ fn status_reply(status: &InstanceStatus, zone: &TimeZone) -> Result<Reply, CliEr
     Reply::key_value(status, rows)
 }
 
-fn status_value(name: &str, value: Value, zone: &TimeZone) -> Result<Value, CliError> {
+fn status_value(name: &str, value: Value, zone: &LocalZone) -> Result<Value, CliError> {
     Ok(match value {
         Value::Object(fields) => Value::Object(
             fields

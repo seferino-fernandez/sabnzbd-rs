@@ -5,13 +5,13 @@ mod write;
 
 use crate::commands::{CommandOutcome, Confirmation, ConfirmationRequirement};
 use crate::diagnostic::CliError;
+use crate::io::LocalZone;
 use crate::listing::{Paging, duration, local_time, size};
 use crate::output::{
     self, ACCEPTANCE, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec, model_text,
 };
 use clap::{Args, Subcommand};
 use dangerous::{DeleteArgs, PreparedQueueDangerous};
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::input::{
@@ -416,7 +416,7 @@ impl PreparedQueue {
     pub(crate) async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        zone: &LocalZone,
         format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
@@ -440,7 +440,7 @@ impl PreparedQueue {
     }
 }
 
-const QUEUE_JOBS: TableSpec<QueueJob, TimeZone> = TableSpec {
+const QUEUE_JOBS: TableSpec<QueueJob, LocalZone> = TableSpec {
     table: &[
         TableColumn::new("position", "Position", |job, _| {
             Ok(job.position.to_string())
@@ -511,7 +511,7 @@ const JOB_FILES: TableSpec<JobFile> = TableSpec {
     ]),
 };
 
-fn queue_reply(queue: &Queue, zone: &TimeZone, format: OutputFormat) -> Result<Reply, CliError> {
+fn queue_reply(queue: &Queue, zone: &LocalZone, format: OutputFormat) -> Result<Reply, CliError> {
     let banner = format!(
         "Queue: {} | {}/s | {} left",
         model_text(&queue.status)?,

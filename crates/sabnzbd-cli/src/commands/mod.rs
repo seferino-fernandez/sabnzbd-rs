@@ -15,7 +15,7 @@ use crate::{
     history::{HistoryCommand, PreparedHistory},
     instance::InstanceCommand,
     instance_config::{InstanceConfigCommand, PreparedInstanceConfig},
-    io::Io,
+    io::{Io, LocalZone},
     local_config,
     orphaned_jobs::{OrphanedJobsCommand, PreparedOrphanedJobs},
     output::{self, OutputFormat, Reply},
@@ -23,7 +23,6 @@ use crate::{
     servers::{PreparedServers, ServersCommand},
 };
 use clap::{Args, Subcommand};
-use jiff::tz::TimeZone;
 #[cfg(test)]
 use sabnzbd_core::Call;
 use sabnzbd_core::{Config, SabnzbdClient, SabnzbdClientBuilder, env::Env};
@@ -328,8 +327,7 @@ impl ConfiguredPlan {
                         config.http.request_timeout_secs.max(floor.as_secs());
                 }
                 let client = build_client(config)?;
-                let zone = io.time_zone().clone();
-                prepared.run(&client, &zone, format).await?
+                prepared.run(&client, io.time_zone(), format).await?
             }
         };
         #[cfg(any(test, debug_assertions))]
@@ -579,7 +577,7 @@ impl PreparedCall {
     async fn run(
         self,
         client: &SabnzbdClient,
-        zone: &TimeZone,
+        zone: &LocalZone,
         format: OutputFormat,
     ) -> Result<CommandOutcome, CliError> {
         match self {
