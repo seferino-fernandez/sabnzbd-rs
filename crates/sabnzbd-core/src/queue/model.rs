@@ -155,8 +155,10 @@ pub struct Queue {
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub quota_bytes: Option<u64>,
     /// Unused quota, precise to the last displayed digit in the instance's size text.
+    ///
+    /// Negative when more than the quota was downloaded.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
-    pub quota_left_bytes: Option<u64>,
+    pub quota_left_bytes: Option<i64>,
     /// Exact number of cached articles.
     pub cached_articles: u32,
     /// Cache size, precise to the last displayed digit in the instance's size text.

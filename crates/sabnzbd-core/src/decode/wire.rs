@@ -218,22 +218,15 @@ impl<'a> WireValue<'a> {
     }
 
     pub(crate) fn size_bytes(&self) -> Option<u64> {
+        size_text_bytes(&self.raw_scalar()?)
+    }
+
+    pub(crate) fn signed_size_bytes(&self) -> Option<i64> {
         let text = self.raw_scalar()?;
-        let mut parts = text.split_whitespace();
-        let number = parts.next()?;
-        let unit = match parts.next() {
-            None | Some("B") => 1,
-            Some("K" | "KB") => 1 << 10,
-            Some("M" | "MB") => 1 << 20,
-            Some("G" | "GB") => 1 << 30,
-            Some("T" | "TB") => 1 << 40,
-            Some("P" | "PB") => 1 << 50,
-            _ => return None,
-        };
-        if parts.next().is_some() {
-            return None;
+        match text.strip_prefix('-') {
+            Some(size) => 0_i64.checked_sub_unsigned(size_text_bytes(size)?),
+            None => size_text_bytes(&text)?.try_into().ok(),
         }
-        decimal_bytes(number, unit, false)
     }
 
     pub(crate) fn time_left(&self) -> Option<Duration> {
@@ -601,6 +594,24 @@ pub(crate) fn parse_truncated_bytes(text: &str) -> Option<u64> {
             .checked_div(10)?;
     }
     whole.checked_mul(unit)?.checked_add(carry)
+}
+
+fn size_text_bytes(text: &str) -> Option<u64> {
+    let mut parts = text.split_whitespace();
+    let number = parts.next()?;
+    let unit = match parts.next() {
+        None | Some("B") => 1,
+        Some("K" | "KB") => 1 << 10,
+        Some("M" | "MB") => 1 << 20,
+        Some("G" | "GB") => 1 << 30,
+        Some("T" | "TB") => 1 << 40,
+        Some("P" | "PB") => 1 << 50,
+        _ => return None,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    decimal_bytes(number, unit, false)
 }
 
 // Scale decimal wire values before rounding to the nearest byte. Keeping the

@@ -16,7 +16,7 @@ pub(crate) struct QueueStatusFields {
     pub(crate) completed_folder_free_bytes: u64,
     pub(crate) completed_folder_total_bytes: u64,
     pub(crate) quota_bytes: Option<u64>,
-    pub(crate) quota_left_bytes: Option<u64>,
+    pub(crate) quota_left_bytes: Option<i64>,
     pub(crate) cached_articles: u32,
     pub(crate) cache_bytes: u64,
     pub(crate) warning_count: u32,
@@ -26,11 +26,6 @@ pub(crate) struct QueueStatusFields {
 impl QueueStatusFields {
     pub(crate) fn from_wire(object: &WireObject<'_>) -> Decoded<Self> {
         let have_quota = object.boolean("have_quota")?;
-        let quota = |field| {
-            object
-                .optional(field, WireValue::size_bytes)
-                .map(|bytes| bytes.filter(|_| have_quota))
-        };
         Ok(Self {
             version: object.text("version")?,
             paused: object.boolean("paused")?,
@@ -43,8 +38,12 @@ impl QueueStatusFields {
             temporary_folder_total_bytes: object.scaled_bytes("diskspacetotal1", 1 << 30)?,
             completed_folder_free_bytes: object.scaled_bytes("diskspace2", 1 << 30)?,
             completed_folder_total_bytes: object.scaled_bytes("diskspacetotal2", 1 << 30)?,
-            quota_bytes: quota("quota")?,
-            quota_left_bytes: quota("left_quota")?,
+            quota_bytes: object
+                .optional("quota", WireValue::size_bytes)?
+                .filter(|_| have_quota),
+            quota_left_bytes: object
+                .optional("left_quota", WireValue::signed_size_bytes)?
+                .filter(|_| have_quota),
             cached_articles: object.count("cache_art")?,
             cache_bytes: object.size_bytes("cache_size")?,
             warning_count: object.count("have_warnings")?,

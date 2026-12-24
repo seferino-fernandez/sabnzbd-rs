@@ -166,6 +166,21 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
 }
 
 #[test]
+fn only_a_signed_size_may_be_below_zero() {
+    for (raw, signed, unsigned) in [
+        (r#""2.5 GB""#, Some(2_684_354_560), Some(2_684_354_560)),
+        (r#""-110 KB""#, Some(-112_640), None),
+        (r#""0 B""#, Some(0), Some(0)),
+        (r#""--110 KB""#, None, None),
+        (r#""-""#, None, None),
+    ] {
+        let value = parse_value(raw.as_bytes());
+        assert_eq!(value.signed_size_bytes(), signed, "{raw}");
+        assert_eq!(value.size_bytes(), unsigned, "{raw}");
+    }
+}
+
+#[test]
 fn text_accessors_return_what_the_instance_sent() {
     let url = "https://user:pw@example.com/feed?apikey=123&r=x y";
     let obj = parse_object(
