@@ -11,11 +11,13 @@ pub use model::{
     Priority, Queue, QueueJob, QueueJobStatus, QueueStatus, ScriptChoice,
 };
 
+use std::num::NonZeroUsize;
+
 use crate::form::{FormParams, FormValue};
 use crate::input::{NonBlank, NonEmpty, NzbUrl, PauseMinutes, SpeedLimit, SpeedLimitPercent};
 use crate::{
-    AddedJobs, Call, DeletedAllJobs, DeletedJobFiles, DeletedJobs, Error, JobFiles, JobPosition,
-    SabnzbdClient,
+    AddedJobs, Call, DeletedAllJobs, DeletedJobFiles, DeletedJobs, Error, JobFiles, JobFilesPage,
+    JobPosition, SabnzbdClient,
 };
 
 /// Lists and changes the queue through a borrowed client.
@@ -545,6 +547,29 @@ impl QueueHandle<'_> {
             .decode("files", wire::decode_files)
             .await
             .map(|job_files| JobFiles { job_files })
+    }
+
+    /// Returns one page of a queue job's files, and the number of files on all pages.
+    ///
+    /// Sends `get_files`, which always replies with every file of the job. Only the files from
+    /// `start` on, up to `limit`, are read, so a malformed file on another page does not fail the
+    /// call. An unknown job and a job with no files both have a total of zero.
+    ///
+    /// # Errors
+    /// Returns an [error common to every call](Error#errors-common-to-every-call).
+    #[doc(alias = "get_files")]
+    pub async fn files_page(
+        &self,
+        job: &JobId,
+        start: usize,
+        limit: NonZeroUsize,
+    ) -> Result<JobFilesPage, Error> {
+        self.client
+            .transport
+            .call(Call::QueueFiles)
+            .form(&FormParams::single("value", job))
+            .decode("files", |root| wire::decode_files_page(root, start, limit))
+            .await
     }
 
     /// Deletes the selected files of a job, and reports which IDs were not deleted.

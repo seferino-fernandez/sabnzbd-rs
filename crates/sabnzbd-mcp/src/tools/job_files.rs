@@ -1,9 +1,9 @@
 //! Job file tools for inspecting, reordering and deleting files within a queue job.
 
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroUsize};
 
 use sabnzbd_core::input::{FileEnd, NonEmpty};
-use sabnzbd_core::{Call, FileMove, JobFile, JobFileId, JobId, SabnzbdClient};
+use sabnzbd_core::{Call, FileMove, JobFileId, JobFilesPage, JobId, SabnzbdClient};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -29,12 +29,6 @@ struct ListJobFiles {
 
 const fn default_file_limit() -> usize {
     100
-}
-
-#[derive(Serialize, JsonSchema)]
-struct ListedJobFiles {
-    job_files: Vec<JobFile>,
-    total: usize,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -124,22 +118,13 @@ pub(super) fn register(registry: &mut ToolRegistry) {
 async fn list_job_files(
     client: &SabnzbdClient,
     params: ListJobFiles,
-) -> Result<ListedJobFiles, ToolError> {
-    if params.limit == 0 {
-        return Err("limit: expected at least one job file per page"
-            .to_owned()
-            .into());
-    }
-    let files = client.queue().files(&params.job_id).await?.job_files;
-    let total = files.len();
-    Ok(ListedJobFiles {
-        job_files: files
-            .into_iter()
-            .skip(params.start)
-            .take(params.limit)
-            .collect(),
-        total,
-    })
+) -> Result<JobFilesPage, ToolError> {
+    let limit = NonZeroUsize::new(params.limit)
+        .ok_or_else(|| "limit: expected at least one job file per page".to_owned())?;
+    Ok(client
+        .queue()
+        .files_page(&params.job_id, params.start, limit)
+        .await?)
 }
 
 async fn move_job_files(client: &SabnzbdClient, params: MoveJobFiles) -> Result<(), ToolError> {
