@@ -199,10 +199,13 @@ impl<'a> WireValue<'a> {
         parse_truncated_bytes(&self.raw_scalar()?)
     }
 
-    pub(crate) fn ratio(&self) -> Option<(u32, u32)> {
+    /// A position such as `03/12`, or a bare `3` when the total is not known.
+    pub(crate) fn position(&self) -> Option<(u32, Option<u32>)> {
         let text = self.raw_str()?;
-        let (done, total) = text.split_once('/')?;
-        Some((done.parse().ok()?, total.parse().ok()?))
+        Some(match text.split_once('/') {
+            Some((current, total)) => (current.parse().ok()?, Some(total.parse().ok()?)),
+            None => (text.parse().ok()?, None),
+        })
     }
 
     pub(crate) fn scaled_bytes(&self, unit: u64) -> Option<u64> {

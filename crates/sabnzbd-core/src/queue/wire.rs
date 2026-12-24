@@ -106,9 +106,9 @@ fn decode_job(job: &WireObject<'_>) -> Decoded<QueueJob> {
 }
 
 fn direct_unpack(value: &WireValue<'_>) -> Option<DirectUnpack> {
-    let (unpacked_volumes, total_volumes) = value.ratio()?;
+    let (current_volume, total_volumes) = value.position()?;
     Some(DirectUnpack {
-        unpacked_volumes,
+        current_volume,
         total_volumes,
     })
 }

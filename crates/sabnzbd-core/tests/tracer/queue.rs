@@ -216,7 +216,6 @@ async fn numeric_boolean_and_absence_encodings() {
     let second = &queue.jobs[1];
     assert_eq!(second.password, None);
     assert_eq!(second.script, None);
-    assert_eq!(second.direct_unpack, None);
     assert_eq!(second.time_left.as_secs(), 97445);
     assert_eq!(second.average_age, Some(SignedDuration::from_hours(2)));
     assert_eq!(second.added_at.unwrap().to_string(), "1970-01-01T00:00:01Z");
@@ -305,8 +304,16 @@ async fn transient_states_labels_and_public_json_round_trip() {
     assert_eq!(first.priority, Priority::Unrecognized("0".into()));
     assert_eq!(first.post_processing_level, PostProcessingLevel::Repair);
     let progress = first.direct_unpack.as_ref().unwrap();
-    assert_eq!((progress.unpacked_volumes, progress.total_volumes), (2, 11));
+    assert_eq!(
+        (progress.current_volume, progress.total_volumes),
+        (2, Some(11))
+    );
     let second = &queue.jobs[1];
+    let unmatched = second.direct_unpack.as_ref().unwrap();
+    assert_eq!(
+        (unmatched.current_volume, unmatched.total_volumes),
+        (3, None)
+    );
     assert_eq!(second.status, QueueJobStatus::Fetching);
     assert_eq!(second.priority, Priority::Repair);
     assert_eq!(second.post_processing_level, PostProcessingLevel::Unpack);
@@ -332,8 +339,13 @@ async fn transient_states_labels_and_public_json_round_trip() {
     assert_eq!(value["jobs"][1]["post_processing_level"], "unpack");
     assert_eq!(
         value["jobs"][0]["direct_unpack"],
-        json!({"unpacked_volumes":2,"total_volumes":11})
+        json!({"current_volume":2,"total_volumes":11})
     );
+    assert_eq!(
+        value["jobs"][1]["direct_unpack"],
+        json!({"current_volume":3,"total_volumes":null})
+    );
+    assert_eq!(value["jobs"][2]["direct_unpack"], Value::Null);
     assert_eq!(serde_json::from_value::<Queue>(value).unwrap(), queue);
     let unknown = list_reply(NO_PAUSE, KEY).await.unwrap();
     assert_eq!(

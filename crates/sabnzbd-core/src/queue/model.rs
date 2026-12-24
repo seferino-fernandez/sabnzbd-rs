@@ -261,10 +261,15 @@ pub struct QueueJob {
 )]
 #[non_exhaustive]
 pub struct DirectUnpack {
-    /// Exact number of unpacked volumes.
-    pub unpacked_volumes: u32,
-    /// Exact total number of volumes.
-    pub total_volumes: u32,
+    /// Volume of the current archive set being unpacked, counted from one.
+    ///
+    /// Zero until unpacking starts.
+    pub current_volume: u32,
+    /// Volumes known in the current archive set.
+    ///
+    /// `None` when the instance has not matched the volumes to a set, as with obfuscated file names.
+    #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
+    pub total_volumes: Option<u32>,
 }
 
 /// The instance's default category or a user-chosen category name.

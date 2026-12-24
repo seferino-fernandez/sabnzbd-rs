@@ -126,7 +126,7 @@ fn public_objects_are_closed_and_only_absent_parts_are_optional() -> Result<(), 
         "average_age_seconds",
         "added_at",
     ])?;
-    object::<models::DirectUnpack>(&[])?;
+    object::<models::DirectUnpack>(&["total_volumes"])?;
     object::<models::JobFile>(&["age_seconds", "par2_set"])?;
     object::<models::History>(&[])?;
     object::<models::HistoryJob>(&[

@@ -78,11 +78,11 @@ fn absence_sentinels_cover_null_false_and_placeholder_strings() {
 }
 
 #[test]
-fn numeric_boolean_and_ratio_scalars_decode_mixed_wire_encodings() {
+fn numeric_and_boolean_scalars_decode_mixed_wire_encodings() {
     let obj = parse_object(
         br#"{
             "bt": true, "bf": false, "b1": 1, "b0": 0, "bs1": "1", "bs0": "0", "bbad": "yes",
-            "u": "42", "s": -1, "c": 7, "ratio": "3/12", "bad_ratio": "3"
+            "u": "42", "s": -1, "c": 7
         }"#,
     );
 
@@ -98,8 +98,19 @@ fn numeric_boolean_and_ratio_scalars_decode_mixed_wire_encodings() {
     assert_eq!(obj.unsigned("u"), Ok(42));
     assert_eq!(obj.signed("s"), Ok(-1));
     assert_eq!(obj.count("c"), Ok(7));
-    assert_eq!(obj.field("ratio").unwrap().ratio(), Some((3, 12)));
-    assert_eq!(obj.field("bad_ratio").unwrap().ratio(), None);
+}
+
+#[test]
+fn position_reads_a_volume_with_or_without_its_total() {
+    for (raw, expected) in [
+        (r#""03/12""#, Some((3, Some(12)))),
+        (r#""3""#, Some((3, None))),
+        (r#""0""#, Some((0, None))),
+        (r#""3/""#, None),
+        (r#""unknown""#, None),
+    ] {
+        assert_eq!(parse_value(raw.as_bytes()).position(), expected, "{raw}");
+    }
 }
 
 #[test]
