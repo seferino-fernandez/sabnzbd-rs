@@ -82,6 +82,12 @@ jobs:
             - name: Run tests (default features)
               run: cargo nextest run --profile ci --locked --workspace
 
+            - name: Run core tests without TLS
+              run: cargo nextest run --profile ci --locked -p sabnzbd-core --no-default-features --features config
+
+            - name: Run core tests with native TLS only
+              run: cargo nextest run --profile ci --locked -p sabnzbd-core --no-default-features --features native-tls,config
+
             - name: Run doc tests
               run: cargo test --locked --workspace --doc
 
