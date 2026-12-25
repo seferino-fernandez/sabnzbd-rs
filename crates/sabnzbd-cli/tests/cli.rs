@@ -2564,6 +2564,7 @@ async fn logging_ladder_and_precedence() {
         ("", true, None, None, true, true, true),
         ("", true, Some("info"), None, true, true, false),
         ("-q", true, Some("debug"), None, false, false, false),
+        ("-vv", false, None, Some(" "), true, true, false),
         (
             "-q",
             true,

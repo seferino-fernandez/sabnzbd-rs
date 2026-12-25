@@ -24,6 +24,11 @@ async fn tool_results_stay_out_of_the_log_when_rust_log_asks_for_everything() ->
 }
 
 #[tokio::test]
+async fn a_blank_rust_log_keeps_the_default_level() -> anyhow::Result<()> {
+    keys_stay_out_of_the_log(|command| command.env("RUST_LOG", "")).await
+}
+
+#[tokio::test]
 async fn an_unreadable_message_stays_out_of_the_log() -> anyhow::Result<()> {
     let config = tempfile::NamedTempFile::new()?;
     let server = wiremock::MockServer::start().await;
