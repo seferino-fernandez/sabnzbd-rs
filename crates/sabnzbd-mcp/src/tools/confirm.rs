@@ -175,6 +175,13 @@ async fn ask(
     form: ElicitRequestParams,
     context: &RequestContext<RoleServer>,
 ) -> Result<ElicitResult, ServiceError> {
+    let cancelled = || Some("the call was cancelled".to_owned());
+    // Messages to the client have no fixed order. The withdrawal could overtake a form sent now.
+    if context.ct.is_cancelled() {
+        return Err(ServiceError::Cancelled {
+            reason: cancelled(),
+        });
+    }
     let request = context
         .peer
         .send_request_with_option(
@@ -187,12 +194,13 @@ async fn ask(
         // The cancellation wins over an answer that arrives with it.
         biased;
         () = context.ct.cancelled() => {
-            let reason = Some("the call was cancelled".to_owned());
             context
                 .peer
-                .notify_cancelled(CancelledNotificationParam::new(Some(id), reason.clone()))
+                .notify_cancelled(CancelledNotificationParam::new(Some(id), cancelled()))
                 .await?;
-            return Err(ServiceError::Cancelled { reason });
+            return Err(ServiceError::Cancelled {
+                reason: cancelled(),
+            });
         }
         reply = request.await_response() => reply?,
     };
