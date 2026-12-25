@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Permanently delete history records. A job in post-processing stays even when SABnzbd accepts its deletion. With --all, deletion reaches the archive too.
+Permanently delete history records. A job in post-processing stays even when SABnzbd accepts its deletion. With --all, deletion reaches the archive too. List with the same --search first, with and without --archive, to see what it matches.
 
 SABnzbd reports only whether it accepted the request.
 
@@ -23,7 +23,7 @@ Options:
           Select completed jobs only. Requires --all
 
       --search <TEXT>
-          Match job names, with '*' and space as wildcards. Requires --all
+          Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name and a trailing '$' its end. Requires --all
 
       --delete-files
           Also remove files left in the temporary folder. Completed downloads stay. The instance ignores this flag with --all --completed

@@ -34,7 +34,9 @@ impl HistoryQuery {
 
     /// Narrows the listing to jobs whose name matches.
     ///
-    /// The instance treats `*` and space as wildcards.
+    /// The instance treats `*`, `%` and space as any text, and `_` as any one character. A leading
+    /// `^` matches the start of the name, and without one a trailing `$` matches its end. None of
+    /// these characters can be searched for literally.
     pub fn search(mut self, text: impl Into<String>) -> Self {
         self.search = Some(text.into());
         self
@@ -128,9 +130,10 @@ impl HistoryBulkFilter {
 
     /// Narrows the selection to jobs whose name matches.
     ///
-    /// The instance treats `*` and space as wildcards. [`NonBlank::new`] refuses an empty or
-    /// whitespace-only search because an empty filter would select every job eligible under the
-    /// status selector.
+    /// The search has the syntax of [`HistoryQuery::search`], so `my_show` also selects `my.show`.
+    /// List the history and the archive with the same search first to see what it selects.
+    /// [`NonBlank::new`] refuses an empty or whitespace-only search because an empty filter would
+    /// select every job eligible under the status selector.
     pub fn search(mut self, text: NonBlank) -> Self {
         self.search = Some(text);
         self

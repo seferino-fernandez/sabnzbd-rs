@@ -24,7 +24,7 @@ pub(crate) struct Targets {
     /// Select completed jobs only. Requires --all.
     #[arg(long, requires = "all", conflicts_with = "jobs")]
     completed: bool,
-    /// Match job names, with '*' and space as wildcards. Requires --all.
+    /// Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name and a trailing '$' its end. Requires --all.
     #[arg(long, requires = "all", conflicts_with = "jobs", value_name = "TEXT")]
     search: Option<String>,
 }

@@ -372,7 +372,7 @@ expression: list
             "description": "Selects only failed or only completed jobs. Omitted, every history job is eligible."
           },
           "search": {
-            "description": "Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.",
+            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and a trailing $ matches its end. Listing with the same search first shows what it matches. Omitted, all names match.",
             "type": [
               "string",
               "null"
@@ -485,7 +485,7 @@ expression: list
             "description": "Selects only failed or only completed jobs. Omitted, every history job is eligible."
           },
           "search": {
-            "description": "Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.",
+            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and a trailing $ matches its end. Listing the history and the archive with the same search first shows what it matches. Omitted, all names match.",
             "type": [
               "string",
               "null"
@@ -819,7 +819,7 @@ expression: list
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Lists history jobs, including jobs in post-processing, and returns matching jobs with the instance's count in job_count. The default page holds up to 20 jobs and omits stage logs. Search treats asterisks and spaces as wildcards, and setting archive searches only the archive. The failed_only argument is the same filter as statuses holding only failed, and the two cannot be given together.",
+      "description": "Lists history jobs, including jobs in post-processing, and returns matching jobs with the instance's count in job_count. The default page holds up to 20 jobs and omits stage logs. Search treats asterisks, percent signs, underscores and spaces as wildcards, and setting archive searches only the archive. The failed_only argument is the same filter as statuses holding only failed, and the two cannot be given together.",
       "inputSchema": {
         "$defs": {
           "HistoryJobStatus": {
@@ -886,7 +886,7 @@ expression: list
             "type": "integer"
           },
           "search": {
-            "description": "Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.",
+            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and a trailing $ matches its end. Omitted, all names match.",
             "type": [
               "string",
               "null"

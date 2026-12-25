@@ -40,8 +40,8 @@ impl SabnzbdClient {
 impl HistoryHandle<'_> {
     /// Returns the matching history jobs, including jobs in post-processing.
     ///
-    /// Sends `history`. An unset limit asks for all matches. Search treats `*` and space as
-    /// wildcards. Use [`HistoryQuery::archive`] to list the archive instead.
+    /// Sends `history`. An unset limit asks for all matches. See [`HistoryQuery::search`] for the
+    /// search syntax. Use [`HistoryQuery::archive`] to list the archive instead.
     ///
     /// # Errors
     /// Returns an [error common to every call](Error#errors-common-to-every-call).
@@ -62,7 +62,7 @@ impl HistoryHandle<'_> {
     /// Returns the matching history jobs, or `None` when nothing has changed.
     ///
     /// Sends `history` with `last_history_update`. Pass [`History::change_counter`] from the
-    /// previous listing of the same query. See [`Self::list`] for the search syntax.
+    /// previous listing of the same query.
     ///
     /// # Errors
     /// Returns an [error common to every call](Error#errors-common-to-every-call).
@@ -89,6 +89,9 @@ impl HistoryHandle<'_> {
     ///
     /// Sends `history/delete` with `archive=0`. Success means the instance accepted the call.
     /// Deleting a job in post-processing succeeds without removing the job.
+    ///
+    /// When [`DeleteOptions::delete_files`] is set, the instance also removes what failed jobs
+    /// left in the temporary folder. Files in the completed folder stay.
     ///
     /// # Errors
     /// Returns an [error common to every call](Error#errors-common-to-every-call).

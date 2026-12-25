@@ -281,6 +281,8 @@ impl DeleteOptions {
     }
 
     /// Requests that the jobs' downloaded files are deleted too.
+    ///
+    /// For history jobs, this covers only what failed jobs left in the temporary folder.
     pub fn delete_files(mut self) -> Self {
         self.delete_files = true;
         self
