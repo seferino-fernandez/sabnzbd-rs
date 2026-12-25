@@ -315,6 +315,7 @@ async fn invalid_object_changes_send_nothing() {
         "expected whole seconds" => timeout(std::time::Duration::from_millis(1).try_into()?),
         "expected whole days" => retention(std::time::Duration::from_secs(1).try_into()?),
         "expected a leading number representable in bytes" => quota(serde_json::from_str(r#""unlimited""#).unwrap()),
+        "expected a leading number representable in bytes" => quota(serde_json::from_str(r#""-1""#).unwrap()),
     );
     invalid_changes!(save_sorter, SorterChanges,
         "expected a name other than a default-category keyword" => categories(vec![input::CategoryName::named("*")?]),
@@ -657,6 +658,32 @@ async fn server_text_that_looks_like_an_empty_marker_is_kept() {
     assert_eq!(server.quota.as_ref().unwrap().as_str(), "None");
     assert_eq!(server.tls_ciphers.as_deref(), Some("none"));
     assert_eq!(server.account_expiration_date.as_deref(), Some("-"));
+}
+
+#[tokio::test]
+async fn a_stored_quota_with_an_amount_is_sent_back_as_it_is() {
+    let saved = capture("65-config-resets/03-set-config-server-same-quota.json").unwrap();
+    for (text, sent) in [
+        ("up to 5 M", "&quota=up+to+5+M"),
+        (".5T", "&quota=.5T"),
+        ("0", "&quota=0"),
+    ] {
+        let server = server_for(ResponseTemplate::new(200).set_body_bytes(saved.clone())).await;
+        let quota = serde_json::from_value::<ServerQuota>(text.into()).unwrap();
+        SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+            .build()
+            .unwrap()
+            .instance_config()
+            .save_server(
+                &input::ConfigEntryName::new("quotanews").unwrap(),
+                &ServerChanges::new().quota(quota),
+            )
+            .await
+            .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        let body = String::from_utf8_lossy(&requests[0].body);
+        assert!(body.contains(sent), "{body}");
+    }
 }
 
 #[tokio::test]

@@ -190,8 +190,12 @@ change_builder! {
 
 impl ServerChanges {
     /// Refuses a quota without an amount, which one read from an instance can be.
+    ///
+    /// Text such as `up to 5 M` passes, because the instance finds an amount in it.
     pub(super) fn check_quota(&self) -> Result<(), InvalidInput> {
-        if let Some(QuotaChange::Set(quota)) = &self.quota {
+        if let Some(QuotaChange::Set(quota)) = &self.quota
+            && quota.bytes() == 0
+        {
             ServerQuota::new(quota.as_str())?;
         }
         Ok(())
