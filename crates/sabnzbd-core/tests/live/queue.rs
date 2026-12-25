@@ -4,9 +4,9 @@ use super::{
     rig::{Live, Result},
 };
 use sabnzbd_core::{
-    AddOptions, CategoryName, CredentialKind, DeleteOptions, FileMove, JobId, MiscSettings,
-    OnFinishAction, PostProcessingLevel, Priority, QueueDeleteAll, QueueJob, QueueJobStatus,
-    QueueQuery, QueueSortKey, Section, SortDirection, WritableSetting,
+    AddOptions, CategoryName, CredentialKind, DeleteOptions, FileMove, JobFileId, JobId,
+    MiscSettings, OnFinishAction, PostProcessingLevel, Priority, QueueDeleteAll, QueueJob,
+    QueueJobStatus, QueueQuery, QueueSortKey, Section, SortDirection, WritableSetting,
     input::{self, NonBlank, NonEmpty},
 };
 use std::{
@@ -389,39 +389,38 @@ pub(super) async fn lists_files(live: &Live<'_>) -> Result<()> {
     Ok(())
 }
 
+async fn file_ids(live: &Live<'_>, id: &JobId) -> Result<Vec<JobFileId>> {
+    let files = live.client.queue().files(id).await?.job_files;
+    Ok(files.into_iter().map(|file| file.id).collect())
+}
+
+/// Adds a job and returns its ID and the IDs of its two files.
+async fn add_two_files(live: &Live<'_>, name: &str) -> Result<(JobId, [JobFileId; 2])> {
+    let id = add_paused(live, name).await?;
+    let files = <[JobFileId; 2]>::try_from(file_ids(live, &id).await?)
+        .map_err(|files| format!("expected two files, got {files:?}"))?;
+    Ok((id, files))
+}
+
 pub(super) async fn deletes_files(live: &Live<'_>) -> Result<()> {
-    let queue = live.client.queue();
-    let id = add_paused(live, "Live.Files.Delete").await?;
-    let files = queue.files(&id).await?.job_files;
-    let [first, second] = files.as_slice() else {
-        return Err(format!("expected two files, got {files:?}").into());
-    };
-    let deleted = queue
-        .delete_files(&id, &NonEmpty::one(first.id.clone()))
+    let (id, [first, second]) = add_two_files(live, "Live.Files.Delete").await?;
+    let deleted = live
+        .client
+        .queue()
+        .delete_files(&id, &NonEmpty::one(first.clone()))
         .await?
         .deleted_job_file_ids;
-    assert_eq!(deleted, slice::from_ref(&first.id));
-    let left = queue.files(&id).await?.job_files;
-    assert!(left.iter().map(|file| &file.id).eq([&second.id]));
+    assert_eq!(deleted, [first]);
+    assert_eq!(file_ids(live, &id).await?, [second]);
     Ok(())
 }
 
 pub(super) async fn moves_files(live: &Live<'_>) -> Result<()> {
-    let queue = live.client.queue();
-    let id = add_paused(live, "Live.Files.Move").await?;
-    let files = queue.files(&id).await?.job_files;
-    let [first, second] = files.as_slice() else {
-        return Err(format!("expected two files, got {files:?}").into());
-    };
-    queue
-        .move_files(&id, &NonEmpty::one(first.id.clone()), FileMove::Bottom)
+    let (id, [first, second]) = add_two_files(live, "Live.Files.Move").await?;
+    live.client
+        .queue()
+        .move_files(&id, &NonEmpty::one(first.clone()), FileMove::Bottom)
         .await?;
-    let after = queue.files(&id).await?.job_files;
-    assert!(
-        after
-            .iter()
-            .map(|file| &file.id)
-            .eq([&second.id, &first.id])
-    );
+    assert_eq!(file_ids(live, &id).await?, [second, first]);
     Ok(())
 }
