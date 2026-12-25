@@ -20,7 +20,6 @@ use std::ffi::{OsStr, OsString};
 use std::io;
 use std::num::NonZeroU32;
 use std::path::PathBuf;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use wiremock::{
@@ -34,20 +33,9 @@ struct CliRun {
     io: Io,
 }
 
-/// Shared empty config file used by default in-process tests so `sabnzbd-core`'s
-/// platform `dirs::config_dir()` lookup never reads the developer's personal config.
-#[expect(
-    clippy::unwrap_used,
-    reason = "the test-owned empty default config write must succeed"
-)]
-fn empty_config_path() -> &'static PathBuf {
-    static PATH: OnceLock<PathBuf> = OnceLock::new();
-    PATH.get_or_init(|| {
-        let path = unique_temp_path("empty-default").with_extension("toml");
-        std::fs::write(&path, "").unwrap();
-        path
-    })
-}
+/// The config file of a test that names none, so that `sabnzbd-core`'s platform
+/// `dirs::config_dir()` lookup never reads the developer's personal config.
+const EMPTY_CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/empty-config.toml");
 
 impl CliRun {
     fn new() -> Self {
@@ -60,10 +48,7 @@ impl CliRun {
                     "XDG_CONFIG_HOME".into(),
                     "/nonexistent/sabnzbd-cli-tests".into(),
                 ),
-                (
-                    "SABNZBD_CONFIG".into(),
-                    empty_config_path().to_string_lossy().into_owned(),
-                ),
+                ("SABNZBD_CONFIG".into(), EMPTY_CONFIG.into()),
             ]),
             io: Io::in_memory(),
         }
@@ -2546,12 +2531,12 @@ async fn startup_diagnostics_keep_credentials_out_of_logs() {
         .arg("--config")
         .arg(&config)
         .env("SABNZBD_API_KEY", TEST_KEY)
-        .args(["version", "-v", "--base-url", &address])
+        .args(["version", "-vv", "--base-url", &address])
         .run()
         .await
         .code(1)
         .stdout("")
-        .stderr(contains("invalid base url"));
+        .stderr(contains("starting command").and(contains("invalid base url")));
     let stderr = String::from_utf8_lossy(&assertion.get_output().stderr);
     for secret in [TEST_KEY, "password", "query-secret"] {
         assert!(!stderr.contains(secret), "{stderr}");
