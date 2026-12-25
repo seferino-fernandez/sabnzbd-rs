@@ -237,8 +237,8 @@ impl InstanceConfigQuery {
     }
     /// Selects a setting or object in the selected section.
     ///
-    /// [`InstanceConfigHandle::get`] refuses a blank name, and a name without a section. It looks a
-    /// category up in lowercase, as the instance stores it.
+    /// [`InstanceConfigHandle::get`] refuses a blank name, and a name without a section. When no
+    /// category has the name as given, it asks again for the name in lowercase.
     #[doc(alias = "keyword")]
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
@@ -263,9 +263,22 @@ impl InstanceConfigQuery {
                     what: NotFoundKind::Setting,
                 });
             }
-            form.push_raw("keyword", entry_name(section, name));
+            form.push("keyword", name);
         }
         Ok(form)
+    }
+
+    /// The same query with the category name in lowercase, when that is another name.
+    ///
+    /// The instance matches a name exactly. It stores categories saved through it in lowercase, but
+    /// keeps the letter case of one written into its configuration file.
+    fn in_lowercase(&self) -> Option<Self> {
+        let name = self.name.as_ref()?;
+        let lowercase = name.to_lowercase();
+        (self.section == Some(Section::Categories) && lowercase != *name).then(|| Self {
+            name: Some(lowercase),
+            ..self.clone()
+        })
     }
 }
 
@@ -292,18 +305,15 @@ impl SabnzbdClient {
     }
 }
 
-/// The instance stores category names in lowercase and matches them exactly.
-fn entry_name(section: Section, name: &str) -> String {
-    if section == Section::Categories {
+fn named_form(section: Section, parameter: &'static str, name: &ConfigEntryName) -> FormParams {
+    let name = name.as_str();
+    let name = if section == Section::Categories {
         name.to_lowercase()
     } else {
         name.to_owned()
-    }
-}
-
-fn named_form(section: Section, parameter: &'static str, name: &ConfigEntryName) -> FormParams {
+    };
     let mut form = FormParams::single("section", section.as_str());
-    form.push_raw(parameter, entry_name(section, name.as_str()));
+    form.push_raw(parameter, name);
     form
 }
 
@@ -335,8 +345,9 @@ impl InstanceConfigHandle<'_> {
 
     /// Returns the selected part of the instance configuration.
     ///
-    /// Sends `get_config`. If the default category was removed outside core, reading the
-    /// category list rebuilds the built-in categories.
+    /// Sends `get_config`, and once more for a category that only exists in lowercase. If the
+    /// default category was removed outside core, reading the category list rebuilds the built-in
+    /// categories.
     ///
     /// # Errors
     /// Returns [`Error::InvalidInput`] when the query has a blank name, or a name without a section.
@@ -347,6 +358,16 @@ impl InstanceConfigHandle<'_> {
     /// returned.
     #[doc(alias = "get_config")]
     pub async fn get(&self, query: &InstanceConfigQuery) -> Result<InstanceConfig, Error> {
+        let found = self.read(query).await;
+        if matches!(found, Err(Error::NotFound { .. }))
+            && let Some(lowercase) = query.in_lowercase()
+        {
+            return self.read(&lowercase).await;
+        }
+        found
+    }
+
+    async fn read(&self, query: &InstanceConfigQuery) -> Result<InstanceConfig, Error> {
         let form = query.form()?;
         self.client
             .transport

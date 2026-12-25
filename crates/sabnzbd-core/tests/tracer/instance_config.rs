@@ -7,7 +7,7 @@ use sabnzbd_core::{
 use sabnzbd_core::{CategoryChanges, RssFeedChanges, ServerChanges, SorterChanges};
 use serde_json::Value;
 use std::future::Future;
-use wiremock::{MockServer, ResponseTemplate};
+use wiremock::{Mock, MockServer, ResponseTemplate, matchers::body_string_contains};
 
 async fn read(bytes: &[u8], query: &InstanceConfigQuery) -> Result<InstanceConfig, Error> {
     let server = server_for(ResponseTemplate::new(200).set_body_bytes(bytes)).await;
@@ -595,6 +595,38 @@ async fn flat_settings_apply_table_kinds_and_drop_unknowns() {
         matches!(error, Error::Deserialization {call:Call::InstanceConfigGet, source,..}
         if source.to_string() == "invalid or missing field port")
     );
+}
+
+#[tokio::test]
+async fn a_category_is_read_by_its_exact_name_before_the_lowercase_one() {
+    let query = InstanceConfigQuery::new()
+        .section(Section::Categories)
+        .name("TV");
+    for (stored, requests) in [("keyword=TV", 1), ("keyword=tv", 2)] {
+        let server = MockServer::start().await;
+        for (keyword, reply) in [
+            (stored, "60-config/17-get-config-category-by-name.json"),
+            (
+                "section=categories",
+                "67-odd-values/09-get-config-category-other-case.json",
+            ),
+        ] {
+            Mock::given(body_string_contains(keyword))
+                .respond_with(ResponseTemplate::new(200).set_body_bytes(capture(reply).unwrap()))
+                .mount(&server)
+                .await;
+        }
+        let config = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+            .build()
+            .unwrap()
+            .instance_config()
+            .get(&query)
+            .await
+            .unwrap();
+        assert_eq!(config.categories.unwrap().len(), 1, "{stored}");
+        let received = server.received_requests().await.unwrap();
+        assert_eq!(received.len(), requests, "{stored}");
+    }
 }
 
 #[tokio::test]

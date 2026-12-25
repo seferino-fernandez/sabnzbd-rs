@@ -691,7 +691,7 @@ const ROWS: &[Row] = &[
         instance_config.get(
             &InstanceConfigQuery::new()
                 .section(Section::Categories)
-                .name("TV")
+                .name("tv")
         )
     ),
     form_row!(
@@ -1306,7 +1306,7 @@ const ROWS: &[Row] = &[
         "&cat=tv&archive=0&limit=100",
         history.list(
             &HistoryQuery::new()
-                .categories([input::CategoryFilter::new("tv")?])
+                .categories([input::CategoryFilter::new("TV")?])
                 .limit(input::list_limit(100)?)
         )
     ),
@@ -1483,7 +1483,7 @@ const ROWS: &[Row] = &[
         "queue",
         "30-queue/22-queue-cat.json",
         "&cat=tv",
-        queue.list(&QueueQuery::new().categories([input::CategoryFilter::new("tv")?]))
+        queue.list(&QueueQuery::new().categories([input::CategoryFilter::new("TV")?]))
     ),
     form_row!(
         "priorities",

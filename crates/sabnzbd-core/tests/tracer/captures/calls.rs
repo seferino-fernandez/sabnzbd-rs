@@ -237,11 +237,12 @@ async fn config(client: &SabnzbdClient, record: &Record) -> Reply {
             if let Some(name) = section {
                 query = query.section(serde_json::from_value(serde_json::json!(name))?);
                 if let Some(keyword) = record.param("keyword") {
-                    // A valid selector reaches the mock even for a missing-setting reply.
-                    query = query.name(if keyword == "bogus" {
-                        "history_limit"
-                    } else {
-                        keyword
+                    query = query.name(match keyword {
+                        // A valid selector reaches the mock even for a missing-setting reply.
+                        "bogus" => "history_limit",
+                        // Any other letter case sends a second request.
+                        "Movies" => "movies",
+                        _ => keyword,
                     });
                 }
             }

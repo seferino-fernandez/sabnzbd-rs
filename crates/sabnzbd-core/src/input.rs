@@ -418,13 +418,15 @@ text_input!(CategoryName);
 pub struct CategoryFilter(CategoryName);
 
 impl CategoryFilter {
-    /// Parses a category for use in a listing filter.
+    /// Parses a category for use in a listing filter, and puts it in lowercase.
+    ///
+    /// The instance gives jobs their category in lowercase and compares the filter exactly.
     ///
     /// # Errors
     /// Returns [`InvalidInput`](crate::InvalidInput) when [`CategoryName::new`] refuses the
     /// name or it contains a comma, which separates categories in the filter.
     pub fn new(name: impl Into<String>) -> Result<Self, crate::InvalidInput> {
-        let name = CategoryName::new(name)?;
+        let name = CategoryName::new(name.into().to_lowercase())?;
         if name.as_str().contains(',') {
             return Err(crate::InvalidInput::new(
                 "a filter name cannot contain a comma",
