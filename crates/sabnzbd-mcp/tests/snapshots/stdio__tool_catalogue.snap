@@ -702,7 +702,7 @@ expression: list
         "additionalProperties": false,
         "properties": {
           "name": {
-            "description": "A setting name, or a server, category, RSS feed or sorter name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned.",
+            "description": "A setting name, or a server, category, RSS feed or sorter name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned. A blank name is refused.",
             "type": [
               "string",
               "null"
