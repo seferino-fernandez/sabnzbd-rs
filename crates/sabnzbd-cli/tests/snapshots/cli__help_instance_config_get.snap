@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Read all configuration, one section, or one named entry. Reading the category list rebuilds the built-in categories if the default category was removed outside this toolkit.
+Read all configuration, one section, or one named entry. Reading the category list rebuilds the built-in categories if the default category was removed outside this toolkit. Tables and CSV number an RSS feed's filters in evaluation order, so filters.1.text is the text of the first filter.
 
 Usage: sabnzbd instance-config get [OPTIONS] [SECTION] [NAME]
 

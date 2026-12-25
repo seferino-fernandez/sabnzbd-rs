@@ -13,7 +13,7 @@ use sabnzbd_core::{
     InstanceConfig, InstanceConfigQuery, MiscSettings, SabnzbdClient, Section, SettingChange,
     WritableSetting,
 };
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use self::changes::{NamedEntry, QUOTA_CAVEAT, SaveCategory, SaveRssFeed, SaveServer, SaveSorter};
 use self::named::{PreparedNamedConfig, named_confirmation};
@@ -33,7 +33,7 @@ use crate::{
 pub(crate) enum InstanceConfigCommand {
     #[command(
         about = "Read all configuration, one section, or one named entry.",
-        long_about = "Read all configuration, one section, or one named entry. Reading the category list rebuilds the built-in categories if the default category was removed outside this toolkit.",
+        long_about = "Read all configuration, one section, or one named entry. Reading the category list rebuilds the built-in categories if the default category was removed outside this toolkit. Tables and CSV number an RSS feed's filters in evaluation order, so filters.1.text is the text of the first filter.",
         after_help = "Examples:\n  sabnzbd instance-config get\n  sabnzbd instance-config get misc history_limit\n  sabnzbd instance-config get servers --output csv"
     )]
     Get {
@@ -442,22 +442,25 @@ fn config_reply(config: &InstanceConfig, format: OutputFormat) -> Result<Reply, 
     if matches!(format, OutputFormat::Json) {
         return Ok(Reply::listing(Listing::json(config)?));
     }
-    let raw = serde_json::to_value(config)?;
-    let sections = raw.as_object().context("expected a configuration object")?;
+    let Value::Object(sections) = serde_json::to_value(config)? else {
+        return Err(anyhow::anyhow!("expected a configuration object").into());
+    };
     let mut rows = Vec::new();
     for (section, entries) in sections {
         match entries {
             Value::Object(settings) => {
-                for (setting, value) in settings {
-                    rows.push(ConfigEntryRow {
-                        section: section.clone(),
-                        name: None,
-                        setting: setting.clone(),
-                        value: value.clone(),
-                    });
+                rows.extend(settings.into_iter().map(|(setting, value)| ConfigEntryRow {
+                    section: section.clone(),
+                    name: None,
+                    setting,
+                    value,
+                }));
+            }
+            Value::Array(entries) => {
+                for entry in entries {
+                    append_named_config_rows(&mut rows, &section, entry)?;
                 }
             }
-            Value::Array(entries) => append_named_config_rows(&mut rows, section, entries)?,
             Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
                 return Err(
                     anyhow::anyhow!("expected a configuration section object or list").into(),
@@ -472,30 +475,58 @@ fn config_reply(config: &InstanceConfig, format: OutputFormat) -> Result<Reply, 
 fn append_named_config_rows(
     rows: &mut Vec<ConfigEntryRow>,
     section: &str,
-    entries: &[Value],
+    entry: Value,
 ) -> Result<(), CliError> {
-    for entry in entries {
-        let settings = entry.as_object().context("expected a named config entry")?;
-        let name = settings
-            .get("name")
-            .and_then(Value::as_str)
-            .context("missing configuration entry name")?;
-        for (setting, value) in settings {
-            if setting != "name" && !(section == "rss" && setting == "filters") {
-                rows.push(ConfigEntryRow {
-                    section: section.into(),
-                    name: Some(name.into()),
-                    setting: setting.clone(),
-                    value: value.clone(),
-                });
-            }
-        }
-    }
+    let Value::Object(mut settings) = entry else {
+        return Err(anyhow::anyhow!("expected a named config entry").into());
+    };
+    let Some(Value::String(name)) = settings.remove("name") else {
+        return Err(anyhow::anyhow!("missing configuration entry name").into());
+    };
+    let settings = entry_settings(section, settings)?;
+    rows.extend(settings.into_iter().map(|(setting, value)| ConfigEntryRow {
+        section: section.into(),
+        name: Some(name.clone()),
+        setting,
+        value,
+    }));
     Ok(())
 }
 
+/// Lists the settings of one named entry. The values of an RSS feed's filters get their own names,
+/// such as `filters.1.text` for the filter that is evaluated first.
+fn entry_settings(
+    section: &str,
+    settings: Map<String, Value>,
+) -> Result<Vec<(String, Value)>, CliError> {
+    let mut listed = Vec::with_capacity(settings.len());
+    for (setting, value) in settings {
+        if section != "rss" || setting != "filters" {
+            listed.push((setting, value));
+            continue;
+        }
+        let Value::Array(filters) = value else {
+            return Err(anyhow::anyhow!("expected an RSS filter list").into());
+        };
+        for (number, filter) in (1_usize..).zip(filters) {
+            let Value::Object(fields) = filter else {
+                return Err(anyhow::anyhow!("expected an RSS filter object").into());
+            };
+            listed.extend(
+                fields
+                    .into_iter()
+                    .map(|(field, content)| (format!("filters.{number}.{field}"), content)),
+            );
+        }
+    }
+    Ok(listed)
+}
+
 fn named_config_value(section: &str, setting: &str, value: &Value) -> Result<String, CliError> {
-    let text = match (section, setting) {
+    let field = setting
+        .rsplit_once('.')
+        .map_or(setting, |(_filter, field)| field);
+    let text = match (section, field) {
         ("servers", "timeout_seconds" | "retention_seconds") if !value.is_null() => {
             let seconds = value.as_u64().context("expected whole seconds")?;
             listing::duration(Duration::from_secs(seconds))
