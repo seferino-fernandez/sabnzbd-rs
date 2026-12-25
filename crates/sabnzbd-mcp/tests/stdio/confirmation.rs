@@ -223,11 +223,11 @@ async fn exchange_confirmation(version: &str) -> anyhow::Result<()> {
         );
         let message = if accept {
             format!(
-                "Delete 1 queue job and what they have downloaded so far? This cannot be undone.\nJobs: {JOB}"
+                "Delete 1 queue job and what they have downloaded so far? This cannot be undone.\nJobs: \"{JOB}\""
             )
         } else {
             format!(
-                "Delete 1 queue job? What they have downloaded so far stays in the temporary folder. This cannot be undone.\nJobs: {JOB}"
+                "Delete 1 queue job? What they have downloaded so far stays in the temporary folder. This cannot be undone.\nJobs: \"{JOB}\""
             )
         };
         let result = answer_prompt(&mut session, id, version, &message, answer).await?;

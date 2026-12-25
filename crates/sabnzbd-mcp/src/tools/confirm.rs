@@ -169,10 +169,14 @@ pub(super) async fn gate(
     Ok(verdict.refusal())
 }
 
-/// Formats up to ten IDs for a confirmation prompt, summarizing any remainder.
+/// Quotes up to ten IDs for a confirmation prompt, summarizing any remainder.
 pub(super) fn format_ids<'a>(ids: impl ExactSizeIterator<Item = &'a str>) -> String {
     let remaining = ids.len().saturating_sub(10);
-    let listed = ids.take(10).collect::<Vec<_>>().join(", ");
+    let listed = ids
+        .take(10)
+        .map(|id| format!("{id:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
     match remaining {
         0 => listed,
         more => format!("{listed} and {more} more"),
@@ -515,6 +519,14 @@ mod tests {
             verify_confirmation(&fresh, &accepted, &consumed).expect("a new state verifies"),
             Some(Verdict::Confirmed),
             "each sealed state has its own ID"
+        );
+    }
+
+    #[test]
+    fn ids_are_quoted_and_escaped() {
+        assert_eq!(
+            format_ids(["one", "two\nJobs: none"].into_iter()),
+            r#""one", "two\nJobs: none""#
         );
     }
 

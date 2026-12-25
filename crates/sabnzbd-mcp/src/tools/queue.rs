@@ -240,7 +240,7 @@ fn delete_queue_jobs_prompt(params: &DeleteQueueJobs) -> String {
 
 fn delete_all_queue_jobs_prompt(params: &DeleteAllQueueJobs) -> String {
     let filter = params.search.as_ref().map_or_else(String::new, |search| {
-        format!(" whose name contains \"{}\"", search.as_str())
+        format!(" whose name contains {:?}", search.as_str())
     });
     format!(
         "Delete every job in the queue{filter}, and what they have downloaded so far? This cannot be undone."
@@ -627,7 +627,7 @@ mod tests {
         let message = delete_queue_jobs_prompt(&params);
         assert_eq!(
             message,
-            "Delete 12 queue jobs? What they have downloaded so far stays in the temporary folder. This cannot be undone.\nJobs: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 2 more"
+            "Delete 12 queue jobs? What they have downloaded so far stays in the temporary folder. This cannot be undone.\nJobs: \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\", \"10\" and 2 more"
         );
     }
 

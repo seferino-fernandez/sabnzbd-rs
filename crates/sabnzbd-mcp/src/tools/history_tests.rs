@@ -348,12 +348,12 @@ async fn history_writes_prompt_with_the_effects_before_sending() {
         (
             "sabnzbd_delete_history_jobs",
             json!({"job_ids":["one"]}),
-            "Delete 1 history job, from the history or the archive? This cannot be undone.\nJobs: one",
+            "Delete 1 history job, from the history or the archive? This cannot be undone.\nJobs: \"one\"",
         ),
         (
             "sabnzbd_delete_history_jobs",
             json!({"job_ids":["one","two"],"delete_files":true}),
-            "Delete 2 history jobs, from the history or the archive, and what failed jobs among them left in the temporary folder? This cannot be undone.\nJobs: one, two",
+            "Delete 2 history jobs, from the history or the archive, and what failed jobs among them left in the temporary folder? This cannot be undone.\nJobs: \"one\", \"two\"",
         ),
         (
             "sabnzbd_delete_all_history_jobs",
@@ -373,7 +373,7 @@ async fn history_writes_prompt_with_the_effects_before_sending() {
         (
             "sabnzbd_archive_history_jobs",
             json!({"job_ids":["one"]}),
-            "Archive 1 history job? Nothing here moves a job back out of the archive, and on an instance with its archive disabled this deletes them for good. This cannot be undone.\nJobs: one",
+            "Archive 1 history job? Nothing here moves a job back out of the archive, and on an instance with its archive disabled this deletes them for good. This cannot be undone.\nJobs: \"one\"",
         ),
         (
             "sabnzbd_archive_all_history_jobs",
@@ -388,7 +388,7 @@ async fn history_writes_prompt_with_the_effects_before_sending() {
         (
             "sabnzbd_mark_history_jobs_completed",
             json!({"job_ids": (1..=12).map(|id| id.to_string()).collect::<Vec<_>>()}),
-            "Mark 12 history jobs as completed? This deletes each job's folder in the temporary folder, so they can no longer be retried. This cannot be undone.\nJobs: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 2 more",
+            "Mark 12 history jobs as completed? This deletes each job's folder in the temporary folder, so they can no longer be retried. This cannot be undone.\nJobs: \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\", \"10\" and 2 more",
         ),
     ] {
         assert_eq!(

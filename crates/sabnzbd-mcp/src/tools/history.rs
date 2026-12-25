@@ -355,7 +355,7 @@ fn history_ids_prompt(jobs: &[JobId], sentence: impl FnOnce(String) -> String) -
 fn history_selection(only: Option<HistorySelection>, search: Option<&str>) -> String {
     let status = only.map_or(String::new(), |value| format!("{} ", value.as_str()));
     let filter = search.map_or_else(String::new, |search| {
-        format!(" whose name matches \"{search}\"")
+        format!(" whose name matches {search:?}")
     });
     format!("every {status}history job{filter}")
 }

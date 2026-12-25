@@ -19,7 +19,7 @@ struct OrphanedJob {
 
 fn delete_orphaned_job_prompt(params: &OrphanedJob) -> String {
     format!(
-        "Delete the orphaned job \"{}\": the folder and every file in it? This cannot be undone.",
+        "Delete the orphaned job {:?}: the folder and every file in it? This cannot be undone.",
         params.folder.as_str()
     )
 }
