@@ -345,9 +345,9 @@ impl InstanceConfigHandle<'_> {
 
     /// Returns the selected part of the instance configuration.
     ///
-    /// Sends `get_config`, and once more for a category that only exists in lowercase. If the
-    /// default category was removed outside core, reading the category list rebuilds the built-in
-    /// categories.
+    /// Sends `get_config`, and once more in lowercase when a category name with capitals is not
+    /// found. If the default category was removed outside core, reading the category list rebuilds
+    /// the built-in categories.
     ///
     /// # Errors
     /// Returns [`Error::InvalidInput`] when the query has a blank name, or a name without a section.

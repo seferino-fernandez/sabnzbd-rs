@@ -92,7 +92,7 @@ pub struct JobFile {
     /// Article age, rounded down to the displayed unit.
     ///
     /// Negative when the article is dated after the instance's clock. Any such date less than a
-    /// day ahead reads as one day.
+    /// day ahead reads as minus one day.
     #[serde(default, rename = "age_seconds", with = "optional_signed_seconds")]
     #[cfg_attr(
         feature = "schema",
@@ -230,7 +230,7 @@ pub struct QueueJob {
     /// Average article age, rounded down to the displayed unit.
     ///
     /// Negative when the articles are dated after the instance's clock. Any such date less than a
-    /// day ahead reads as one day.
+    /// day ahead reads as minus one day.
     #[serde(
         default,
         rename = "average_age_seconds",
