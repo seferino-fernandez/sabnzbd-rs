@@ -102,8 +102,8 @@ mod tests {
         for (name, arguments, expected) in [
             (
                 "sabnzbd_delete_orphaned_job",
-                json!({"folder": "Rig.Orphan.Other"}),
-                "Delete the orphaned job \"Rig.Orphan.Other\": the folder and every file in it? This cannot be undone.",
+                json!({"folder": "Rig \"Orphan\"\nOther"}),
+                "Delete the orphaned job \"Rig \\\"Orphan\\\"\\nOther\": the folder and every file in it? This cannot be undone.",
             ),
             (
                 "sabnzbd_delete_all_orphaned_jobs",

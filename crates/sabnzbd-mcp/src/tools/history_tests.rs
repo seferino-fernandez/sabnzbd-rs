@@ -357,8 +357,8 @@ async fn history_writes_prompt_with_the_effects_before_sending() {
         ),
         (
             "sabnzbd_delete_all_history_jobs",
-            json!({"only":"failed","search":"Tiny.*","delete_files":true}),
-            "Delete every failed history job whose name matches \"Tiny.*\", in the history and the archive, and what failed jobs left in the temporary folder? This cannot be undone.",
+            json!({"only":"failed","search":"Tiny\n\"*\"","delete_files":true}),
+            "Delete every failed history job whose name matches \"Tiny\\n\\\"*\\\"\", in the history and the archive, and what failed jobs left in the temporary folder? This cannot be undone.",
         ),
         (
             "sabnzbd_delete_all_history_jobs",

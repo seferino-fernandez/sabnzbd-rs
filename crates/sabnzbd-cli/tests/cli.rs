@@ -643,20 +643,36 @@ async fn instance_config_rejects_invalid_inputs_without_requests() {
 #[tokio::test]
 async fn instance_config_guards_dangerous_calls_and_refuses_csv_for_writes() {
     let server = MockServer::start().await;
-    for args in [
-        &["set", "misc", "history_limit", "25"][..],
-        &["reset-to-default", "history_limit"],
-        &["regenerate", "api-key"],
-        &["regenerate", "nzb-key"],
-        &["regenerate", "certificates"],
+    for (args, action) in [
+        (
+            &["set", "misc", "history_limit", "25"][..],
+            r#"replace misc setting "history_limit""#,
+        ),
+        (
+            &["reset-to-default", "history_limit", "bandwidth_max"],
+            r#"replace misc settings "history_limit", "bandwidth_max" with their defaults"#,
+        ),
+        (
+            &["regenerate", "api-key"],
+            "replace the API key and invalidate the current key",
+        ),
+        (
+            &["regenerate", "nzb-key"],
+            "replace the NZB key and invalidate the current NZB key",
+        ),
+        (
+            &["regenerate", "certificates"],
+            "replace the HTTPS certificates if possible",
+        ),
     ] {
+        let prompt = format!("would {action}; confirmation required\nhint: rerun with --yes");
         let mut command = vec![
             "--config",
             "/nonexistent/sabnzbd-cli-tests/config",
             "instance-config",
         ];
         command.extend(args);
-        assert_usage_error(&server, &command, "hint: rerun with --yes").await;
+        assert_usage_error(&server, &command, &prompt).await;
         command.extend(["--yes", "--output", "csv"]);
         assert_usage_error(&server, &command, "hint: use --output json").await;
     }
