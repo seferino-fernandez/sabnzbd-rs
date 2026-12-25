@@ -22,7 +22,7 @@ use crate::{
     SabnzbdClient, StoredSetting,
     decode::{self, Decoded, WireObject},
     form::FormParams,
-    input::{ConfigEntryName, RemovableCategory},
+    input::{ConfigEntryName, NonBlank, RemovableCategory},
 };
 use serde::{Deserialize, Serialize};
 
@@ -237,7 +237,8 @@ impl InstanceConfigQuery {
     }
     /// Selects a setting or object in the selected section.
     ///
-    /// [`InstanceConfigHandle::get`] refuses a name without a section.
+    /// [`InstanceConfigHandle::get`] refuses a blank name, and a name without a section. It looks a
+    /// category up in lowercase, as the instance stores it.
     #[doc(alias = "keyword")]
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
@@ -253,6 +254,8 @@ impl InstanceConfigQuery {
             let section = self
                 .section
                 .ok_or_else(|| InvalidInput::new("a name requires a section"))?;
+            // The instance answers a blank name with every entry of the section.
+            NonBlank::new(name.as_str())?;
             if section.kind() == SectionKind::Settings
                 && settings::lookup(Some(section), name).is_none()
             {
@@ -260,7 +263,7 @@ impl InstanceConfigQuery {
                     what: NotFoundKind::Setting,
                 });
             }
-            form.push("keyword", name);
+            form.push_raw("keyword", entry_name(section, name));
         }
         Ok(form)
     }
@@ -289,15 +292,18 @@ impl SabnzbdClient {
     }
 }
 
-fn named_form(section: Section, parameter: &'static str, name: &ConfigEntryName) -> FormParams {
-    let name = name.as_str();
-    let name = if section == Section::Categories {
+/// The instance stores category names in lowercase and matches them exactly.
+fn entry_name(section: Section, name: &str) -> String {
+    if section == Section::Categories {
         name.to_lowercase()
     } else {
         name.to_owned()
-    };
+    }
+}
+
+fn named_form(section: Section, parameter: &'static str, name: &ConfigEntryName) -> FormParams {
     let mut form = FormParams::single("section", section.as_str());
-    form.push_raw(parameter, name);
+    form.push_raw(parameter, entry_name(section, name.as_str()));
     form
 }
 
@@ -333,8 +339,8 @@ impl InstanceConfigHandle<'_> {
     /// category list rebuilds the built-in categories.
     ///
     /// # Errors
-    /// Returns [`Error::InvalidInput`] when the query has a name without a section. Nothing is
-    /// sent.
+    /// Returns [`Error::InvalidInput`] when the query has a blank name, or a name without a section.
+    /// Nothing is sent.
     /// Returns [`Error::NotFound`] when the named setting or object does not exist, with the
     /// [`NotFoundKind`] of its section. An unknown setting is refused without sending anything.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be

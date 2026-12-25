@@ -691,7 +691,7 @@ const ROWS: &[Row] = &[
         instance_config.get(
             &InstanceConfigQuery::new()
                 .section(Section::Categories)
-                .name("tv")
+                .name("TV")
         )
     ),
     form_row!(

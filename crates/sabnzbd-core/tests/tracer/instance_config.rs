@@ -29,6 +29,14 @@ async fn config_local_rules_send_nothing() {
         matches!(handle.get(&without_section).await,Err(Error::InvalidInput(e)) if e.message()=="a name requires a section")
     );
     assert!(server.received_requests().await.unwrap().is_empty());
+    for section in [Section::Servers, Section::Misc] {
+        let blank = InstanceConfigQuery::new().section(section).name(" ");
+        assert!(matches!(
+            handle.get(&blank).await,
+            Err(Error::InvalidInput(e)) if e.message() == "expected nonblank text"
+        ));
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
     for (section, name) in [
         (Section::Logging, "port"),
         (Section::Misc, "unknown_setting"),
