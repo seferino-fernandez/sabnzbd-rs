@@ -19,13 +19,10 @@ pub(super) async fn checks_credential(live: &Live<'_>) -> Result<()> {
 }
 
 pub(super) async fn reads_status(live: &Live<'_>) -> Result<()> {
-    let instance = live.client.instance();
-    let full = instance.status(&StatusOptions::new()).await?;
-    assert!(full.dashboard.is_some());
-    let skipped = instance
-        .status(&StatusOptions::new().skip_dashboard())
-        .await?;
-    assert!(skipped.dashboard.is_none());
+    // The client leaves a skipped dashboard out of its result whatever the instance sends, so no
+    // reply can show that the instance skipped it.
+    let status = live.client.instance().status(&StatusOptions::new()).await?;
+    assert!(status.dashboard.is_some());
     Ok(())
 }
 

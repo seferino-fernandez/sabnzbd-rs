@@ -10,9 +10,9 @@ pub(super) async fn reads_statistics(live: &Live<'_>) -> Result<()> {
     Ok(())
 }
 
-/// The news server refuses only the password that the rig stores for `saved-password`.
+/// The news server refuses the password `wrong` and accepts any other, or none at all. So a refusal
+/// shows that the instance used the password it was given, or the one saved for the named server.
 pub(super) async fn tests(live: &Live<'_>) -> Result<()> {
-    let servers = live.client.servers();
     let test = ServerTest::new(NonBlank::new("fakenews")?)
         .port(1119)
         .username("rig-user")
@@ -21,17 +21,16 @@ pub(super) async fn tests(live: &Live<'_>) -> Result<()> {
         .certificate_verification(CertificateVerification::Strict)
         .tls_ciphers("HIGH")
         .articles_per_request(1);
-    let saved = test
-        .clone()
-        .saved_password_of(NonBlank::new("saved-password")?);
-    let rejected = servers.test(&saved).await?;
-    assert_eq!(
-        (rejected.passed, rejected.message.as_deref()),
-        (false, Some("481 authentication failed"))
-    );
-    let given = test.password(Secret::from("valid-for-rig").try_into()?);
-    let accepted = servers.test(&given).await?;
-    assert!(accepted.passed, "{accepted:?}");
+    for refused in [
+        test.clone().password(Secret::from("wrong").try_into()?),
+        test.saved_password_of(NonBlank::new("saved-password")?),
+    ] {
+        let result = live.client.servers().test(&refused).await?;
+        assert_eq!(
+            (result.passed, result.message.as_deref()),
+            (false, Some("481 authentication failed"))
+        );
+    }
     Ok(())
 }
 
