@@ -9,7 +9,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-sabnzbd-core = { version = "0.1.0", path = "../sabnzbd-core", default-features = false }
+sabnzbd-core = { version = "0.2.0", path = "../sabnzbd-core", default-features = false }
 wiremock.workspace = true
 
 [lints]
