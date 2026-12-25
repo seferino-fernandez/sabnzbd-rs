@@ -717,6 +717,25 @@ fn resolve_log_level_warns_and_falls_back_on_an_invalid_value() {
 }
 
 #[test]
+fn a_blank_log_level_warns_and_falls_back() {
+    let config = Config {
+        log: LogConfig {
+            level: Some(" ".into()),
+        },
+        ..Config::default()
+    };
+    let (level, warning) = config.resolve_log_level(None, LevelFilter::INFO);
+    assert_eq!(level, LevelFilter::INFO);
+    assert_eq!(
+        warning.as_deref(),
+        Some(
+            "ignoring invalid log level \" \" (expected trace, debug, info, \
+                 warn, error or off); using info"
+        )
+    );
+}
+
+#[test]
 fn settings_list_matches_committed_snapshot() {
     insta::assert_snapshot!(serde_json::to_string_pretty(local_config_settings()).unwrap());
 }
