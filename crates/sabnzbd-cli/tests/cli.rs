@@ -1468,7 +1468,7 @@ async fn orphaned_jobs_require_a_target_and_confirm_deletions() {
     for (target, message) in [
         (
             "Rig.Orphan.Other",
-            "would delete the selected orphaned job and its files",
+            "would delete orphaned job \"Rig.Orphan.Other\" and its files",
         ),
         ("--all", "would delete all orphaned jobs and their files"),
     ] {

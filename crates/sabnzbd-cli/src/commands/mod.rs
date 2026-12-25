@@ -166,6 +166,14 @@ impl ConfirmationRequirement {
     }
 }
 
+/// Quotes each name for a prompt or a sentence.
+pub(crate) fn quoted_list<'a>(names: impl Iterator<Item = &'a str>) -> String {
+    names
+        .map(|name| format!("{name:?}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn read_confirmation_line(io: &mut Io) -> std::io::Result<String> {
     let mut bytes = Vec::new();
     let mut buf = [0_u8; 1];

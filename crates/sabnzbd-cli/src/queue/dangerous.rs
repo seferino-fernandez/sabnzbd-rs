@@ -1,7 +1,7 @@
 //! Queue commands that can remove jobs, files, or access to the instance.
 
 use crate::{
-    commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
+    commands::{CommandOutcome, Confirmation, ConfirmationRequirement, quoted_list},
     diagnostic::CliError,
     output::Reply,
 };
@@ -55,7 +55,7 @@ impl DeleteArgs {
                 None => "delete all queue jobs and their downloaded files".into(),
             };
         }
-        let ids = quoted_ids(self.jobs.iter().map(JobId::as_str));
+        let ids = quoted_list(self.jobs.iter().map(JobId::as_str));
         let files = if self.delete_files {
             " and their downloaded files"
         } else {
@@ -94,7 +94,7 @@ pub(super) fn delete_files_confirmation(
         confirmation,
         format!(
             "delete files {} from queue job {:?}",
-            quoted_ids(files.iter().map(JobFileId::as_str)),
+            quoted_list(files.iter().map(JobFileId::as_str)),
             job.as_str()
         ),
     )
@@ -165,12 +165,6 @@ impl PreparedQueueDangerous {
     }
 }
 
-fn quoted_ids<'a>(ids: impl Iterator<Item = &'a str>) -> String {
-    ids.map(|id| format!("{id:?}"))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 fn deleted_reply(
     result: &impl serde::Serialize,
     noun: &str,
@@ -179,7 +173,7 @@ fn deleted_reply(
     let sentence = if deleted.is_empty() {
         format!("Deleted no {noun}.")
     } else {
-        format!("Deleted {noun} {}.", quoted_ids(deleted.iter().copied()))
+        format!("Deleted {noun} {}.", quoted_list(deleted.iter().copied()))
     };
     Reply::sentence(result, sentence)
 }
@@ -188,7 +182,7 @@ fn missing_error<T>(noun: &str, missing: &[T], id: impl Fn(&T) -> &str) -> Optio
     if missing.is_empty() {
         return None;
     }
-    let missing = quoted_ids(missing.iter().map(id));
+    let missing = quoted_list(missing.iter().map(id));
     Some(CliError::not_found(format!(
         "{noun} IDs not found: {missing}"
     )))

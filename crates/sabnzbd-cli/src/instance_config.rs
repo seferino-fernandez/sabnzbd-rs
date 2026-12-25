@@ -18,7 +18,7 @@ use serde_json::Value;
 use self::changes::{NamedEntry, QUOTA_CAVEAT, SaveCategory, SaveRssFeed, SaveServer, SaveSorter};
 use self::named::{PreparedNamedConfig, named_confirmation};
 use crate::{
-    commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
+    commands::{CommandOutcome, Confirmation, ConfirmationRequirement, quoted_list},
     diagnostic::{CliError, Status},
     inputs::{self, LocalFilePath},
     io::Io,
@@ -237,7 +237,11 @@ impl InstanceConfigCommand {
         match self {
             Self::Set(args) => Some(ConfirmationRequirement::new(
                 &args.confirmation,
-                format!("replace a setting in {}", args.section.as_str()),
+                format!(
+                    "replace {} setting {:?}",
+                    args.section.as_str(),
+                    args.setting
+                ),
             )),
             Self::ResetToDefault {
                 settings,
@@ -245,8 +249,8 @@ impl InstanceConfigCommand {
             } => Some(ConfirmationRequirement::new(
                 confirmation,
                 format!(
-                    "replace {} misc setting(s) with their defaults",
-                    settings.len()
+                    "replace misc settings {} with their defaults",
+                    quoted_list(settings.iter().map(String::as_str))
                 ),
             )),
             Self::SaveServer(args) => Some(named_confirmation(&args.entry, "save", "server")),

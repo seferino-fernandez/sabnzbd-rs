@@ -1,7 +1,7 @@
 //! History commands that can permanently remove records or files.
 
 use crate::{
-    commands::{CommandOutcome, Confirmation, ConfirmationRequirement},
+    commands::{CommandOutcome, Confirmation, ConfirmationRequirement, quoted_list},
     diagnostic::CliError,
     output::Reply,
 };
@@ -80,7 +80,7 @@ pub(super) fn mark_completed_confirmation(
         confirmation,
         format!(
             "mark history jobs {} as completed and remove their temporary folders",
-            quoted_job_ids(jobs)
+            quoted_list(jobs.iter().map(JobId::as_str))
         ),
     )
 }
@@ -147,7 +147,10 @@ impl PreparedHistoryDangerous {
 impl Targets {
     fn describe(&self) -> String {
         if !self.all {
-            return format!("history jobs {}", quoted_job_ids(&self.jobs));
+            return format!(
+                "history jobs {}",
+                quoted_list(self.jobs.iter().map(JobId::as_str))
+            );
         }
         let jobs = match (self.failed, self.completed) {
             (true, _) => "all failed history jobs",
@@ -172,11 +175,4 @@ impl Targets {
         }
         Ok(filter)
     }
-}
-
-fn quoted_job_ids(jobs: &[JobId]) -> String {
-    jobs.iter()
-        .map(|job| format!("{:?}", job.as_str()))
-        .collect::<Vec<_>>()
-        .join(", ")
 }
