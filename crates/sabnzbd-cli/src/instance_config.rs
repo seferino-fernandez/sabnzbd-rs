@@ -94,7 +94,7 @@ pub(crate) enum InstanceConfigCommand {
     DeleteServer(NamedEntry),
     #[command(
         about = "Delete a category and its settings.",
-        long_about = format!("Delete a category and its settings. The default category (*) cannot be deleted. {ACCEPTANCE}"),
+        long_about = format!("Delete a category and its settings. The default category (*) cannot be deleted. The name is sent in lowercase, as SABnzbd saves it. {ACCEPTANCE}"),
         after_help = "Examples:\n  sabnzbd instance-config delete-category anime --yes"
     )]
     DeleteCategory(NamedEntry),

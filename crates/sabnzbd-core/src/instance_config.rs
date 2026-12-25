@@ -540,6 +540,9 @@ impl InstanceConfigHandle<'_> {
     /// Sends `del_config`. Success means the instance accepted the call. [`RemovableCategory`]
     /// keeps the default category (`*`) from being named here.
     ///
+    /// The name is sent in lowercase, as `SABnzbd` saves it. A category written with capitals into
+    /// the instance's own config file cannot be deleted here, although [`Self::get`] finds it.
+    ///
     /// # Errors
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be

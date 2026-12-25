@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Delete a category and its settings. The default category (*) cannot be deleted. SABnzbd reports only whether it accepted the request.
+Delete a category and its settings. The default category (*) cannot be deleted. The name is sent in lowercase, as SABnzbd saves it. SABnzbd reports only whether it accepted the request.
 
 Usage: sabnzbd instance-config delete-category [OPTIONS] <NAME>
 
