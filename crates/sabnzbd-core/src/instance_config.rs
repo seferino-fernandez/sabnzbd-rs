@@ -471,6 +471,8 @@ impl InstanceConfigHandle<'_> {
     /// ```
     ///
     /// # Errors
+    /// Returns [`Error::InvalidInput`] when the quota has no amount, as with a stored `unlimited`.
+    /// Leave such a quota out of the changes. Nothing is sent.
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be
     /// returned.
@@ -480,6 +482,7 @@ impl InstanceConfigHandle<'_> {
         name: &ConfigEntryName,
         changes: &ServerChanges,
     ) -> Result<Server, Error> {
+        changes.check_quota()?;
         let mut form = named_form(Section::Servers, "name", name);
         changes.append(&mut form);
         self.save_named(

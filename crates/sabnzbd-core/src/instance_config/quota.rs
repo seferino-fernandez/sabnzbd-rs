@@ -8,7 +8,8 @@ use std::str::FromStr;
 /// A server quota retains its spelling because changing the text resets accounting.
 ///
 /// An instance stores any text as a quota. One read from an instance or from JSON can therefore hold
-/// text without an amount, such as `unlimited`, which the instance counts as zero bytes.
+/// text without an amount, such as `unlimited`, which the instance counts as zero bytes. Saving one
+/// is refused.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(into = "String")]
 #[cfg_attr(

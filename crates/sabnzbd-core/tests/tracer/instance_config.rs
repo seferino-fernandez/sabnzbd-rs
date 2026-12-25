@@ -314,6 +314,7 @@ async fn invalid_object_changes_send_nothing() {
         "expected an available secret" => password(serde_json::from_str::<Secret>(r#""**********""#).unwrap().try_into()?),
         "expected whole seconds" => timeout(std::time::Duration::from_millis(1).try_into()?),
         "expected whole days" => retention(std::time::Duration::from_secs(1).try_into()?),
+        "expected a leading number representable in bytes" => quota(serde_json::from_str(r#""unlimited""#).unwrap()),
     );
     invalid_changes!(save_sorter, SorterChanges,
         "expected a name other than a default-category keyword" => categories(vec![input::CategoryName::named("*")?]),

@@ -188,6 +188,16 @@ change_builder! {
     }
 }
 
+impl ServerChanges {
+    /// Refuses a quota without an amount, which one read from an instance can be.
+    pub(super) fn check_quota(&self) -> Result<(), InvalidInput> {
+        if let Some(QuotaChange::Set(quota)) = &self.quota {
+            ServerQuota::new(quota.as_str())?;
+        }
+        Ok(())
+    }
+}
+
 change_builder! {
     Category, CategoryChanges {
         order: const(u32) => "order",
