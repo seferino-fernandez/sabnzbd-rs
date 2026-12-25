@@ -1,4 +1,4 @@
-use super::{Sourced, invalid_value};
+use super::Sourced;
 use crate::LocalConfigError;
 use reqwest::{Client, ClientBuilder};
 use url::Url;
@@ -32,7 +32,11 @@ impl TlsSettings {
         })
     }
 
-    pub(super) fn build_http(&self, http: ClientBuilder) -> Result<Client, LocalConfigError> {
+    pub(super) fn build_http(
+        &self,
+        http: ClientBuilder,
+        base_source: &Sourced<String>,
+    ) -> Result<Client, LocalConfigError> {
         let http = select_backend(http);
         #[cfg(any(feature = "rustls", feature = "native-tls"))]
         {
@@ -58,10 +62,10 @@ impl TlsSettings {
                 }
                 http = http.tls_certs_only(roots);
             }
-            let client = http.build().map_err(|_invalid| {
+            let client = http.build().map_err(|error| {
                 self.trusted_pem
                     .as_ref()
-                    .map_or_else(|| invalid_value("http", "builder"), invalid_certificate)
+                    .map_or_else(|| client_setup(base_source, error), invalid_certificate)
             })?;
             if accept_invalid {
                 tracing::warn!("SABnzbd client accepts invalid TLS certificates");
@@ -70,7 +74,7 @@ impl TlsSettings {
         }
         #[cfg(not(any(feature = "rustls", feature = "native-tls")))]
         http.build()
-            .map_err(|_invalid| invalid_value("http", "builder"))
+            .map_err(|error| client_setup(base_source, error))
     }
 }
 
@@ -87,6 +91,14 @@ fn select_backend(http: ClientBuilder) -> ClientBuilder {
     #[cfg(all(not(feature = "rustls"), feature = "native-tls"))]
     let http = http.tls_backend_native();
     http
+}
+
+fn client_setup(base_source: &Sourced<String>, error: reqwest::Error) -> LocalConfigError {
+    LocalConfigError::ClientSetup {
+        setting: base_source.setting.into(),
+        layer: base_source.layer,
+        source: error.into(),
+    }
 }
 
 #[cfg(any(feature = "rustls", feature = "native-tls"))]

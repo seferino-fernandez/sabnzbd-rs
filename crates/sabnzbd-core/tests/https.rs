@@ -210,7 +210,17 @@ mod linux {
         const CHILD: &str = "SABNZBD_TEST_NO_PLATFORM_ROOTS";
         if std::env::var_os(CHILD).is_some() {
             #[cfg(feature = "rustls")]
-            builder("https://localhost:8080").build().unwrap_err();
+            {
+                let Err(Error::LocalConfig(error)) = builder("https://localhost:8080").build()
+                else {
+                    panic!("rustls needs platform roots");
+                };
+                assert_eq!(
+                    error.to_string(),
+                    "builder setting base_url: could not set up the http client"
+                );
+                assert!(error.source().is_some());
+            }
             builder("http://localhost:8080").build().unwrap();
             return;
         }
