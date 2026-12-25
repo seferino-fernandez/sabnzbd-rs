@@ -1,0 +1,18 @@
+# call: get_files
+# note: the same date per file
+# body: 02-get-files-future-date.json (146 bytes)
+
+> GET /api?mode=get_files&value=59704d47-02f0-45aa-9c59-a8dcf06ef92c&output=json&apikey=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1
+> Host: 127.0.0.1:18080
+> User-Agent: sabnzbd-rs-captures
+>
+
+< HTTP/1.1 200 OK
+< Content-Type: application/json;charset=UTF-8
+< Server: CherryPy/18.10.0
+< Date: Thu, 24 Dec 2026 23:51:42 GMT
+< Access-Control-Allow-Origin: *
+< X-Frame-Options: SameOrigin
+< Pragma: no-cache
+< Vary: Accept-Encoding
+< Content-Length: 146

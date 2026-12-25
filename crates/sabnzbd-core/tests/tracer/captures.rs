@@ -124,7 +124,7 @@ async fn every_capture_is_accounted_for() {
     );
     assert_eq!(
         rows.len(),
-        482,
+        491,
         "size of the pinned SABnzbd 5.1.3 capture set"
     );
 }

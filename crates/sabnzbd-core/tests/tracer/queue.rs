@@ -185,6 +185,30 @@ async fn list_reply(body: &[u8], key: &str) -> Result<Queue, Error> {
     client.queue().list(&QueueQuery::default()).await
 }
 
+#[tokio::test]
+async fn future_dates_and_an_overspent_quota_are_negative() {
+    let future = list_reply(
+        &capture("67-odd-values/01-queue-future-date.json").unwrap(),
+        KEY,
+    )
+    .await
+    .unwrap();
+    let two_days_ahead = Some(SignedDuration::from_hours(-48));
+    assert_eq!(future.jobs[0].average_age, two_days_ahead);
+    let json = serde_json::to_value(&future).unwrap();
+    assert_eq!(json["jobs"][0]["average_age_seconds"], -172_800);
+    assert_eq!(serde_json::from_value::<Queue>(json).unwrap(), future);
+
+    let overspent = list_reply(
+        &capture("67-odd-values/03-queue-overspent-quota.json").unwrap(),
+        KEY,
+    )
+    .await
+    .unwrap();
+    assert_eq!(overspent.quota_bytes, Some(100 * 1024));
+    assert_eq!(overspent.quota_left_bytes, Some(-110 * 1024));
+}
+
 const ENCODINGS: &[u8] = include_bytes!("../hand-written/queue-encodings.json");
 const NO_PAUSE: &[u8] = include_bytes!("../hand-written/queue-no-pause.json");
 

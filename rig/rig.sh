@@ -124,7 +124,7 @@ case "${1:-}" in
 capture)
 	trap '"$here/rig.sh" down' EXIT
 	"$here/rig.sh" up
-	PYTHONDONTWRITEBYTECODE=1 python3 -u "$here/capture.py" fresh setup gates errors queue files history status config resets control locked silent exposed
+	PYTHONDONTWRITEBYTECODE=1 python3 -u "$here/capture.py" fresh setup gates errors queue files history status config resets odd control locked silent exposed
 	;;
 integration | greeting-trial)
 	if [[ $1 == greeting-trial ]]; then

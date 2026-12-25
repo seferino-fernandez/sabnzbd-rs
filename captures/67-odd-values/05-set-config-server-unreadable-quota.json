@@ -1,0 +1,1 @@
+{"config":{"servers":[{"name":"oddnews","displayname":"oddnews","host":"127.0.0.1","port":119,"timeout":60,"username":"","password":"","connections":1,"ssl":0,"ssl_verify":3,"ssl_ciphers":"","enable":0,"required":0,"optional":0,"pipelining_requests":2,"retention":0,"expire_date":"","quota":"unlimited","usage_at_start":0,"priority":0,"notes":""}]}}

@@ -157,7 +157,8 @@ impl Expected {
             "20-errors/44-queue-priority-unknown"
             | "20-errors/45-switch-unknown"
             | "20-errors/62-get-config-unknown-keyword"
-            | "65-config-resets/14-get-config-category-star-after-delete" => return Self::Refused,
+            | "65-config-resets/14-get-config-category-star-after-delete"
+            | "67-odd-values/09-get-config-category-other-case" => return Self::Refused,
             _ => {}
         }
         // Deletions return an empty selection for a no-op. Other calls

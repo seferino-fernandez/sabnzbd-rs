@@ -794,6 +794,48 @@ def resets(rig):
     rig.clean()
 
 
+def odd_values(rig):
+    """Values that are unusual and valid: dates ahead of the clock, a quota below zero, sizes that are not numbers."""
+    rig.begin("67-odd-values")
+    rig.clean()
+    c = rig.cap
+
+    future = rig.add("future.nzb", nzbname="Rig.Future.Job", priority=-2)
+    c("queue-future-date", "queue", note="a paused job whose articles are dated two days ahead: avg_age is negative")
+    c("get-files-future-date", "get_files", p={"value": future}, note="the same date per file")
+    rig.quiet("queue", "delete", {"value": future, "del_files": 1})
+
+    def quota(size):
+        rig.quiet("set_config", p={"section": "misc", "keyword": "quota_size", "value": size})
+
+    # Download about 200 KiB inside a 1 MiB quota, then lower the quota below what was used.
+    quota("1M")
+    rig.quiet("reset_quota")
+    rig.finished([rig.add("small.nzb", nzbname="Rig.Quota.Overspent")])
+    time.sleep(3)
+    quota("100K")
+    time.sleep(2)
+    c("queue-overspent-quota", "queue", note="left_quota is negative")
+    c("status-overspent-quota", "status", p={"skip_dashboard": 1}, note="the same field")
+    quota("")
+    rig.quiet("reset_quota")
+
+    c("set-config-server-unreadable-quota", "set_config",
+      p={"section": "servers", "name": "oddnews", "host": "127.0.0.1", "enable": 0, "quota": "unlimited"},
+      note="stored as sent; SABnzbd reads text without a number as 0")
+    c("get-config-server-unreadable-quota", "get_config", p={"section": "servers", "keyword": "oddnews"})
+    rig.quiet("del_config", p={"section": "servers", "keyword": "oddnews"})
+    c("set-config-sorter-unreadable-min-size", "set_config",
+      p={"section": "sorters", "name": "oddsorter", "min_size": "any", "sort_string": "%sn", "sort_cats": "tv",
+         "sort_type": "0", "is_active": 0}, note="stored as sent")
+    c("get-config-sorter-unreadable-min-size", "get_config", p={"section": "sorters", "keyword": "oddsorter"})
+    rig.quiet("del_config", p={"section": "sorters", "keyword": "oddsorter"})
+
+    c("get-config-category-other-case", "get_config", p={"section": "categories", "keyword": "Movies"},
+      note="stored as movies: a read by name is case-sensitive")
+    rig.clean()
+
+
 def control(rig):
     """Information and control calls, notification tests, restart and shutdown."""
     rig.begin("70-control")
@@ -931,6 +973,7 @@ PHASES = {
     "status": status,
     "config": config,
     "resets": resets,
+    "odd": odd_values,
     "control": control,
     "locked": locked,
     "silent": silent,

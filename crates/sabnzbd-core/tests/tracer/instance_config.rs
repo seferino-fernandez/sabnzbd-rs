@@ -589,6 +589,31 @@ async fn flat_settings_apply_table_kinds_and_drop_unknowns() {
     );
 }
 
+#[tokio::test]
+async fn stored_text_without_an_amount_reads_as_zero_bytes() {
+    let config = read(
+        &capture("67-odd-values/06-get-config-server-unreadable-quota.json").unwrap(),
+        &InstanceConfigQuery::new().section(Section::Servers),
+    )
+    .await
+    .unwrap();
+    let json = serde_json::to_value(&config).unwrap();
+    assert_eq!(json["servers"][0]["quota"], "unlimited");
+    assert_eq!(json["servers"][0]["quota_bytes"], 0);
+    assert_eq!(
+        serde_json::from_value::<InstanceConfig>(json).unwrap(),
+        config
+    );
+
+    let sorted = read(
+        &capture("67-odd-values/08-get-config-sorter-unreadable-min-size.json").unwrap(),
+        &InstanceConfigQuery::new().section(Section::Sorters),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sorted.sorters.unwrap()[0].min_size_bytes, 0);
+}
+
 #[test]
 fn server_quota_keeps_spelling_and_truncates_scaled_bytes() {
     for (text, bytes) in [
