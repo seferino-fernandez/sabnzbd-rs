@@ -242,7 +242,12 @@ impl Config {
         if let Some(level) = flag {
             return (level, None);
         }
-        if let Some(level) = self.log.level.as_ref().and_then(|v| v.trim().parse().ok()) {
+        // `tracing` reads blank text as the error level.
+        let configured = self.log.level.as_deref().map(str::trim);
+        if let Some(level) = configured
+            .filter(|text| !text.is_empty())
+            .and_then(|text| text.parse().ok())
+        {
             return (level, None);
         }
         let Some(value) = self.masked_log_level() else {

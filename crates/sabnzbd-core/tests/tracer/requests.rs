@@ -1482,8 +1482,8 @@ const ROWS: &[Row] = &[
         QueueList,
         "queue",
         "30-queue/22-queue-cat.json",
-        "&cat=tv",
-        queue.list(&QueueQuery::new().categories([input::CategoryFilter::new("tv")?]))
+        "&cat=TV%2Ctv",
+        queue.list(&QueueQuery::new().categories([input::CategoryFilter::new("TV")?]))
     ),
     form_row!(
         "priorities",

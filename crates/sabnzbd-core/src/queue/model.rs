@@ -1,6 +1,6 @@
 use super::{JobFileId, JobId};
-use crate::decode::{optional_seconds, reply_enum, seconds};
-use jiff::Timestamp;
+use crate::decode::{optional_seconds, optional_signed_seconds, reply_enum, seconds};
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -89,13 +89,16 @@ pub struct JobFile {
     pub size_bytes: u64,
     /// Remaining size from MiB with two decimals (about 10 KiB).
     pub size_left_bytes: u64,
-    /// Article age, precise to the displayed unit.
-    #[serde(default, rename = "age_seconds", with = "optional_seconds")]
+    /// Article age, rounded down to the displayed unit.
+    ///
+    /// Negative when the article is dated after the instance's clock. Any such date less than a
+    /// day ahead reads as minus one day.
+    #[serde(default, rename = "age_seconds", with = "optional_signed_seconds")]
     #[cfg_attr(
         feature = "schema",
-        schemars(skip_serializing_if = "Option::is_none", with = "Option<u64>")
+        schemars(skip_serializing_if = "Option::is_none", with = "Option<i64>")
     )]
-    pub age: Option<Duration>,
+    pub age: Option<SignedDuration>,
     /// PAR2 set name when the instance reports it.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub par2_set: Option<String>,
@@ -155,8 +158,10 @@ pub struct Queue {
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub quota_bytes: Option<u64>,
     /// Unused quota, precise to the last displayed digit in the instance's size text.
+    ///
+    /// Negative when more than the quota was downloaded.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
-    pub quota_left_bytes: Option<u64>,
+    pub quota_left_bytes: Option<i64>,
     /// Exact number of cached articles.
     pub cached_articles: u32,
     /// Cache size, precise to the last displayed digit in the instance's size text.
@@ -222,13 +227,20 @@ pub struct QueueJob {
     #[serde(rename = "time_left_seconds", with = "seconds")]
     #[cfg_attr(feature = "schema", schemars(with = "u64"))]
     pub time_left: Duration,
-    /// Average article age, precise to the displayed unit.
-    #[serde(default, rename = "average_age_seconds", with = "optional_seconds")]
+    /// Average article age, rounded down to the displayed unit.
+    ///
+    /// Negative when the articles are dated after the instance's clock. Any such date less than a
+    /// day ahead reads as minus one day.
+    #[serde(
+        default,
+        rename = "average_age_seconds",
+        with = "optional_signed_seconds"
+    )]
     #[cfg_attr(
         feature = "schema",
-        schemars(skip_serializing_if = "Option::is_none", with = "Option<u64>")
+        schemars(skip_serializing_if = "Option::is_none", with = "Option<i64>")
     )]
-    pub average_age: Option<Duration>,
+    pub average_age: Option<SignedDuration>,
     /// Instant the job was added, to the second.
     #[cfg_attr(
         feature = "schema",
@@ -249,10 +261,15 @@ pub struct QueueJob {
 )]
 #[non_exhaustive]
 pub struct DirectUnpack {
-    /// Exact number of unpacked volumes.
-    pub unpacked_volumes: u32,
-    /// Exact total number of volumes.
-    pub total_volumes: u32,
+    /// Volume of the current archive set being unpacked, counted from one.
+    ///
+    /// Zero until unpacking starts.
+    pub current_volume: u32,
+    /// Volumes known in the current archive set.
+    ///
+    /// Absent when the instance has not matched the volumes to a set, as with obfuscated file names.
+    #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
+    pub total_volumes: Option<u32>,
 }
 
 /// The instance's default category or a user-chosen category name.

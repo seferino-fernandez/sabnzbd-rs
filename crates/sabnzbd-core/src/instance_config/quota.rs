@@ -1,10 +1,17 @@
-use crate::{InvalidInput, decode::parse_truncated_bytes};
-use serde::{Deserialize, Serialize};
+use crate::{
+    InvalidInput,
+    decode::{parse_truncated_bytes, stored_size_bytes},
+};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::str::FromStr;
 
 /// A server quota retains its spelling because changing the text resets accounting.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
+///
+/// An instance stores any text as a quota. One read from an instance or from JSON can therefore hold
+/// text without an amount, such as `unlimited`, which the instance counts as zero bytes. Saving one
+/// is refused.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "String")]
 #[cfg_attr(
     feature = "schema",
     derive(schemars::JsonSchema),
@@ -41,13 +48,20 @@ impl ServerQuota {
             .ok_or_else(|| InvalidInput::new("expected a leading number representable in bytes"))?;
         Ok(Self { text, bytes })
     }
+
+    /// Keeps the text an instance stores, with the amount the instance reads in it.
+    pub(super) fn stored(text: String) -> Self {
+        let bytes = stored_size_bytes(&text);
+        Self { text, bytes }
+    }
+
     /// Returns the exact spelling stored on the instance.
     pub fn as_str(&self) -> &str {
         &self.text
     }
     /// Returns the amount in whole bytes, applying the optional binary unit.
     ///
-    /// A fraction of a byte is dropped.
+    /// A fraction of a byte is dropped. Text without an amount gives zero.
     pub const fn bytes(&self) -> u64 {
         self.bytes
     }
@@ -58,6 +72,11 @@ impl From<u64> for ServerQuota {
             text: bytes.to_string(),
             bytes,
         }
+    }
+}
+impl<'de> Deserialize<'de> for ServerQuota {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        String::deserialize(deserializer).map(Self::stored)
     }
 }
 impl TryFrom<String> for ServerQuota {

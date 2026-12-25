@@ -56,10 +56,12 @@ hygiene:
 lint:
     cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
-# Run all tests: full feature matrix, default features, and doctests
+# Run all tests: all features, default features, core without TLS and with native TLS only, and doctests
 test:
     cargo nextest run --all-targets --all-features
     cargo nextest run
+    cargo nextest run -p sabnzbd-core --no-default-features --features config
+    cargo nextest run -p sabnzbd-core --no-default-features --features native-tls,config
     cargo test --doc
 
 # Build API docs, failing on rustdoc warnings

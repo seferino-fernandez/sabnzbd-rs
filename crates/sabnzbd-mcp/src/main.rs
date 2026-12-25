@@ -114,7 +114,8 @@ fn start_logging(args: &Args, config: &Config) -> anyhow::Result<()> {
             "sabnzbd_core={level},sabnzbd_mcp={level},rmcp={level}"
         ))
     };
-    let filter = if let Ok(value) = std::env::var("RUST_LOG") {
+    let rust_log = std::env::var("RUST_LOG").ok();
+    let filter = if let Some(value) = rust_log.filter(|value| !value.trim().is_empty()) {
         if let Ok(filter) = EnvFilter::try_new(value) {
             filter
         } else {

@@ -77,7 +77,7 @@ fn delete_job_files_prompt(params: &DeleteJobFiles) -> String {
     let noun = if count == 1 { "file" } else { "files" };
     let ids = format_ids(params.file_ids.iter().map(JobFileId::as_str));
     format!(
-        "Delete {count} job {noun} from queue job {}? The instance will not download them. This cannot be undone.\nJob files: {ids}",
+        "Delete {count} job {noun} from queue job {:?}? The instance will not download them. This cannot be undone.\nJob files: {ids}",
         params.job_id.as_str()
     )
 }
@@ -242,7 +242,7 @@ mod tests {
         let server = untouched_upstream().await;
         let tools = tools_for(&server);
         let expected = format!(
-            "Delete 1 job file from queue job {FILE_JOB}? The instance will not download them. This cannot be undone.\nJob files: {FILE_ID}"
+            "Delete 1 job file from queue job \"{FILE_JOB}\"? The instance will not download them. This cannot be undone.\nJob files: \"{FILE_ID}\""
         );
         assert_eq!(
             confirmation_prompt(

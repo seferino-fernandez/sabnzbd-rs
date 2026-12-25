@@ -212,7 +212,8 @@ fn build_log_dispatch(
     io: &mut Io,
 ) -> io::Result<tracing::Dispatch> {
     let default = DEFAULT_LOG_LEVEL;
-    let filter = if let Some(value) = env.get("RUST_LOG") {
+    let rust_log = env.get("RUST_LOG").filter(|value| !value.trim().is_empty());
+    let filter = if let Some(value) = rust_log {
         if let Ok(filter) = EnvFilter::try_new(&value) {
             filter
         } else {

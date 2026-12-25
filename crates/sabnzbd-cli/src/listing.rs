@@ -2,7 +2,7 @@
 
 use crate::io::LocalZone;
 use clap::Args;
-use jiff::Timestamp;
+use jiff::{SignedDuration, Timestamp};
 use sabnzbd_core::input;
 use std::{num::NonZeroU32, time::Duration};
 
@@ -105,6 +105,12 @@ pub(crate) fn duration(value: Duration) -> String {
     }
 }
 
+/// Formats an age, which is negative for a date in the future.
+pub(crate) fn age(value: SignedDuration) -> String {
+    let sign = if value.is_negative() { "-" } else { "" };
+    format!("{sign}{}", duration(value.unsigned_abs()))
+}
+
 /// Formats a time to the minute, without its offset, for a narrow column.
 pub(crate) fn local_minute(value: Timestamp, zone: &LocalZone) -> String {
     format_local(value, zone, "%F %H:%M")
@@ -148,6 +154,8 @@ mod tests {
     #[test]
     fn table_units_handle_hour_and_binary_size_boundaries() {
         assert_eq!(duration(Duration::from_mins(83)), "1h 23m");
+        assert_eq!(age(SignedDuration::from_mins(83)), "1h 23m");
+        assert_eq!(age(SignedDuration::from_mins(-83)), "-1h 23m");
         assert_eq!(size(1023), "1023 B");
         assert_eq!(size(1536), "1.5 KiB");
         assert_eq!(size(u64::MAX), "16.0 EiB");

@@ -341,8 +341,8 @@ async fn delete_all_queue_jobs_prompts_before_sending() {
     let tools = tools_for(&server);
     for (args, expected) in [
         (
-            json!({"search":"golf"}),
-            "Delete every job in the queue whose name contains \"golf\", and what they have downloaded so far? This cannot be undone.",
+            json!({"search":"golf\n\"1\""}),
+            "Delete every job in the queue whose name contains \"golf\\n\\\"1\\\"\", and what they have downloaded so far? This cannot be undone.",
         ),
         (
             json!({}),

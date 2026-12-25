@@ -5,8 +5,9 @@ use sabnzbd_core::{
     CategoryChanges, RssFeedChanges, SabnzbdClient, ServerChanges, SorterChanges, input,
 };
 use serde::Serialize;
+use serde_json::Value;
 
-use super::{changes::NamedEntry, display_category, named_config_value};
+use super::{changes::NamedEntry, display_category, entry_settings, named_config_value};
 use crate::{
     commands::{CommandOutcome, ConfirmationRequirement},
     diagnostic::CliError,
@@ -77,19 +78,19 @@ pub(super) fn named_confirmation(
 }
 
 fn saved_reply(section: &str, stored: &impl Serialize) -> Result<Reply, CliError> {
-    let model = serde_json::to_value(stored)?;
-    let settings = model.as_object().context("expected a saved config entry")?;
-    let rows = settings
-        .iter()
+    let Value::Object(settings) = serde_json::to_value(stored)? else {
+        return Err(anyhow::anyhow!("expected a saved config entry").into());
+    };
+    let rows = entry_settings(section, settings)?
+        .into_iter()
         .map(|(setting, value)| {
             let text = match (section, setting.as_str()) {
                 ("categories", "name") => {
                     display_category(value.as_str().context("expected a category name")?).into()
                 }
-                ("rss", "filters") => serde_json::to_string(value)?,
-                _ => named_config_value(section, setting, value)?,
+                _ => named_config_value(section, &setting, &value)?,
             };
-            Ok([setting.clone(), text])
+            Ok([setting, text])
         })
         .collect::<Result<Vec<[String; 2]>, CliError>>()?;
     Reply::key_value_with_headers(stored, ["setting", "value"], rows)

@@ -654,9 +654,9 @@ async fn retry_with_changed_arguments_or_stale_state_is_refused() {
     assert_no_requests(&server).await;
 }
 
-/// A client with no usable form cannot run a dangerous tool unless confirmation is off.
+/// A client with no usable form runs a dangerous tool unasked, unless the policy is `require`.
 #[tokio::test]
-async fn destructive_tool_refuses_clients_that_cannot_be_asked() {
+async fn policy_decides_for_clients_that_cannot_be_asked() {
     let (server, _) = upstream().await;
     let url_only = {
         let mut ctx = confirmable(context(&tools_for(&server)));
@@ -732,21 +732,33 @@ async fn destructive_tool_refuses_clients_that_cannot_be_asked() {
     assert_eq!(request_count(&server).await, 2);
 }
 
-#[tokio::test(start_paused = true)]
-async fn unanswered_legacy_elicitation_is_declined_after_five_minutes() {
-    use rmcp::service::serve_directly;
-    use std::time::Duration;
-    use tokio::io::{AsyncBufReadExt as _, BufReader};
-
-    let server = untouched_upstream().await;
-    let tools = tools_for(&server);
+/// A call from a 2025-11-25 client that can show a form: its connection, context and client end.
+fn legacy_call(
+    tools: &AppTools,
+) -> (
+    rmcp::service::RunningService<RoleServer, AppTools>,
+    RequestContext<RoleServer>,
+    tokio::io::DuplexStream,
+) {
     let (transport, client) = tokio::io::duplex(4096);
-    let service = serve_directly::<RoleServer, _, _, _, _>(tools.clone(), transport, None);
+    let service =
+        rmcp::service::serve_directly::<RoleServer, _, _, _, _>(tools.clone(), transport, None);
     let mut ctx = confirmable(RequestContext::new(
         rmcp::model::NumberOrString::Number(1),
         service.peer().clone(),
     ));
     ctx.meta.set_protocol_version(ProtocolVersion::V_2025_11_25);
+    (service, ctx, client)
+}
+
+#[tokio::test(start_paused = true)]
+async fn unanswered_legacy_elicitation_is_declined_after_five_minutes() {
+    use std::time::Duration;
+    use tokio::io::{AsyncBufReadExt as _, BufReader};
+
+    let server = untouched_upstream().await;
+    let tools = tools_for(&server);
+    let (_service, ctx, client) = legacy_call(&tools);
     let name = "sabnzbd_delete_queue_jobs";
     let pending = call_in(&tools, name, valid_arguments(Call::QueueDelete), ctx);
     tokio::pin!(pending);
@@ -776,6 +788,29 @@ async fn unanswered_legacy_elicitation_is_declined_after_five_minutes() {
         first_text(&result),
         "confirmation_declined: confirmation timed out"
     );
+    assert_no_requests(&server).await;
+}
+
+/// The messages to a client have no fixed order, so the withdrawal of a form could overtake it.
+#[tokio::test]
+async fn a_call_cancelled_before_the_question_sends_no_form() {
+    use tokio::io::AsyncReadExt as _;
+
+    let server = untouched_upstream().await;
+    let tools = tools_for(&server);
+    let (service, ctx, mut client) = legacy_call(&tools);
+    ctx.ct.cancel();
+    let name = "sabnzbd_delete_queue_jobs";
+    let result = complete(call_in(&tools, name, valid_arguments(Call::QueueDelete), ctx).await);
+    assert_eq!(result.is_error, Some(true));
+    assert_eq!(
+        first_text(&result),
+        "confirmation_declined: the call was cancelled"
+    );
+    service.cancel().await.unwrap();
+    let mut sent = String::new();
+    client.read_to_string(&mut sent).await.unwrap();
+    assert_eq!(sent, "");
     assert_no_requests(&server).await;
 }
 

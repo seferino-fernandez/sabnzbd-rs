@@ -1,4 +1,5 @@
 use crate::support::{KEY, capture, server_for};
+use jiff::SignedDuration;
 use sabnzbd_core::input;
 use sabnzbd_core::{
     AddOptions, Call, CategoryName, Credential, DeleteOptions, Error, FileMove, JobFile, JobFileId,
@@ -184,6 +185,41 @@ async fn list_reply(body: &[u8], key: &str) -> Result<Queue, Error> {
     client.queue().list(&QueueQuery::default()).await
 }
 
+#[tokio::test]
+async fn future_dates_and_an_overspent_quota_are_negative() {
+    let future = list_reply(
+        &capture("67-odd-values/01-queue-future-date.json").unwrap(),
+        KEY,
+    )
+    .await
+    .unwrap();
+    let two_days_ahead = Some(SignedDuration::from_hours(-48));
+    assert_eq!(future.jobs[0].average_age, two_days_ahead);
+    let json = serde_json::to_value(&future).unwrap();
+    assert_eq!(json["jobs"][0]["average_age_seconds"], -172_800);
+    assert_eq!(serde_json::from_value::<Queue>(json).unwrap(), future);
+
+    let overspent = list_reply(
+        &capture("67-odd-values/03-queue-overspent-quota.json").unwrap(),
+        KEY,
+    )
+    .await
+    .unwrap();
+    assert_eq!(overspent.quota_bytes, Some(100 * 1024));
+    assert_eq!(overspent.quota_left_bytes, Some(-110 * 1024));
+}
+
+#[tokio::test]
+async fn a_quota_setting_of_minus_one_follows_have_quota() {
+    let mut reply = serde_json::from_slice::<Value>(NO_PAUSE).unwrap();
+    reply["queue"]["quota"] = "-1 B".into();
+    reply["queue"]["left_quota"] = "-3.0 MB".into();
+    let queue = list_reply(&serde_json::to_vec(&reply).unwrap(), KEY)
+        .await
+        .unwrap();
+    assert_eq!((queue.quota_bytes, queue.quota_left_bytes), (None, None));
+}
+
 const ENCODINGS: &[u8] = include_bytes!("../hand-written/queue-encodings.json");
 const NO_PAUSE: &[u8] = include_bytes!("../hand-written/queue-no-pause.json");
 
@@ -213,11 +249,10 @@ async fn numeric_boolean_and_absence_encodings() {
     assert_eq!(first.added_at, None);
     assert_eq!(first.time_left, Duration::ZERO);
     let second = &queue.jobs[1];
-    assert_eq!(second.password, None);
+    assert_eq!(second.password.as_deref(), Some("None"));
     assert_eq!(second.script, None);
-    assert_eq!(second.direct_unpack, None);
     assert_eq!(second.time_left.as_secs(), 97445);
-    assert_eq!(second.average_age, Some(Duration::from_secs(7200)));
+    assert_eq!(second.average_age, Some(SignedDuration::from_hours(2)));
     assert_eq!(second.added_at.unwrap().to_string(), "1970-01-01T00:00:01Z");
     let idle = list_reply(NO_PAUSE, KEY).await.unwrap();
     assert!(idle.paused);
@@ -304,8 +339,16 @@ async fn transient_states_labels_and_public_json_round_trip() {
     assert_eq!(first.priority, Priority::Unrecognized("0".into()));
     assert_eq!(first.post_processing_level, PostProcessingLevel::Repair);
     let progress = first.direct_unpack.as_ref().unwrap();
-    assert_eq!((progress.unpacked_volumes, progress.total_volumes), (2, 11));
+    assert_eq!(
+        (progress.current_volume, progress.total_volumes),
+        (2, Some(11))
+    );
     let second = &queue.jobs[1];
+    let unmatched = second.direct_unpack.as_ref().unwrap();
+    assert_eq!(
+        (unmatched.current_volume, unmatched.total_volumes),
+        (3, None)
+    );
     assert_eq!(second.status, QueueJobStatus::Fetching);
     assert_eq!(second.priority, Priority::Repair);
     assert_eq!(second.post_processing_level, PostProcessingLevel::Unpack);
@@ -331,8 +374,13 @@ async fn transient_states_labels_and_public_json_round_trip() {
     assert_eq!(value["jobs"][1]["post_processing_level"], "unpack");
     assert_eq!(
         value["jobs"][0]["direct_unpack"],
-        json!({"unpacked_volumes":2,"total_volumes":11})
+        json!({"current_volume":2,"total_volumes":11})
     );
+    assert_eq!(
+        value["jobs"][1]["direct_unpack"],
+        json!({"current_volume":3,"total_volumes":null})
+    );
+    assert_eq!(value["jobs"][2]["direct_unpack"], Value::Null);
     assert_eq!(serde_json::from_value::<Queue>(value).unwrap(), queue);
     let unknown = list_reply(NO_PAUSE, KEY).await.unwrap();
     assert_eq!(
@@ -850,7 +898,7 @@ async fn captured_job_files_round_trip_through_toolkit_json() {
     assert_eq!(finished.status, JobFileStatus::Finished);
     assert_eq!(finished.size_bytes, 628);
     assert_eq!(finished.size_left_bytes, 0);
-    assert_eq!(finished.age, Some(Duration::from_hours(1103 * 24)));
+    assert_eq!(finished.age, Some(SignedDuration::from_hours(1103 * 24)));
     assert_eq!(finished.par2_set, None);
     assert_eq!(active.status, JobFileStatus::Active);
     assert_eq!(active.size_left_bytes, 681_574);

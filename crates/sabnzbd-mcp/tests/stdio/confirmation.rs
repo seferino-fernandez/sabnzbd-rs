@@ -223,11 +223,11 @@ async fn exchange_confirmation(version: &str) -> anyhow::Result<()> {
         );
         let message = if accept {
             format!(
-                "Delete 1 queue job and what they have downloaded so far? This cannot be undone.\nJobs: {JOB}"
+                "Delete 1 queue job and what they have downloaded so far? This cannot be undone.\nJobs: \"{JOB}\""
             )
         } else {
             format!(
-                "Delete 1 queue job? What they have downloaded so far stays in the temporary folder. This cannot be undone.\nJobs: {JOB}"
+                "Delete 1 queue job? What they have downloaded so far stays in the temporary folder. This cannot be undone.\nJobs: \"{JOB}\""
             )
         };
         let result = answer_prompt(&mut session, id, version, &message, answer).await?;
@@ -299,6 +299,46 @@ async fn unanswered_retry_gets_fresh_state_and_runs_once() -> anyhow::Result<()>
             "{replay}"
         );
         ensure!(session.count().await? == 1, "expected exactly one deletion");
+        session.finish().await
+    })
+    .await?
+}
+
+/// An answer that arrives after the client cancelled the call must not run it.
+#[tokio::test]
+async fn cancelled_call_does_not_run_when_the_answer_arrives_late() -> anyhow::Result<()> {
+    tokio::time::timeout(Duration::from_secs(15), async {
+        let mut session =
+            Session::start("2025-11-25", json!({"elicitation":{"form":{}}}), "auto").await?;
+        let prompt = session.call(2).await?;
+        let prompt_id = prompt.get("id").context("missing elicitation id")?;
+        let withdrawn = session
+            .send(&json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":2}}))
+            .await?;
+        ensure!(
+            withdrawn.get("method") == Some(&json!("notifications/cancelled"))
+                && withdrawn.pointer("/params/requestId") == Some(prompt_id),
+            "{withdrawn}"
+        );
+        let late = json!({"jsonrpc":"2.0","id":prompt_id,"result":{"action":"accept","content":{"confirm":true}}});
+        session
+            .input
+            .write_all(format!("{late}\n").as_bytes())
+            .await?;
+        // The next call is answered after the late answer was read.
+        session.params.insert("name".into(), json!("sabnzbd_get_version"));
+        session.params.insert("arguments".into(), json!({}));
+        let next = session.call(3).await?;
+        ensure!(next.get("id") == Some(&json!(3)), "{next}");
+        for sent in session
+            .upstream
+            .received_requests()
+            .await
+            .context("request recording is enabled")?
+        {
+            let body = String::from_utf8(sent.body)?;
+            ensure!(body.contains("mode=version"), "{body}");
+        }
         session.finish().await
     })
     .await?

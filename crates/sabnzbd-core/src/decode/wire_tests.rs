@@ -1,6 +1,6 @@
-use super::{ReplyEnum, WireObject, WireValue};
+use super::{ReplyEnum, WireObject, WireValue, stored_size_bytes};
 use crate::{CategoryName, MASKED_VALUE};
-use jiff::{Timestamp, civil::Date};
+use jiff::{SignedDuration, Timestamp, civil::Date};
 use std::time::Duration;
 
 fn parse_value(bytes: &[u8]) -> WireValue<'_> {
@@ -78,11 +78,40 @@ fn absence_sentinels_cover_null_false_and_placeholder_strings() {
 }
 
 #[test]
-fn numeric_boolean_and_ratio_scalars_decode_mixed_wire_encodings() {
+fn free_text_may_be_a_word_that_means_absent_elsewhere() {
+    let obj = parse_object(
+        br#"{"none": "None", "dash": "-", "empty": "", "null": null, "false": false, "number": 1}"#,
+    );
+    for (key, expected) in [
+        ("none", Ok(Some("None".to_owned()))),
+        ("dash", Ok(Some("-".to_owned()))),
+        ("empty", Ok(None)),
+        ("null", Ok(None)),
+        ("false", Ok(None)),
+        ("missing", Ok(None)),
+        ("number", Err("number")),
+    ] {
+        assert_eq!(obj.optional_free_text(key), expected, "{key}");
+    }
+}
+
+#[test]
+fn an_object_with_a_repeated_member_is_refused() {
+    assert!(
+        parse_value(br#"{"paused": true, "paused": false}"#)
+            .as_object()
+            .is_none()
+    );
+    let outer = parse_object(br#"{"queue": {"paused": true, "p\u0061used": false}}"#);
+    assert_eq!(outer.object("queue").err(), Some("queue"));
+}
+
+#[test]
+fn numeric_and_boolean_scalars_decode_mixed_wire_encodings() {
     let obj = parse_object(
         br#"{
             "bt": true, "bf": false, "b1": 1, "b0": 0, "bs1": "1", "bs0": "0", "bbad": "yes",
-            "u": "42", "s": -1, "c": 7, "ratio": "3/12", "bad_ratio": "3"
+            "u": "42", "s": -1, "c": 7
         }"#,
     );
 
@@ -98,8 +127,19 @@ fn numeric_boolean_and_ratio_scalars_decode_mixed_wire_encodings() {
     assert_eq!(obj.unsigned("u"), Ok(42));
     assert_eq!(obj.signed("s"), Ok(-1));
     assert_eq!(obj.count("c"), Ok(7));
-    assert_eq!(obj.field("ratio").unwrap().ratio(), Some((3, 12)));
-    assert_eq!(obj.field("bad_ratio").unwrap().ratio(), None);
+}
+
+#[test]
+fn position_reads_a_volume_with_or_without_its_total() {
+    for (raw, expected) in [
+        (r#""03/12""#, Some((3, Some(12)))),
+        (r#""3""#, Some((3, None))),
+        (r#""0""#, Some((0, None))),
+        (r#""3/""#, None),
+        (r#""unknown""#, None),
+    ] {
+        assert_eq!(parse_value(raw.as_bytes()).position(), expected, "{raw}");
+    }
 }
 
 #[test]
@@ -134,8 +174,6 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
             "pause_zero": "0",
             "pause_neg": "-5",
             "pause_mmss": "12:34",
-            "age": "4h",
-            "age_zero": 0,
             "ts": 1700000000,
             "ts_zero": "0",
             "bad_time": "99:99"
@@ -155,14 +193,58 @@ fn scaled_size_and_temporal_parsers_handle_sabnzbd_formats() {
         Ok(Some(Duration::from_secs(12 * 60 + 34)))
     );
     assert_eq!(obj.pause("missing"), Ok(None));
-    assert_eq!(obj.age("age"), Ok(Some(Duration::from_hours(4))));
-    assert_eq!(obj.age("age_zero"), Ok(None));
     assert_eq!(
         obj.timestamp("ts"),
         Ok(Some(Timestamp::from_second(1_700_000_000).unwrap()))
     );
     assert_eq!(obj.timestamp("ts_zero"), Ok(None));
     assert_eq!(obj.time_left("bad_time"), Err("bad_time"));
+}
+
+#[test]
+fn age_is_signed_because_a_date_can_be_ahead_of_the_instance() {
+    for (raw, expected) in [
+        (r#""4h""#, Ok(Some(SignedDuration::from_hours(4)))),
+        (r#""0m""#, Ok(Some(SignedDuration::ZERO))),
+        (r#""-2d""#, Ok(Some(SignedDuration::from_hours(-48)))),
+        ("0", Ok(None)),
+        (r#""-""#, Ok(None)),
+        (r#""--2d""#, Err("avg_age")),
+        (r#""-2""#, Err("avg_age")),
+    ] {
+        let value = parse_value(raw.as_bytes());
+        assert_eq!(value.age("avg_age"), expected, "{raw}");
+    }
+}
+
+#[test]
+fn stored_sizes_read_as_the_instance_reads_them() {
+    for (text, expected) in [
+        ("100G", 107_374_182_400),
+        ("up to 5 M", 5_242_880),
+        ("unlimited", 0),
+        ("", 0),
+        ("-1", 0),
+        ("99999999999999999999", u64::MAX),
+        ("99999999P", u64::MAX),
+    ] {
+        assert_eq!(stored_size_bytes(text), expected, "{text}");
+    }
+}
+
+#[test]
+fn only_a_signed_size_may_be_below_zero() {
+    for (raw, signed, unsigned) in [
+        (r#""2.5 GB""#, Some(2_684_354_560), Some(2_684_354_560)),
+        (r#""-110 KB""#, Some(-112_640), None),
+        (r#""0 B""#, Some(0), Some(0)),
+        (r#""--110 KB""#, None, None),
+        (r#""-""#, None, None),
+    ] {
+        let value = parse_value(raw.as_bytes());
+        assert_eq!(value.signed_size_bytes(), signed, "{raw}");
+        assert_eq!(value.size_bytes(), unsigned, "{raw}");
+    }
 }
 
 #[test]
@@ -285,5 +367,5 @@ fn dynamic_map_helpers_keep_or_parse_keys() {
     assert_eq!(filters[0].0, 0);
     assert_eq!(filters[1].0, 2);
 
-    assert_eq!(obj.truncated_size_bytes("min_size"), Ok(1_572_864));
+    assert_eq!(obj.stored_size_bytes("min_size"), Ok(1_572_864));
 }

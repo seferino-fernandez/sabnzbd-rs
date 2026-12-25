@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Permanently delete selected files from a queue job. SABnzbd reports which files it deleted. Missing file IDs give exit 8, even if some files were deleted.
+Permanently delete selected files from a queue job. SABnzbd reports which files it deleted. Missing file IDs give exit 1, even if some files were deleted.
 
 Usage: sabnzbd queue delete-files [OPTIONS] <JOB> <FILE>...
 

@@ -699,21 +699,23 @@ fn resolve_log_level_flag_beats_config_beats_default() {
 
 #[test]
 fn resolve_log_level_warns_and_falls_back_on_an_invalid_value() {
-    let config = Config {
-        log: LogConfig {
-            level: Some("loud".into()),
-        },
-        ..Config::default()
-    };
-    let (level, warning) = config.resolve_log_level(None, LevelFilter::INFO);
-    assert_eq!(level, LevelFilter::INFO);
-    assert_eq!(
-        warning.as_deref(),
-        Some(
-            "ignoring invalid log level \"loud\" (expected trace, debug, info, \
+    for text in ["loud", " "] {
+        let config = Config {
+            log: LogConfig {
+                level: Some(text.into()),
+            },
+            ..Config::default()
+        };
+        let (level, warning) = config.resolve_log_level(None, LevelFilter::INFO);
+        assert_eq!(level, LevelFilter::INFO);
+        assert_eq!(
+            warning.unwrap(),
+            format!(
+                "ignoring invalid log level {text:?} (expected trace, debug, info, \
                  warn, error or off); using info"
-        )
-    );
+            )
+        );
+    }
 }
 
 #[test]

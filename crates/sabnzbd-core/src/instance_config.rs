@@ -22,7 +22,7 @@ use crate::{
     SabnzbdClient, StoredSetting,
     decode::{self, Decoded, WireObject},
     form::FormParams,
-    input::{ConfigEntryName, RemovableCategory},
+    input::{ConfigEntryName, NonBlank, RemovableCategory},
 };
 use serde::{Deserialize, Serialize};
 
@@ -237,7 +237,8 @@ impl InstanceConfigQuery {
     }
     /// Selects a setting or object in the selected section.
     ///
-    /// [`InstanceConfigHandle::get`] refuses a name without a section.
+    /// [`InstanceConfigHandle::get`] refuses a blank name, and a name without a section. When no
+    /// category has the name as given, it asks again for the name in lowercase.
     #[doc(alias = "keyword")]
     pub fn name(mut self, name: impl Into<String>) -> Self {
         self.name = Some(name.into());
@@ -253,6 +254,8 @@ impl InstanceConfigQuery {
             let section = self
                 .section
                 .ok_or_else(|| InvalidInput::new("a name requires a section"))?;
+            // The instance answers a blank name with every entry of the section.
+            NonBlank::new(name.as_str())?;
             if section.kind() == SectionKind::Settings
                 && settings::lookup(Some(section), name).is_none()
             {
@@ -263,6 +266,19 @@ impl InstanceConfigQuery {
             form.push("keyword", name);
         }
         Ok(form)
+    }
+
+    /// The same query with the category name in lowercase, when that is another name.
+    ///
+    /// The instance matches a name exactly. It stores categories saved through it in lowercase, but
+    /// keeps the letter case of one written into its configuration file.
+    fn in_lowercase(&self) -> Option<Self> {
+        let name = self.name.as_ref()?;
+        let lowercase = name.to_lowercase();
+        (self.section == Some(Section::Categories) && lowercase != *name).then(|| Self {
+            name: Some(lowercase),
+            ..self.clone()
+        })
     }
 }
 
@@ -329,18 +345,29 @@ impl InstanceConfigHandle<'_> {
 
     /// Returns the selected part of the instance configuration.
     ///
-    /// Sends `get_config`. If the default category was removed outside core, reading the
-    /// category list rebuilds the built-in categories.
+    /// Sends `get_config`, and once more in lowercase when a category name with capitals is not
+    /// found. If the default category was removed outside core, reading the category list rebuilds
+    /// the built-in categories.
     ///
     /// # Errors
-    /// Returns [`Error::InvalidInput`] when the query has a name without a section. Nothing is
-    /// sent.
+    /// Returns [`Error::InvalidInput`] when the query has a blank name, or a name without a section.
+    /// Nothing is sent.
     /// Returns [`Error::NotFound`] when the named setting or object does not exist, with the
     /// [`NotFoundKind`] of its section. An unknown setting is refused without sending anything.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be
     /// returned.
     #[doc(alias = "get_config")]
     pub async fn get(&self, query: &InstanceConfigQuery) -> Result<InstanceConfig, Error> {
+        let found = self.read(query).await;
+        if matches!(found, Err(Error::NotFound { .. }))
+            && let Some(lowercase) = query.in_lowercase()
+        {
+            return self.read(&lowercase).await;
+        }
+        found
+    }
+
+    async fn read(&self, query: &InstanceConfigQuery) -> Result<InstanceConfig, Error> {
         let form = query.form()?;
         self.client
             .transport
@@ -444,6 +471,8 @@ impl InstanceConfigHandle<'_> {
     /// ```
     ///
     /// # Errors
+    /// Returns [`Error::InvalidInput`] when the quota has no amount, as with a stored `unlimited`.
+    /// Leave such a quota out of the changes. Nothing is sent.
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be
     /// returned.
@@ -453,6 +482,7 @@ impl InstanceConfigHandle<'_> {
         name: &ConfigEntryName,
         changes: &ServerChanges,
     ) -> Result<Server, Error> {
+        changes.check_quota()?;
         let mut form = named_form(Section::Servers, "name", name);
         changes.append(&mut form);
         self.save_named(
@@ -509,6 +539,9 @@ impl InstanceConfigHandle<'_> {
     ///
     /// Sends `del_config`. Success means the instance accepted the call. [`RemovableCategory`]
     /// keeps the default category (`*`) from being named here.
+    ///
+    /// The name is sent in lowercase, as `SABnzbd` saves it. A category written with capitals into
+    /// the instance's own config file cannot be deleted here, although [`Self::get`] finds it.
     ///
     /// # Errors
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.

@@ -5,7 +5,7 @@ mod wire;
 #[cfg(test)]
 mod wire_tests;
 
-pub(crate) use wire::{WireObject, WireValue, parse_truncated_bytes};
+pub(crate) use wire::{WireObject, WireValue, parse_truncated_bytes, stored_size_bytes};
 
 use crate::{Outcome, transport::DecodeError};
 use std::time::Duration;
@@ -96,6 +96,49 @@ pub(crate) mod optional_seconds {
         de: D,
     ) -> Result<Option<Duration>, D::Error> {
         Ok(Option::<u64>::deserialize(de)?.map(Duration::from_secs))
+    }
+}
+
+pub(crate) mod signed_seconds {
+    use jiff::SignedDuration;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(crate) fn serialize<S: Serializer>(
+        value: &SignedDuration,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_i64(value.as_secs())
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        de: D,
+    ) -> Result<SignedDuration, D::Error> {
+        i64::deserialize(de).map(SignedDuration::from_secs)
+    }
+}
+
+pub(crate) mod optional_signed_seconds {
+    use jiff::SignedDuration;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[expect(
+        clippy::ref_option,
+        reason = "Serde passes a reference to the complete Option field to serialize_with"
+    )]
+    pub(crate) fn serialize<S: Serializer>(
+        value: &Option<SignedDuration>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        value
+            .as_ref()
+            .map(SignedDuration::as_secs)
+            .serialize(serializer)
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(
+        de: D,
+    ) -> Result<Option<SignedDuration>, D::Error> {
+        Ok(Option::<i64>::deserialize(de)?.map(SignedDuration::from_secs))
     }
 }
 

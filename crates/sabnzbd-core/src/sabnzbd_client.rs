@@ -292,6 +292,8 @@ impl SabnzbdClientBuilder {
     ///   certificate, or holds one the TLS backend refuses.
     /// - [`LocalConfigError::TlsNotCompiled`]: neither TLS feature is enabled, and the URL is
     ///   HTTPS or a certificate setting was given, even one that accepts nothing extra.
+    /// - [`LocalConfigError::ClientSetup`]: the HTTP client could not start, for example because
+    ///   HTTPS needs trusted certificates and the system has none.
     pub fn build(self) -> Result<SabnzbdClient, Error> {
         self.build_with_env(&|var| std::env::var(var).ok())
     }
@@ -349,7 +351,7 @@ impl SabnzbdClientBuilder {
         } else if base.scheme() == "http" {
             http = tls::without_platform_roots(http);
         }
-        let http = self.tls.build_http(http)?;
+        let http = self.tls.build_http(http, &self.base_url)?;
         Ok(SabnzbdClient {
             transport: Arc::new(Transport::new(base, endpoint, http, self.credential)),
         })

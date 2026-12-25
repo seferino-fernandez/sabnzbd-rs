@@ -1,5 +1,5 @@
 ---
-source: crates/sabnzbd-mcp/src/tools/server.rs
+source: crates/sabnzbd-mcp/src/tools/server_tests.rs
 expression: instructions
 ---
 This server works with one SABnzbd instance, a Usenet downloader. Use it to list and add NZB downloads, to pause, resume, reorder, retry and delete them, and to read the queue, the history, the instance status, the warnings and the instance config.
@@ -12,7 +12,7 @@ Listings. The queue and history listings return 20 jobs unless asked for more, a
 
 Writes. A write reports that the instance accepted the call, not that it took effect. To check, read the queue or the history again.
 
-Dangerous tools, which can delete jobs, their files or history, ask the user to confirm first, unless the operator has turned confirmation off. While it is on, a call whose user cannot be asked is refused.
+Dangerous tools can delete jobs, their files or history, so get the user's agreement before calling one. The server also asks the user to confirm when the client supports form elicitation, unless the operator has turned confirmation off. By default, a client without form elicitation runs them unasked; with `confirm_destructive` set to `require`, it is refused with `confirmation_required`.
 
 Not offered: instance administration. This server cannot change the instance config, restart or shut down the instance, or handle its keys.
 

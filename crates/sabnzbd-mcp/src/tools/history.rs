@@ -22,7 +22,7 @@ const ARCHIVE_WARNING: &str = "Nothing here moves a job back out of the archive,
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ListHistory {
-    /// Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.
+    /// Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and without one a trailing $ matches its end. Omitted, all names match.
     #[serde(default)]
     search: Option<String>,
     /// Category names from `sabnzbd_list_categories`, including "*" for the default category. Omitted, all categories match.
@@ -154,10 +154,10 @@ struct ProjectedHistoryJob {
     /// Exact downloaded size in bytes.
     #[schemars(skip_serializing_if = "Option::is_none")]
     size_bytes: Option<u64>,
-    /// Reported download time, to the second.
+    /// Reported download time, to the second. Absent when the instance reports zero.
     #[schemars(skip_serializing_if = "Option::is_none")]
     download_time_seconds: Option<u64>,
-    /// Reported post-processing time, to the second.
+    /// Reported post-processing time, to the second. Absent when the instance reports zero.
     #[schemars(skip_serializing_if = "Option::is_none")]
     post_processing_time_seconds: Option<u64>,
     /// Completion timestamp reported by the instance, to the second.
@@ -314,7 +314,7 @@ struct DeleteAllHistoryJobs {
     /// Selects only failed or only completed jobs. Omitted, every history job is eligible.
     #[serde(default)]
     only: Option<HistorySelection>,
-    /// Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.
+    /// Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and without one a trailing $ matches its end. Listing the history and the archive with the same search first shows what it matches. Omitted, all names match.
     #[serde(default)]
     search: Option<NonBlank>,
     /// Also deletes what failed jobs left in the temporary folder. Omitted, those files stay. With only: completed, no files are deleted.
@@ -328,7 +328,7 @@ struct ArchiveAllHistoryJobs {
     /// Selects only failed or only completed jobs. Omitted, every history job is eligible.
     #[serde(default)]
     only: Option<HistorySelection>,
-    /// Job name filter. The instance treats asterisks and spaces as wildcards. Omitted, all names match.
+    /// Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and without one a trailing $ matches its end. Listing with the same search first shows what it matches. Omitted, all names match.
     #[serde(default)]
     search: Option<NonBlank>,
 }
@@ -355,7 +355,7 @@ fn history_ids_prompt(jobs: &[JobId], sentence: impl FnOnce(String) -> String) -
 fn history_selection(only: Option<HistorySelection>, search: Option<&str>) -> String {
     let status = only.map_or(String::new(), |value| format!("{} ", value.as_str()));
     let filter = search.map_or_else(String::new, |search| {
-        format!(" whose name matches \"{search}\"")
+        format!(" whose name matches {search:?}")
     });
     format!("every {status}history job{filter}")
 }
@@ -412,7 +412,7 @@ fn register_reads_and_retries(registry: &mut ToolRegistry) {
             Call::HistoryList,
             "sabnzbd_list_history",
             "List history",
-            "Lists history jobs, including jobs in post-processing, and returns matching jobs with the instance's count in job_count. The default page holds up to 20 jobs and omits stage logs. Search treats asterisks and spaces as wildcards, and setting archive searches only the archive. The failed_only argument is the same filter as statuses holding only failed, and the two cannot be given together.",
+            "Lists history jobs, including jobs in post-processing, and returns matching jobs with the instance's count in job_count. The default page holds up to 20 jobs and omits stage logs. Search treats asterisks, percent signs, underscores and spaces as wildcards, and setting archive searches only the archive. The failed_only argument is the same filter as statuses holding only failed, and the two cannot be given together.",
         )
         .narrowing(Narrowing::with_filters(
             &["limit", "start", "include_stage_log"],

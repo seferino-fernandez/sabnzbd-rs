@@ -201,11 +201,11 @@ impl InstanceCommand {
             }
             Self::Log => {
                 let result = instance.log().await?;
-                return Ok(CommandOutcome::ok(Reply::scalar(
-                    "log",
-                    &result.log,
-                    &result,
-                )?));
+                // An instance on Windows ends its lines with CRLF.
+                let text = result.log.replace("\r\n", "\n");
+                // Printing adds the final newline back.
+                let text = text.strip_suffix('\n').unwrap_or(&text);
+                return Ok(CommandOutcome::ok(Reply::sentence(&result, text)?));
             }
             Self::Categories => {
                 let result = instance.categories().await?;
@@ -365,16 +365,23 @@ fn status_value(name: &str, value: Value, zone: &LocalZone) -> Result<Value, Cli
         Value::String(text) if name == "logged_at" => {
             Value::String(listing::local_time(text.parse()?, zone))
         }
-        Value::Number(number) => match number.as_u64() {
-            Some(quantity) if name.ends_with("_bytes_per_second") => {
-                Value::String(format!("{}/s", listing::size(quantity)))
+        Value::Number(number) => {
+            let negative = number.as_i64().filter(|quantity| *quantity < 0);
+            let sign = if negative.is_some() { "-" } else { "" };
+            match negative.map(i64::unsigned_abs).or(number.as_u64()) {
+                Some(quantity) if name.ends_with("_bytes_per_second") => {
+                    Value::String(format!("{sign}{}/s", listing::size(quantity)))
+                }
+                Some(quantity) if name.ends_with("_bytes") => {
+                    Value::String(format!("{sign}{}", listing::size(quantity)))
+                }
+                Some(quantity) if name.ends_with("_seconds") => Value::String(format!(
+                    "{sign}{}",
+                    listing::duration(Duration::from_secs(quantity))
+                )),
+                _ => Value::Number(number),
             }
-            Some(quantity) if name.ends_with("_bytes") => Value::String(listing::size(quantity)),
-            Some(quantity) if name.ends_with("_seconds") => {
-                Value::String(listing::duration(Duration::from_secs(quantity)))
-            }
-            _ => Value::Number(number),
-        },
+        }
         unchanged @ (Value::Null | Value::Bool(_) | Value::String(_)) => unchanged,
     })
 }
@@ -397,6 +404,19 @@ mod tests {
             .min_request_timeout(),
             None
         );
+    }
+
+    #[test]
+    fn status_table_formats_quantities_below_zero() {
+        let zone = LocalZone::from(jiff::tz::TimeZone::UTC);
+        for (name, value, expected) in [
+            ("quota_left_bytes", -112_640, "-110.0 KiB"),
+            ("quota_left_bytes", 112_640, "110.0 KiB"),
+            ("uptime_seconds", -86_400, "-24h 0m"),
+        ] {
+            let formatted = status_value(name, value.into(), &zone).ok();
+            assert_eq!(formatted, Some(expected.into()), "{name} {value}");
+        }
     }
 
     #[tokio::test]

@@ -2,24 +2,30 @@
 //! single-use request state between rounds. Legacy clients answer a peer
 //! request within the same five-minute limit.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet, VecDeque};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{LazyLock, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use crate::config::ConfirmDestructive;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ElicitRequest,
-    ElicitRequestParams, ElicitResult, ElicitationAction, ElicitationSchema, InputRequest,
-    InputRequiredResult, JsonObject, ProtocolVersion, RequestStateCodec, SealOptions,
+    CallToolRequestParams, CallToolResponse, CallToolResult, CancelledNotificationParam,
+    ClientResult, ContentBlock, ElicitRequest, ElicitRequestParams, ElicitResult,
+    ElicitationAction, ElicitationSchema, InputRequest, InputRequiredResult, JsonObject,
+    ProtocolVersion, RequestStateCodec, SealOptions, ServerRequest,
 };
-use rmcp::service::RequestContext;
-use rmcp::{ErrorData, RoleServer};
+use rmcp::service::{PeerRequestOptions, RequestContext};
+use rmcp::{ErrorData, RoleServer, ServiceError};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
 /// The sealing key, drawn once per process. A restart invalidates every
 /// pending confirmation, which only costs the client one more round.
 static SEAL_KEY: OnceLock<[u8; 32]> = OnceLock::new();
+
+/// The start of the clock that dates sealed states. The replay protection uses
+/// the same clock, so a change of the system time cannot revive a spent state.
+static CLOCK_START: LazyLock<Instant> = LazyLock::new(Instant::now);
 
 /// The input-request key, and the boolean field the user sets to confirm.
 const CONFIRM_KEY: &str = "confirm";
@@ -51,10 +57,6 @@ struct Consumed {
 
 impl ConsumedConfirmations {
     /// Spends `id` once, while retaining every live spent state.
-    fn consume(&self, id: &str) -> Result<(), ErrorData> {
-        self.consume_at(id, Instant::now())
-    }
-
     fn consume_at(&self, id: &str, now: Instant) -> Result<(), ErrorData> {
         // A panic elsewhere cannot leave the set inconsistent: every update
         // below completes or never starts, so a poisoned lock is still usable.
@@ -155,24 +157,84 @@ pub(super) async fn gate(
         let params = confirmation_form(message)?;
         return Ok(Some(confirmation_request(request, params)?.into()));
     }
-    let answer = context
-        .peer
-        .create_elicitation_with_timeout(confirmation_form(message)?, Some(SEAL_TTL))
-        .await;
-    let verdict = match answer {
+    let verdict = match ask(confirmation_form(message)?, context).await {
         Ok(answer) => answer_verdict(&answer),
-        Err(rmcp::ServiceError::Timeout { .. }) => {
-            Verdict::Declined("confirmation timed out".into())
+        Err(ServiceError::Cancelled { .. }) => Verdict::Declined("the call was cancelled".into()),
+        Err(ServiceError::Timeout { .. }) => Verdict::Declined("confirmation timed out".into()),
+        Err(error) => {
+            tracing::warn!(cause = %failure_cause(&error), "could not ask the user to confirm");
+            Verdict::Declined("client did not return a confirmation".into())
         }
-        Err(_error) => Verdict::Declined("client did not return a confirmation".into()),
     };
     Ok(verdict.refusal())
 }
 
-/// Formats up to ten IDs for a confirmation prompt, summarizing any remainder.
+/// Sends the form to a legacy client and waits for the answer. When the client cancels the call,
+/// the form is withdrawn, so that it does not stay open, and an answer no longer counts.
+async fn ask(
+    form: ElicitRequestParams,
+    context: &RequestContext<RoleServer>,
+) -> Result<ElicitResult, ServiceError> {
+    let cancelled = || Some("the call was cancelled".to_owned());
+    // Messages to the client have no fixed order. The withdrawal could overtake a form sent now.
+    if context.ct.is_cancelled() {
+        return Err(ServiceError::Cancelled {
+            reason: cancelled(),
+        });
+    }
+    let request = context
+        .peer
+        .send_request_with_option(
+            ServerRequest::ElicitRequest(ElicitRequest::new(form)),
+            PeerRequestOptions::with_timeout(SEAL_TTL),
+        )
+        .await?;
+    let id = request.id.clone();
+    let reply = tokio::select! {
+        // The cancellation wins over an answer that arrives with it.
+        biased;
+        () = context.ct.cancelled() => {
+            context
+                .peer
+                .notify_cancelled(CancelledNotificationParam::new(Some(id), cancelled()))
+                .await?;
+            return Err(ServiceError::Cancelled {
+                reason: cancelled(),
+            });
+        }
+        reply = request.await_response() => reply?,
+    };
+    if let ClientResult::ElicitResult(answer) = reply {
+        Ok(answer)
+    } else {
+        Err(ServiceError::UnexpectedResponse)
+    }
+}
+
+/// Says why a confirmation request failed, without the text of a client's error.
+fn failure_cause(error: &ServiceError) -> Cow<'static, str> {
+    if let ServiceError::McpError(refusal) = error {
+        format!("the client answered with error {}", refusal.code.0).into()
+    } else if matches!(error, ServiceError::UnexpectedResponse) {
+        "the client's answer was not a form result".into()
+    } else if matches!(
+        error,
+        ServiceError::TransportSend(_) | ServiceError::TransportClosed
+    ) {
+        "the connection to the client failed".into()
+    } else {
+        "the request to the client failed".into()
+    }
+}
+
+/// Quotes up to ten IDs for a confirmation prompt, summarizing any remainder.
 pub(super) fn format_ids<'a>(ids: impl ExactSizeIterator<Item = &'a str>) -> String {
     let remaining = ids.len().saturating_sub(10);
-    let listed = ids.take(10).collect::<Vec<_>>().join(", ");
+    let listed = ids
+        .take(10)
+        .map(|id| format!("{id:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
     match remaining {
         0 => listed,
         more => format!("{listed} and {more} more"),
@@ -217,6 +279,7 @@ fn confirmation_request_sealed_for(
         .seal_json_with(
             &json!({
                 "id": Uuid::new_v4().to_string(),
+                "sealed_at": CLOCK_START.elapsed(),
                 "tool": request.name,
                 "args": request.arguments,
             }),
@@ -254,12 +317,26 @@ pub(super) fn verify_confirmation(
     request: &CallToolRequestParams,
     consumed: &ConsumedConfirmations,
 ) -> Result<Option<Verdict>, ErrorData> {
+    verify_confirmation_at(sealed, request, consumed, Instant::now())
+}
+
+fn verify_confirmation_at(
+    sealed: &str,
+    request: &CallToolRequestParams,
+    consumed: &ConsumedConfirmations,
+    now: Instant,
+) -> Result<Option<Verdict>, ErrorData> {
     let stale = || ErrorData::invalid_params(STALE_STATE, None);
     let state = codec()?
         .open_json_with::<Value>(sealed, request.name.as_bytes())
         .map_err(|_error| stale())?;
     let state = state.as_object().ok_or_else(stale)?;
     let id = state.get("id").and_then(Value::as_str).ok_or_else(stale)?;
+    let sealed_at = state.get("sealed_at").cloned().ok_or_else(stale)?;
+    let sealed_at = serde_json::from_value::<Duration>(sealed_at).map_err(|_error| stale())?;
+    if now.duration_since(*CLOCK_START).saturating_sub(sealed_at) >= SEAL_TTL {
+        return Err(stale());
+    }
     let sealed_arguments = state.get("args").cloned().ok_or_else(stale)?;
     let sealed_arguments =
         serde_json::from_value::<Option<JsonObject>>(sealed_arguments).map_err(|_error| stale())?;
@@ -270,7 +347,7 @@ pub(super) fn verify_confirmation(
         ));
     }
 
-    consumed.consume(id)?;
+    consumed.consume_at(id, now)?;
     request
         .input_responses
         .as_ref()
@@ -518,6 +595,46 @@ mod tests {
         );
     }
 
+    /// The system clock still accepts this state. Its own age must refuse it,
+    /// since the replay protection forgets it at the same moment.
+    #[test]
+    fn a_spent_state_expires_before_it_is_forgotten() {
+        let consumed = ConsumedConfirmations::default();
+        let request = request(
+            "sabnzbd_delete_queue_jobs",
+            json!({"job_ids": ["seven"]}),
+            accept(true),
+        );
+        let sealed = sealed_for(&request);
+        let now = Instant::now();
+        let refused = |at| {
+            verify_confirmation_at(&sealed, &request, &consumed, at)
+                .unwrap_err()
+                .message
+        };
+
+        verify_confirmation_at(&sealed, &request, &consumed, now).unwrap();
+        assert_eq!(refused(now + SEAL_TTL / 2), SPENT_STATE);
+        assert_eq!(refused(now + SEAL_TTL), STALE_STATE);
+    }
+
+    #[test]
+    fn failure_causes_leave_out_the_clients_text() {
+        let refusal = ServiceError::McpError(ErrorData::internal_error("private text", None));
+        assert_eq!(
+            failure_cause(&refusal),
+            "the client answered with error -32603"
+        );
+    }
+
+    #[test]
+    fn ids_are_quoted_and_escaped() {
+        assert_eq!(
+            format_ids(["one", "two\nJobs: none"].into_iter()),
+            r#""one", "two\nJobs: none""#
+        );
+    }
+
     #[test]
     fn consumed_ids_are_forgotten_after_the_ttl() {
         let consumed = ConsumedConfirmations::default();
@@ -548,7 +665,8 @@ mod tests {
     #[test]
     fn a_poisoned_lock_still_records_consumption() {
         let consumed = ConsumedConfirmations::default();
-        consumed.consume("before").unwrap();
+        let now = Instant::now();
+        consumed.consume_at("before", now).unwrap();
         std::thread::scope(|scope| {
             let poisoner = scope.spawn(|| {
                 let _guard = consumed.0.lock().unwrap();
@@ -557,8 +675,8 @@ mod tests {
             assert!(poisoner.join().is_err());
         });
         assert!(consumed.0.is_poisoned());
-        assert!(consumed.consume("before").is_err());
-        consumed.consume("after").unwrap();
+        assert!(consumed.consume_at("before", now).is_err());
+        consumed.consume_at("after", now).unwrap();
     }
 
     /// A state sealed with a short TTL is refused once it passes, through the

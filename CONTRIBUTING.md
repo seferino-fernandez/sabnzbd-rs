@@ -29,9 +29,9 @@ Run `just` to list the recipes.
 Run `just verify` and make it pass. It runs the checks CI runs, except the
 pull-request check for duplicated code: spelling, TOML and ast-grep rules,
 formatting, Clippy with warnings denied, every test with default and all
-features, rustdoc, the minimum Rust version, `cargo deny`, `cargo shear` and the
-public API of `sabnzbd-core`. `just fmt` fixes most formatting and Clippy
-findings.
+features, the core tests without TLS and with native TLS only, rustdoc, the
+minimum Rust version, `cargo deny`, `cargo shear` and the public API of
+`sabnzbd-core`. `just fmt` fixes most formatting and Clippy findings.
 
 The tests need no server: they replay the exchanges in [`captures/`](captures/README.md),
 recorded from a throwaway SABnzbd container. Review changed snapshots with

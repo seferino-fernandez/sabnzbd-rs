@@ -20,7 +20,6 @@ use std::ffi::{OsStr, OsString};
 use std::io;
 use std::num::NonZeroU32;
 use std::path::PathBuf;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use wiremock::{
@@ -34,20 +33,9 @@ struct CliRun {
     io: Io,
 }
 
-/// Shared empty config file used by default in-process tests so `sabnzbd-core`'s
-/// platform `dirs::config_dir()` lookup never reads the developer's personal config.
-#[expect(
-    clippy::unwrap_used,
-    reason = "the test-owned empty default config write must succeed"
-)]
-fn empty_config_path() -> &'static PathBuf {
-    static PATH: OnceLock<PathBuf> = OnceLock::new();
-    PATH.get_or_init(|| {
-        let path = unique_temp_path("empty-default").with_extension("toml");
-        std::fs::write(&path, "").unwrap();
-        path
-    })
-}
+/// The config file of a test that names none, so that `sabnzbd-core`'s platform
+/// `dirs::config_dir()` lookup never reads the developer's personal config.
+const EMPTY_CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/empty-config.toml");
 
 impl CliRun {
     fn new() -> Self {
@@ -60,10 +48,7 @@ impl CliRun {
                     "XDG_CONFIG_HOME".into(),
                     "/nonexistent/sabnzbd-cli-tests".into(),
                 ),
-                (
-                    "SABNZBD_CONFIG".into(),
-                    empty_config_path().to_string_lossy().into_owned(),
-                ),
+                ("SABNZBD_CONFIG".into(), EMPTY_CONFIG.into()),
             ]),
             io: Io::in_memory(),
         }
@@ -658,20 +643,36 @@ async fn instance_config_rejects_invalid_inputs_without_requests() {
 #[tokio::test]
 async fn instance_config_guards_dangerous_calls_and_refuses_csv_for_writes() {
     let server = MockServer::start().await;
-    for args in [
-        &["set", "misc", "history_limit", "25"][..],
-        &["reset-to-default", "history_limit"],
-        &["regenerate", "api-key"],
-        &["regenerate", "nzb-key"],
-        &["regenerate", "certificates"],
+    for (args, action) in [
+        (
+            &["set", "misc", "history_limit", "25"][..],
+            r#"replace misc setting "history_limit""#,
+        ),
+        (
+            &["reset-to-default", "history_limit", "bandwidth_max"],
+            r#"replace misc settings "history_limit", "bandwidth_max" with their defaults"#,
+        ),
+        (
+            &["regenerate", "api-key"],
+            "replace the API key and invalidate the current key",
+        ),
+        (
+            &["regenerate", "nzb-key"],
+            "replace the NZB key and invalidate the current NZB key",
+        ),
+        (
+            &["regenerate", "certificates"],
+            "replace the HTTPS certificates if possible",
+        ),
     ] {
+        let prompt = format!("would {action}; confirmation required\nhint: rerun with --yes");
         let mut command = vec![
             "--config",
             "/nonexistent/sabnzbd-cli-tests/config",
             "instance-config",
         ];
         command.extend(args);
-        assert_usage_error(&server, &command, "hint: rerun with --yes").await;
+        assert_usage_error(&server, &command, &prompt).await;
         command.extend(["--yes", "--output", "csv"]);
         assert_usage_error(&server, &command, "hint: use --output json").await;
     }
@@ -1468,7 +1469,7 @@ async fn orphaned_jobs_require_a_target_and_confirm_deletions() {
     for (target, message) in [
         (
             "Rig.Orphan.Other",
-            "would delete the selected orphaned job and its files",
+            "would delete orphaned job \"Rig.Orphan.Other\" and its files",
         ),
         ("--all", "would delete all orphaned jobs and their files"),
     ] {
@@ -2546,12 +2547,12 @@ async fn startup_diagnostics_keep_credentials_out_of_logs() {
         .arg("--config")
         .arg(&config)
         .env("SABNZBD_API_KEY", TEST_KEY)
-        .args(["version", "-v", "--base-url", &address])
+        .args(["version", "-vv", "--base-url", &address])
         .run()
         .await
         .code(1)
         .stdout("")
-        .stderr(contains("invalid base url"));
+        .stderr(contains("starting command").and(contains("invalid base url")));
     let stderr = String::from_utf8_lossy(&assertion.get_output().stderr);
     for secret in [TEST_KEY, "password", "query-secret"] {
         assert!(!stderr.contains(secret), "{stderr}");
@@ -2579,6 +2580,7 @@ async fn logging_ladder_and_precedence() {
         ("", true, None, None, true, true, true),
         ("", true, Some("info"), None, true, true, false),
         ("-q", true, Some("debug"), None, false, false, false),
+        ("-vv", false, None, Some(" "), true, true, false),
         (
             "-q",
             true,
@@ -4989,6 +4991,21 @@ async fn instance_log_snapshots_the_capture() {
     assert_instance_formats(&server, &["log"], "log", &["table", "json"])
         .await
         .unwrap();
+}
+
+#[tokio::test]
+async fn instance_log_prints_windows_line_endings_as_newlines() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_string("one\r\ntwo\r\n"))
+        .mount(&server)
+        .await;
+    instance(&server)
+        .args(["instance", "log"])
+        .run()
+        .await
+        .code(0)
+        .stdout("one\ntwo\n");
 }
 
 #[tokio::test]

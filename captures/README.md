@@ -1,6 +1,6 @@
 # Live captures from a throwaway SABnzbd 5.1.3
 
-- **Capture set.** The 482 exchanges in the [index](INDEX.md) come from a single clean run against `lscr.io/linuxserver/sabnzbd:5.1.3-ls282`, pinned by digest. Each record includes the request, response head and any response body.
+- **Capture set.** The [index](INDEX.md) lists 491 exchanges with `lscr.io/linuxserver/sabnzbd:5.1.3-ls282`, pinned by digest. `67-odd-values` was recorded on 2026-12-24 from fresh state. The other 482 come from a single clean run. Each record includes the request, response head and any response body.
 - **Reproduction.** Run `./rig/rig.sh capture` from the repository root. The [rig instructions](../rig/README.md) describe the isolated services, placeholder keys and capture format.
 - **Offline tests.** The index names each exchange's call label. The [secret values](../rig/secret-values.json) list what the rig sets. A test checks that the settings and the server password in it stay out of errors and debug output.
 
@@ -19,6 +19,7 @@ Everything below is an observation with the capture that shows it. Nothing here 
 | `50-status` | 24 | Status with a live and an unreachable server, benchmarks, orphans, `server_stats`, warnings |
 | `60-config` | 72 | `get_config` per section, `set_config` and `del_config` per section kind, every `mode=config` call, key rotation |
 | `65-config-resets` | 18 | A server save with and without its quota, and a delete of the `*` category |
+| `67-odd-values` | 9 | Dates ahead of the clock, an overspent quota, sizes without a number, a category name in another case |
 | `70-control` | 35 | `translate`, `browse`, `showlog`, `eval_sort`, notification tests, restart, shutdown |
 | `90-config-locked` | 15 | Failure class: config locked |
 | `95-api-warnings-off` | 8 | Gate failures with `api_warnings` off |
@@ -93,6 +94,15 @@ Captured in `65-config-resets`. Both behaviours were read from the source first 
 - The next read of the whole section recreates `*` with the values of a fresh install and replaces `movies`, `tv`, `audio` and `software` with their defaults: `tv` lost its `dir`, `pp`, `script`, `newzbin` and `priority`, and the deleted `audio` came back (`16`, `17`).
 - A category that is not one of those four is left alone: `anime` kept everything (`16`).
 - By the source, anything that asks for the category list triggers the rebuild, not only `get_config`: `get_cats`, adding a job, post-processing and the watched folder (the callers of `get_categories`, `config.py:1129-1150`).
+
+## Unusual values that are valid
+
+Captured in `67-odd-values`.
+
+- **Ages can be negative.** Articles dated two days ahead of the clock give `"avg_age":"-2d"` (`01`) and `"age":"-2d"` (`02`). By the source, days round down, so any date less than a day ahead reads as `-1d` (`calc_age`, `misc.py`).
+- **The quota left can be negative.** With 210 KB downloaded against a quota of 100 KB, the queue and the status answer `"left_quota":"-110 KB"` (`03`, `04`).
+- **A size setting keeps any text.** A server quota of `unlimited` (`05`, `06`) and a sorter `min_size` of `any` (`07`, `08`) are stored and returned as sent. By the source, both count as zero (`from_units`, `misc.py`).
+- **A category read by name is case-sensitive.** `Movies` answers `{"config":{}}` although `movies` exists (`09`).
 
 ## Twelve predictions from the source reading
 

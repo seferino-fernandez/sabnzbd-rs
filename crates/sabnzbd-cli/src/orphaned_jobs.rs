@@ -67,11 +67,10 @@ impl OrphanedJobsCommand {
         else {
             return None;
         };
-        let action = if selection.all {
-            "delete all orphaned jobs and their files"
-        } else {
-            "delete the selected orphaned job and its files"
-        };
+        let action = selection.folder.as_ref().map_or_else(
+            || "delete all orphaned jobs and their files".to_owned(),
+            |folder| format!("delete orphaned job {:?} and its files", folder.as_str()),
+        );
         Some(ConfirmationRequirement::new(confirmation, action))
     }
 

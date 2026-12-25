@@ -1,14 +1,14 @@
-//! Single-pass `RawValue`-backed wire decoding.
+//! `RawValue`-backed wire decoding. A nested value is parsed again when it is read.
 //!
 //! Text accessors return what the instance sent. A failed conversion names the field, never its
 //! value.
 
 use super::{Decoded, ReplyEnum};
 use crate::{CategoryName, Secret};
-use jiff::{Timestamp, civil::Date};
+use jiff::{SignedDuration, Timestamp, civil::Date};
 use serde::{
     Deserialize, Deserializer,
-    de::{MapAccess, Visitor},
+    de::{self, MapAccess, Visitor},
 };
 use serde_json::value::RawValue;
 use std::{borrow::Cow, collections::BTreeMap, fmt, time::Duration};
@@ -40,7 +40,9 @@ impl<'de> Visitor<'de> for MapVisitor {
         let mut fields = BTreeMap::new();
         while let Some(BorrowedStr(key)) = map.next_key::<BorrowedStr<'de>>()? {
             let value = map.next_value::<&'de RawValue>()?;
-            fields.insert(key, value);
+            if fields.insert(key, value).is_some() {
+                return Err(de::Error::custom("repeated member"));
+            }
         }
         Ok(ObjectMap(fields))
     }
@@ -195,14 +197,13 @@ impl<'a> WireValue<'a> {
             .filter(|value| value.is_finite())
     }
 
-    pub(crate) fn truncated_size_bytes(&self) -> Option<u64> {
-        parse_truncated_bytes(&self.raw_scalar()?)
-    }
-
-    pub(crate) fn ratio(&self) -> Option<(u32, u32)> {
+    /// A position such as `03/12`, or a bare `3` when the total is not known.
+    pub(crate) fn position(&self) -> Option<(u32, Option<u32>)> {
         let text = self.raw_str()?;
-        let (done, total) = text.split_once('/')?;
-        Some((done.parse().ok()?, total.parse().ok()?))
+        Some(match text.split_once('/') {
+            Some((current, total)) => (current.parse().ok()?, Some(total.parse().ok()?)),
+            None => (text.parse().ok()?, None),
+        })
     }
 
     pub(crate) fn scaled_bytes(&self, unit: u64) -> Option<u64> {
@@ -218,22 +219,15 @@ impl<'a> WireValue<'a> {
     }
 
     pub(crate) fn size_bytes(&self) -> Option<u64> {
+        size_text_bytes(&self.raw_scalar()?)
+    }
+
+    pub(crate) fn signed_size_bytes(&self) -> Option<i64> {
         let text = self.raw_scalar()?;
-        let mut parts = text.split_whitespace();
-        let number = parts.next()?;
-        let unit = match parts.next() {
-            None | Some("B") => 1,
-            Some("K" | "KB") => 1 << 10,
-            Some("M" | "MB") => 1 << 20,
-            Some("G" | "GB") => 1 << 30,
-            Some("T" | "TB") => 1 << 40,
-            Some("P" | "PB") => 1 << 50,
-            _ => return None,
-        };
-        if parts.next().is_some() {
-            return None;
+        match text.strip_prefix('-') {
+            Some(size) => 0_i64.checked_sub_unsigned(size_text_bytes(size)?),
+            None => size_text_bytes(&text)?.try_into().ok(),
         }
-        decimal_bytes(number, unit, false)
     }
 
     pub(crate) fn time_left(&self) -> Option<Duration> {
@@ -254,7 +248,7 @@ impl<'a> WireValue<'a> {
         })
     }
 
-    pub(crate) fn age(&self, field: &'static str) -> Decoded<Option<Duration>> {
+    pub(crate) fn age(&self, field: &'static str) -> Decoded<Option<SignedDuration>> {
         if self.is_zero() {
             return Ok(None);
         }
@@ -268,8 +262,8 @@ impl<'a> WireValue<'a> {
                 "d" => 86400,
                 _ => return None,
             };
-            Some(Duration::from_secs(
-                amount.parse::<u64>().ok()?.checked_mul(seconds)?,
+            Some(SignedDuration::from_secs(
+                amount.parse::<i64>().ok()?.checked_mul(seconds)?,
             ))
         })
     }
@@ -305,6 +299,14 @@ impl<'a> WireValue<'a> {
 
     pub(crate) fn optional_text(&self, field: &'static str) -> Decoded<Option<String>> {
         self.optional(field, |value| value.raw_str().map(Cow::into_owned))
+    }
+
+    /// Text that can be any words, so `None` and `-` count as text.
+    pub(crate) fn optional_free_text(&self, field: &'static str) -> Decoded<Option<String>> {
+        if self.is_null() || self.is_false() || self.is_string("") {
+            return Ok(None);
+        }
+        self.text(field).map(Some)
     }
 
     pub(crate) fn raw_secret(&self, field: &'static str) -> Decoded<secrecy::SecretString> {
@@ -444,8 +446,9 @@ impl<'a> WireObject<'a> {
         self.field(key)?.size_bytes().ok_or(key)
     }
 
-    pub(crate) fn truncated_size_bytes(&self, key: &'static str) -> Decoded<u64> {
-        self.field(key)?.truncated_size_bytes().ok_or(key)
+    pub(crate) fn stored_size_bytes(&self, key: &'static str) -> Decoded<u64> {
+        let text = self.field(key)?.raw_scalar().ok_or(key)?;
+        Ok(stored_size_bytes(&text))
     }
 
     pub(crate) fn time_left(&self, key: &'static str) -> Decoded<Duration> {
@@ -456,7 +459,7 @@ impl<'a> WireObject<'a> {
         self.optional_field(key, WireValue::pause)
     }
 
-    pub(crate) fn age(&self, key: &'static str) -> Decoded<Option<Duration>> {
+    pub(crate) fn age(&self, key: &'static str) -> Decoded<Option<SignedDuration>> {
         self.optional_field(key, WireValue::age)
     }
 
@@ -470,6 +473,10 @@ impl<'a> WireObject<'a> {
 
     pub(crate) fn optional_text(&self, key: &'static str) -> Decoded<Option<String>> {
         self.optional_field(key, WireValue::optional_text)
+    }
+
+    pub(crate) fn optional_free_text(&self, key: &'static str) -> Decoded<Option<String>> {
+        self.optional_field(key, WireValue::optional_free_text)
     }
 
     pub(crate) fn raw_secret(&self, key: &'static str) -> Decoded<secrecy::SecretString> {
@@ -563,6 +570,17 @@ fn reply_enum<E: ReplyEnum>(text: Cow<'_, str>) -> E {
     E::known(&text).unwrap_or_else(|| E::unrecognized(text.into_owned()))
 }
 
+/// Reads a size from the instance's configuration the way the instance does: the first number in the
+/// text, or zero when there is none. An amount beyond `u64` reads as `u64::MAX`.
+pub(crate) fn stored_size_bytes(text: &str) -> u64 {
+    let amount = text.trim_start_matches(|c: char| !c.is_ascii_digit());
+    // `-1` is the one negative number the instance reads as such.
+    if amount.is_empty() || text.trim() == "-1" {
+        return 0;
+    }
+    parse_truncated_bytes(amount).unwrap_or(u64::MAX)
+}
+
 pub(crate) fn parse_truncated_bytes(text: &str) -> Option<u64> {
     let text = text.trim_start();
     let (digits, rest) = text.split_at(
@@ -601,6 +619,24 @@ pub(crate) fn parse_truncated_bytes(text: &str) -> Option<u64> {
             .checked_div(10)?;
     }
     whole.checked_mul(unit)?.checked_add(carry)
+}
+
+fn size_text_bytes(text: &str) -> Option<u64> {
+    let mut parts = text.split_whitespace();
+    let number = parts.next()?;
+    let unit = match parts.next() {
+        None | Some("B") => 1,
+        Some("K" | "KB") => 1 << 10,
+        Some("M" | "MB") => 1 << 20,
+        Some("G" | "GB") => 1 << 30,
+        Some("T" | "TB") => 1 << 40,
+        Some("P" | "PB") => 1 << 50,
+        _ => return None,
+    };
+    if parts.next().is_some() {
+        return None;
+    }
+    decimal_bytes(number, unit, false)
 }
 
 // Scale decimal wire values before rounding to the nearest byte. Keeping the

@@ -85,6 +85,7 @@ def main():
             "pack-damaged.nzb": nzb(payload_dir, pack, gone={("pack.7z", 2)}),
             "pack-slow.nzb": nzb(payload_dir, pack, **slow),
             "fresh.nzb": nzb(payload_dir, ["medium.bin"], date=int(time.time()), **slow),
+            "future.nzb": nzb(payload_dir, ["small.bin"], date=int(time.time()) + 2 * 86400),
             "empty.nzb": nzb(payload_dir, []),
             "garbage.nzb": b"this is not an nzb file\n",
         }

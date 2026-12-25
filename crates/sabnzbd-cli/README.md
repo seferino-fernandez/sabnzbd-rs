@@ -144,6 +144,8 @@ sabnzbd history list --all --output csv > history.csv
 | 3 | Check failed | A failed server test or backup, or certificates that were not regenerated. The result is printed. |
 | 4 | Queued or still running (outcome unknown) | The operation may have acted or still be running before a timeout, protocol, or unexpected server error. |
 
+On Linux and macOS, shells report 130 when Ctrl-C ends the program. A request already sent may still take effect.
+
 ## Local config
 
 Copy the [sample local config](https://github.com/seferino-fernandez/sabnzbd-rs/blob/main/config.toml.example) to `sabnzbd/config.toml`

@@ -208,6 +208,57 @@ fn local_config_show_works_without_a_default_platform_file() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn ctrl_c_ends_the_program_while_a_prompt_waits() {
+    use std::{
+        io::{Read as _, Write as _},
+        process::{Command, Stdio},
+        time::Instant,
+    };
+
+    let mut child = Command::new("script")
+        .env_clear()
+        .env("TZ", "UTC")
+        .env("HOME", "/nonexistent/sabnzbd-cli-tests")
+        .env("SABNZBD_API_KEY", TEST_KEY)
+        .env("SABNZBD_TEST_BINARY", env!("CARGO_BIN_EXE_sabnzbd"))
+        .args([
+            "--quiet",
+            "--return",
+            "--command",
+            "exec \"$SABNZBD_TEST_BINARY\" instance shut-down",
+            "/dev/null",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut terminal = child.stdout.take().unwrap();
+    let mut shown = Vec::new();
+    let mut byte = [0];
+    while !shown.ends_with(b"[y/N] ") {
+        terminal.read_exact(&mut byte).unwrap();
+        shown.extend(byte);
+    }
+    // The terminal turns this byte into SIGINT, as it does for a key press.
+    let mut keyboard = child.stdin.take().unwrap();
+    keyboard.write_all(b"\x03").unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() > deadline {
+            child.kill().unwrap();
+            panic!("the prompt outlived Ctrl-C");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert_eq!(status.code(), Some(130));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn add_rejects_terminal_stdin_before_loading_config() {
     // util-linux script gives the child a PTY even when the test itself runs in CI.
     Command::new("script")

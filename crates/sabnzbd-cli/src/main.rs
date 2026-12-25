@@ -7,8 +7,6 @@ use std::process::ExitCode;
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let mut io = Io::stdio();
-    tokio::select! {
-        status = run_cli(std::env::args_os(), &SystemEnv, &mut io) => ExitCode::from(status),
-        _ = tokio::signal::ctrl_c() => ExitCode::from(130),
-    }
+    // Ctrl-C keeps its default action. A handler could not run while a prompt waits for an answer.
+    ExitCode::from(run_cli(std::env::args_os(), &SystemEnv, &mut io).await)
 }

@@ -7,7 +7,7 @@ use sabnzbd_core::{
 use sabnzbd_core::{CategoryChanges, RssFeedChanges, ServerChanges, SorterChanges};
 use serde_json::Value;
 use std::future::Future;
-use wiremock::{MockServer, ResponseTemplate};
+use wiremock::{Mock, MockServer, ResponseTemplate, matchers::body_string_contains};
 
 async fn read(bytes: &[u8], query: &InstanceConfigQuery) -> Result<InstanceConfig, Error> {
     let server = server_for(ResponseTemplate::new(200).set_body_bytes(bytes)).await;
@@ -28,6 +28,14 @@ async fn config_local_rules_send_nothing() {
     assert!(
         matches!(handle.get(&without_section).await,Err(Error::InvalidInput(e)) if e.message()=="a name requires a section")
     );
+    assert!(server.received_requests().await.unwrap().is_empty());
+    for section in [Section::Servers, Section::Misc] {
+        let blank = InstanceConfigQuery::new().section(section).name(" ");
+        assert!(matches!(
+            handle.get(&blank).await,
+            Err(Error::InvalidInput(e)) if e.message() == "expected nonblank text"
+        ));
+    }
     assert!(server.received_requests().await.unwrap().is_empty());
     for (section, name) in [
         (Section::Logging, "port"),
@@ -306,6 +314,8 @@ async fn invalid_object_changes_send_nothing() {
         "expected an available secret" => password(serde_json::from_str::<Secret>(r#""**********""#).unwrap().try_into()?),
         "expected whole seconds" => timeout(std::time::Duration::from_millis(1).try_into()?),
         "expected whole days" => retention(std::time::Duration::from_secs(1).try_into()?),
+        "expected a leading number representable in bytes" => quota(serde_json::from_str(r#""unlimited""#).unwrap()),
+        "expected a leading number representable in bytes" => quota(serde_json::from_str(r#""-1""#).unwrap()),
     );
     invalid_changes!(save_sorter, SorterChanges,
         "expected a name other than a default-category keyword" => categories(vec![input::CategoryName::named("*")?]),
@@ -587,6 +597,147 @@ async fn flat_settings_apply_table_kinds_and_drop_unknowns() {
         matches!(error, Error::Deserialization {call:Call::InstanceConfigGet, source,..}
         if source.to_string() == "invalid or missing field port")
     );
+}
+
+#[tokio::test]
+async fn a_category_is_read_by_its_exact_name_before_the_lowercase_one() {
+    let query = InstanceConfigQuery::new()
+        .section(Section::Categories)
+        .name("TV");
+    for (stored, requests) in [("keyword=TV", 1), ("keyword=tv", 2)] {
+        let server = MockServer::start().await;
+        for (keyword, reply) in [
+            (stored, "60-config/17-get-config-category-by-name.json"),
+            (
+                "section=categories",
+                "67-odd-values/09-get-config-category-other-case.json",
+            ),
+        ] {
+            Mock::given(body_string_contains(keyword))
+                .respond_with(ResponseTemplate::new(200).set_body_bytes(capture(reply).unwrap()))
+                .mount(&server)
+                .await;
+        }
+        let config = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+            .build()
+            .unwrap()
+            .instance_config()
+            .get(&query)
+            .await
+            .unwrap();
+        assert_eq!(config.categories.unwrap().len(), 1, "{stored}");
+        let received = server.received_requests().await.unwrap();
+        assert_eq!(received.len(), requests, "{stored}");
+    }
+}
+
+#[tokio::test]
+async fn server_text_that_looks_like_an_empty_marker_is_kept() {
+    let mut reply = serde_json::from_slice::<Value>(
+        &capture("67-odd-values/06-get-config-server-unreadable-quota.json").unwrap(),
+    )
+    .unwrap();
+    for (field, text) in [
+        ("username", "None"),
+        ("notes", "-"),
+        ("quota", "None"),
+        ("ssl_ciphers", "None"),
+        ("expire_date", "-"),
+    ] {
+        reply["config"]["servers"][0][field] = text.into();
+    }
+    let config = read(
+        &serde_json::to_vec(&reply).unwrap(),
+        &InstanceConfigQuery::new().section(Section::Servers),
+    )
+    .await
+    .unwrap();
+    let server = &config.servers.unwrap()[0];
+    assert_eq!(server.username.as_deref(), Some("None"));
+    assert_eq!(server.notes.as_deref(), Some("-"));
+    assert_eq!(server.quota.as_ref().unwrap().as_str(), "None");
+    assert_eq!(server.tls_ciphers.as_deref(), Some("None"));
+    assert_eq!(server.account_expiration_date.as_deref(), Some("-"));
+}
+
+#[tokio::test]
+async fn category_and_sorter_text_that_looks_like_an_empty_marker_is_kept() {
+    for (file, section, pointer, field, text) in [
+        (
+            "60-config/17-get-config-category-by-name.json",
+            Section::Categories,
+            "/config/categories/0/dir",
+            "/categories/0/folder",
+            "None",
+        ),
+        (
+            "67-odd-values/08-get-config-sorter-unreadable-min-size.json",
+            Section::Sorters,
+            "/config/sorters/0/multipart_label",
+            "/sorters/0/multipart_label",
+            "-",
+        ),
+    ] {
+        let mut reply = serde_json::from_slice::<Value>(&capture(file).unwrap()).unwrap();
+        *reply.pointer_mut(pointer).unwrap() = text.into();
+        let body = serde_json::to_vec(&reply).unwrap();
+        let config = read(&body, &InstanceConfigQuery::new().section(section))
+            .await
+            .unwrap();
+        let json = serde_json::to_value(&config).unwrap();
+        assert_eq!(json.pointer(field), Some(&text.into()), "{field}");
+    }
+}
+
+#[tokio::test]
+async fn a_stored_quota_with_an_amount_is_sent_back_as_it_is() {
+    let saved = capture("65-config-resets/03-set-config-server-same-quota.json").unwrap();
+    for (text, sent) in [
+        ("up to 5 M", "&quota=up+to+5+M"),
+        (".5T", "&quota=.5T"),
+        ("0", "&quota=0"),
+    ] {
+        let server = server_for(ResponseTemplate::new(200).set_body_bytes(saved.clone())).await;
+        let quota = serde_json::from_value::<ServerQuota>(text.into()).unwrap();
+        SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+            .build()
+            .unwrap()
+            .instance_config()
+            .save_server(
+                &input::ConfigEntryName::new("quotanews").unwrap(),
+                &ServerChanges::new().quota(quota),
+            )
+            .await
+            .unwrap();
+        let requests = server.received_requests().await.unwrap();
+        let body = String::from_utf8_lossy(&requests[0].body);
+        assert!(body.contains(sent), "{body}");
+    }
+}
+
+#[tokio::test]
+async fn stored_text_without_an_amount_reads_as_zero_bytes() {
+    let config = read(
+        &capture("67-odd-values/06-get-config-server-unreadable-quota.json").unwrap(),
+        &InstanceConfigQuery::new().section(Section::Servers),
+    )
+    .await
+    .unwrap();
+    let json = serde_json::to_value(&config).unwrap();
+    assert_eq!(json["servers"][0]["quota"], "unlimited");
+    assert_eq!(json["servers"][0]["quota_bytes"], 0);
+    assert_eq!(
+        serde_json::from_value::<InstanceConfig>(json).unwrap(),
+        config
+    );
+
+    let sorted = read(
+        &capture("67-odd-values/08-get-config-sorter-unreadable-min-size.json").unwrap(),
+        &InstanceConfigQuery::new().section(Section::Sorters),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sorted.sorters.unwrap()[0].min_size_bytes, 0);
 }
 
 #[test]

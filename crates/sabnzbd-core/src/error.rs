@@ -412,6 +412,18 @@ pub enum LocalConfigError {
         /// Configuration layer that supplied it.
         layer: &'static str,
     },
+    /// Could not set up the HTTP client, for example because HTTPS needs trusted certificates and
+    /// the system has none.
+    #[non_exhaustive]
+    #[error("{layer} setting {setting}: could not set up the http client")]
+    ClientSetup {
+        /// Name of the affected setting.
+        setting: String,
+        /// Configuration layer that supplied it.
+        layer: &'static str,
+        /// What the HTTP library reported.
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
     /// Could not read file.
     #[non_exhaustive]
     #[error("{layer} setting {setting}: {detail}")]

@@ -14,7 +14,7 @@ struct GetInstanceConfig {
     /// Section to read. Omitted, every section is returned.
     #[serde(default)]
     section: Option<Section>,
-    /// A setting name, or a server, category, RSS feed or sorter name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned.
+    /// A setting name, or a server, category, RSS feed or sorter name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned. A blank name is refused.
     #[serde(default)]
     name: Option<String>,
 }

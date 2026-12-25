@@ -55,7 +55,7 @@ which one runs. To use the library, add `sabnzbd-core = "0.1"` to
 binaries.
 
 On a system without CA certificates, such as a minimal container, both binaries
-fail with `builder setting http: invalid value` for an `https://` URL or behind
+fail with `could not set up the http client` for an `https://` URL or behind
 a proxy. Set `SSL_CERT_FILE` to the path of a CA bundle to fix it.
 
 ## Quick start
@@ -99,8 +99,10 @@ credentials, configuration and errors. An unpublished fourth crate,
 
 `SabnzbdClient` groups its typed calls into handles such as `client.queue()`,
 `client.history()`, `client.servers()` and `client.instance_config()`. Each call
-sends one request, follows no redirects and is never retried. Failures are a
-typed `Error` that says whether the request may have taken effect.
+sends one request, follows no redirects and is never retried. The one exception
+is reading a category by a name with capitals: when SABnzbd does not find it, the
+client asks again in lowercase. Failures are a typed `Error` that says whether
+the request may have taken effect.
 
 ```rust,ignore
 use sabnzbd_core::{Credential, QueueQuery, SabnzbdClient};

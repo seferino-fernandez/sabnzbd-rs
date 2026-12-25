@@ -44,7 +44,7 @@ pub(crate) enum HistoryCommand {
     },
     /// Permanently delete history records.
     #[command(
-        long_about = format!("Permanently delete history records. A job in post-processing stays even when SABnzbd accepts its deletion. With --all, deletion reaches the archive too.\n\n{ACCEPTANCE}"),
+        long_about = format!("Permanently delete history records. A job in post-processing stays even when SABnzbd accepts its deletion. With --all, deletion reaches the archive too. List with the same --search first, with and without --archive, to see what it matches.\n\n{ACCEPTANCE}"),
         after_help = "Examples:\n  sabnzbd history delete ce9603e3-b881-47d8-89c2-9e068a7ca602 --yes\n  sabnzbd history delete --all --failed --delete-files --yes"
     )]
     Delete {
@@ -83,7 +83,7 @@ pub(crate) enum HistoryCommand {
 
 #[derive(Args)]
 pub(crate) struct ListArgs {
-    /// Match job names with '*' and space as wildcards.
+    /// Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name, and without one a trailing '$' its end.
     #[arg(long, value_name = "TEXT")]
     search: Option<String>,
     /// Match a category (use '*' for Default). Repeat to include more categories.

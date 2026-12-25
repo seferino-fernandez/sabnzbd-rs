@@ -102,14 +102,14 @@ pub struct HistoryJob {
     /// Exact downloaded size in bytes.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub size_bytes: Option<u64>,
-    /// Reported download time, to the second.
+    /// Reported download time, to the second. Absent when the instance reports zero.
     #[serde(default, rename = "download_time_seconds", with = "optional_seconds")]
     #[cfg_attr(
         feature = "schema",
         schemars(skip_serializing_if = "Option::is_none", with = "Option<u64>")
     )]
     pub download_time: Option<Duration>,
-    /// Reported post-processing time, to the second.
+    /// Reported post-processing time, to the second. Absent when the instance reports zero.
     #[serde(
         default,
         rename = "post_processing_time_seconds",

@@ -2,638 +2,633 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-+---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Setting | Value                                                                                                                                                                                                                                 |
-+=================================================================================================================================================================================================================================================+
-| log     | --------------------------------                                                                                                                                                                                                      |
-|         | SABnzbd version: 5.1.3                                                                                                                                                                                                                |
-|         | Commit: a647f73426cb70ad60ae7964b96c2d5e939b4727                                                                                                                                                                                      |
-|         | Python-version: 3.14.10 (main, Oct 27 2026, 09:35:01) [GCC 15.2.0]                                                                                                                                                                    |
-|         | Platform: Docker                                                                                                                                                                                                                      |
-|         | --------------------------------                                                                                                                                                                                                      |
-|         |                                                                                                                                                                                                                                       |
-|         | The log includes a copy of your sabnzbd.ini with                                                                                                                                                                                      |
-|         | all usernames, passwords and API-keys removed.                                                                                                                                                                                        |
-|         |                                                                                                                                                                                                                                       |
-|         | --------------------------------                                                                                                                                                                                                      |
-|         | 2026-11-22 22:09:24,792::INFO::[misc:1092] Self-signed certificates generated successfully                                                                                                                                            |
-|         | 2026-11-22 22:09:24,795::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:24,799::INFO::[notifier:169] Sending notification: Warning - API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] (type=warning, job_cat=None) |
-|         | 2026-11-22 22:09:24,799::WARNING::[interface:444] API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]                                                          |
-|         | 2026-11-22 22:09:24,803::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:24,807::WARNING::[interface:444] API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]                                                          |
-|         | 2026-11-22 22:09:24,814::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:24,819::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:24,819::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:24,821::INFO::[database:299] Archiving all jobs with status=Failed                                                                                                                                                   |
-|         | 2026-11-22 22:09:24,821::INFO::[database:299] Archiving all jobs with status=Completed                                                                                                                                                |
-|         | 2026-11-22 22:09:24,824::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:24,824::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:24,828::INFO::[downloader:486] Speed limit set to 0 B/s                                                                                                                                                              |
-|         | 2026-11-22 22:09:24,830::INFO::[postproc:233] Resuming post-processing                                                                                                                                                                |
-|         | 2026-11-22 22:09:24,835::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:24,839::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:24,839::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:24,841::INFO::[database:299] Archiving all jobs with status=Failed                                                                                                                                                   |
-|         | 2026-11-22 22:09:24,841::INFO::[database:299] Archiving all jobs with status=Completed                                                                                                                                                |
-|         | 2026-11-22 22:09:24,844::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:24,844::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:24,848::INFO::[downloader:486] Speed limit set to 0 B/s                                                                                                                                                              |
-|         | 2026-11-22 22:09:24,850::INFO::[postproc:233] Resuming post-processing                                                                                                                                                                |
-|         | 2026-11-22 22:09:24,854::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:24,859::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:24,864::INFO::[nzbparser:96] Attempting to add small.nzb                                                                                                                                                             |
-|         | 2026-11-22 22:09:24,865::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.First                                                                                                                    |
-|         | 2026-11-22 22:09:24,865::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.First/__ADMIN__                                                                                                          |
-|         | 2026-11-22 22:09:24,865::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.First/__ADMIN__/small.nzb.gz                                                                                                           |
-|         | 2026-11-22 22:09:24,866::INFO::[object:590] File small.bin added to queue                                                                                                                                                             |
-|         | 2026-11-22 22:09:24,866::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:24,867::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)                                                                                                         |
-|         | 2026-11-22 22:09:25,118::INFO::[get_addrinfo:196] Fastest connection to fakenews (port=1119, IPv4 or IPv6): 172.19.0.3 (fakenews) in 0ms (out of 1 results)                                                                           |
-|         | 2026-11-22 22:09:25,119::INFO::[downloader:663] 2@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:25,119::INFO::[downloader:663] 1@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:25,121::INFO::[newswrapper:229] Connecting 2@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:25,121::INFO::[newswrapper:229] Connecting 1@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:25,144::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.First                                                                                                                                                        |
-|         | 2026-11-22 22:09:25,144::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.First/small.bin                                                                                                               |
-|         | 2026-11-22 22:09:25,144::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.First                                                                                                                                                      |
-|         | 2026-11-22 22:09:25,144::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:25,145::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:25,145::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.First => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*                                                                                |
-|         | 2026-11-22 22:09:25,145::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.First (type=pp, job_cat=*)                                                                                                            |
-|         | 2026-11-22 22:09:25,145::INFO::[postproc:814] Starting verification and repair of Rig.Quota.First                                                                                                                                     |
-|         | 2026-11-22 22:09:25,146::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.First/__ADMIN__/__verified__ missing                                                                                                    |
-|         | 2026-11-22 22:09:25,146::INFO::[postproc:867] No par2 sets for Rig.Quota.First                                                                                                                                                        |
-|         | 2026-11-22 22:09:25,146::INFO::[postproc:904] Verification and repair finished for Rig.Quota.First                                                                                                                                    |
-|         | 2026-11-22 22:09:25,146::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:25,146::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:25,147::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.First                                                                                                                      |
-|         | 2026-11-22 22:09:25,147::INFO::[postproc:497] Running unpacker on Rig.Quota.First                                                                                                                                                     |
-|         | 2026-11-22 22:09:25,147::INFO::[postproc:499] Unpacked files []                                                                                                                                                                       |
-|         | 2026-11-22 22:09:25,147::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:25,147::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.First                                                                                                                                                |
-|         | 2026-11-22 22:09:25,148::INFO::[postproc:599] Running deobfuscate                                                                                                                                                                     |
-|         | 2026-11-22 22:09:25,148::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.First/small.bin to /config/Downloads/complete/Rig.Quota.First/Rig.Quota.First.bin                                |
-|         | 2026-11-22 22:09:25,148::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.First (delete_all_data=True)                                                                                                                        |
-|         | 2026-11-22 22:09:25,149::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.First (type=complete, job_cat=*)                                                                                                   |
-|         | 2026-11-22 22:09:25,174::INFO::[database:386] Added job Rig.Quota.First to history                                                                                                                                                    |
-|         | 2026-11-22 22:09:25,174::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:25,174::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:25,175::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:25,175::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)                                                                                                          |
-|         | 2026-11-22 22:09:28,880::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:28,889::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:28,897::INFO::[nzbparser:96] Attempting to add small.nzb                                                                                                                                                             |
-|         | 2026-11-22 22:09:28,897::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Second                                                                                                                   |
-|         | 2026-11-22 22:09:28,897::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Second/__ADMIN__                                                                                                         |
-|         | 2026-11-22 22:09:28,897::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.Second/__ADMIN__/small.nzb.gz                                                                                                          |
-|         | 2026-11-22 22:09:28,898::INFO::[object:590] File small.bin added to queue                                                                                                                                                             |
-|         | 2026-11-22 22:09:28,899::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:28,899::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)                                                                                                         |
-|         | 2026-11-22 22:09:29,186::INFO::[downloader:663] 3@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:29,186::INFO::[downloader:663] 1@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:29,187::INFO::[downloader:663] 2@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:29,188::INFO::[downloader:663] 4@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:29,190::INFO::[newswrapper:229] Connecting 3@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:29,190::INFO::[newswrapper:229] Connecting 1@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:29,190::INFO::[newswrapper:229] Connecting 2@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:29,213::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.Second                                                                                                                                                       |
-|         | 2026-11-22 22:09:29,214::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.Second/small.bin                                                                                                              |
-|         | 2026-11-22 22:09:29,214::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.Second                                                                                                                                                     |
-|         | 2026-11-22 22:09:29,214::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:29,214::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:29,215::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.Second => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*                                                                               |
-|         | 2026-11-22 22:09:29,215::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.Second (type=pp, job_cat=*)                                                                                                           |
-|         | 2026-11-22 22:09:29,215::INFO::[postproc:814] Starting verification and repair of Rig.Quota.Second                                                                                                                                    |
-|         | 2026-11-22 22:09:29,215::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.Second/__ADMIN__/__verified__ missing                                                                                                   |
-|         | 2026-11-22 22:09:29,216::INFO::[postproc:867] No par2 sets for Rig.Quota.Second                                                                                                                                                       |
-|         | 2026-11-22 22:09:29,216::INFO::[postproc:904] Verification and repair finished for Rig.Quota.Second                                                                                                                                   |
-|         | 2026-11-22 22:09:29,216::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:29,216::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:29,217::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.Second                                                                                                                     |
-|         | 2026-11-22 22:09:29,217::INFO::[postproc:497] Running unpacker on Rig.Quota.Second                                                                                                                                                    |
-|         | 2026-11-22 22:09:29,217::INFO::[postproc:499] Unpacked files []                                                                                                                                                                       |
-|         | 2026-11-22 22:09:29,217::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:29,217::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.Second                                                                                                                                               |
-|         | 2026-11-22 22:09:29,218::INFO::[postproc:599] Running deobfuscate                                                                                                                                                                     |
-|         | 2026-11-22 22:09:29,218::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.Second/small.bin to /config/Downloads/complete/Rig.Quota.Second/Rig.Quota.Second.bin                             |
-|         | 2026-11-22 22:09:29,218::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.Second (delete_all_data=True)                                                                                                                       |
-|         | 2026-11-22 22:09:29,218::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.Second (type=complete, job_cat=*)                                                                                                  |
-|         | 2026-11-22 22:09:29,243::INFO::[database:386] Added job Rig.Quota.Second to history                                                                                                                                                   |
-|         | 2026-11-22 22:09:29,243::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:29,243::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:29,244::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:29,244::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)                                                                                                          |
-|         | 2026-11-22 22:09:32,913::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:32,919::INFO::[nzbparser:96] Attempting to add small.nzb                                                                                                                                                             |
-|         | 2026-11-22 22:09:32,919::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Third                                                                                                                    |
-|         | 2026-11-22 22:09:32,919::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Third/__ADMIN__                                                                                                          |
-|         | 2026-11-22 22:09:32,919::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.Third/__ADMIN__/small.nzb.gz                                                                                                           |
-|         | 2026-11-22 22:09:32,920::INFO::[object:590] File small.bin added to queue                                                                                                                                                             |
-|         | 2026-11-22 22:09:32,920::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:32,921::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)                                                                                                         |
-|         | 2026-11-22 22:09:33,117::INFO::[downloader:663] 3@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:33,118::INFO::[downloader:663] 1@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:33,118::INFO::[downloader:663] 2@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:33,119::INFO::[downloader:663] 4@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:33,121::INFO::[newswrapper:229] Connecting 3@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:33,121::INFO::[newswrapper:229] Connecting 1@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:33,122::INFO::[newswrapper:229] Connecting 2@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:33,122::INFO::[newswrapper:229] Connecting 4@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:33,146::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.Third                                                                                                                                                        |
-|         | 2026-11-22 22:09:33,146::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.Third/small.bin                                                                                                               |
-|         | 2026-11-22 22:09:33,147::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.Third                                                                                                                                                      |
-|         | 2026-11-22 22:09:33,147::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:33,147::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:33,148::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.Third => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*                                                                                |
-|         | 2026-11-22 22:09:33,148::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.Third (type=pp, job_cat=*)                                                                                                            |
-|         | 2026-11-22 22:09:33,148::INFO::[postproc:814] Starting verification and repair of Rig.Quota.Third                                                                                                                                     |
-|         | 2026-11-22 22:09:33,148::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.Third/__ADMIN__/__verified__ missing                                                                                                    |
-|         | 2026-11-22 22:09:33,148::INFO::[postproc:867] No par2 sets for Rig.Quota.Third                                                                                                                                                        |
-|         | 2026-11-22 22:09:33,149::INFO::[postproc:904] Verification and repair finished for Rig.Quota.Third                                                                                                                                    |
-|         | 2026-11-22 22:09:33,149::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:33,149::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:33,149::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.Third                                                                                                                      |
-|         | 2026-11-22 22:09:33,149::INFO::[postproc:497] Running unpacker on Rig.Quota.Third                                                                                                                                                     |
-|         | 2026-11-22 22:09:33,150::INFO::[postproc:499] Unpacked files []                                                                                                                                                                       |
-|         | 2026-11-22 22:09:33,150::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:33,150::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.Third                                                                                                                                                |
-|         | 2026-11-22 22:09:33,150::INFO::[postproc:599] Running deobfuscate                                                                                                                                                                     |
-|         | 2026-11-22 22:09:33,150::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.Third/small.bin to /config/Downloads/complete/Rig.Quota.Third/Rig.Quota.Third.bin                                |
-|         | 2026-11-22 22:09:33,150::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.Third (delete_all_data=True)                                                                                                                        |
-|         | 2026-11-22 22:09:33,151::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.Third (type=complete, job_cat=*)                                                                                                   |
-|         | 2026-11-22 22:09:33,175::INFO::[database:386] Added job Rig.Quota.Third to history                                                                                                                                                    |
-|         | 2026-11-22 22:09:33,175::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:33,176::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:33,176::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:33,176::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)                                                                                                          |
-|         | 2026-11-22 22:09:36,934::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:36,940::INFO::[nzbparser:96] Attempting to add small.nzb                                                                                                                                                             |
-|         | 2026-11-22 22:09:36,941::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Fourth                                                                                                                   |
-|         | 2026-11-22 22:09:36,941::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Fourth/__ADMIN__                                                                                                         |
-|         | 2026-11-22 22:09:36,941::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.Fourth/__ADMIN__/small.nzb.gz                                                                                                          |
-|         | 2026-11-22 22:09:36,942::INFO::[object:590] File small.bin added to queue                                                                                                                                                             |
-|         | 2026-11-22 22:09:36,942::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:36,943::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)                                                                                                         |
-|         | 2026-11-22 22:09:37,139::INFO::[downloader:663] 2@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:37,139::INFO::[downloader:663] 3@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:37,140::INFO::[downloader:663] 4@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:37,140::INFO::[downloader:663] 1@fakenews: Initiating connection                                                                                                                                                     |
-|         | 2026-11-22 22:09:37,142::INFO::[newswrapper:229] Connecting 2@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:37,143::INFO::[newswrapper:229] Connecting 1@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:37,142::INFO::[newswrapper:229] Connecting 3@fakenews finished                                                                                                                                                       |
-|         | 2026-11-22 22:09:37,166::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.Fourth                                                                                                                                                       |
-|         | 2026-11-22 22:09:37,167::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.Fourth/small.bin                                                                                                              |
-|         | 2026-11-22 22:09:37,167::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.Fourth                                                                                                                                                     |
-|         | 2026-11-22 22:09:37,167::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:37,167::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:37,168::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.Fourth => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*                                                                               |
-|         | 2026-11-22 22:09:37,168::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.Fourth (type=pp, job_cat=*)                                                                                                           |
-|         | 2026-11-22 22:09:37,168::INFO::[postproc:814] Starting verification and repair of Rig.Quota.Fourth                                                                                                                                    |
-|         | 2026-11-22 22:09:37,168::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.Fourth/__ADMIN__/__verified__ missing                                                                                                   |
-|         | 2026-11-22 22:09:37,169::INFO::[postproc:867] No par2 sets for Rig.Quota.Fourth                                                                                                                                                       |
-|         | 2026-11-22 22:09:37,169::INFO::[postproc:904] Verification and repair finished for Rig.Quota.Fourth                                                                                                                                   |
-|         | 2026-11-22 22:09:37,169::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:37,169::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:37,170::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.Fourth                                                                                                                     |
-|         | 2026-11-22 22:09:37,170::INFO::[postproc:497] Running unpacker on Rig.Quota.Fourth                                                                                                                                                    |
-|         | 2026-11-22 22:09:37,170::INFO::[postproc:499] Unpacked files []                                                                                                                                                                       |
-|         | 2026-11-22 22:09:37,170::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized                                                                                                                              |
-|         | 2026-11-22 22:09:37,170::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.Fourth                                                                                                                                               |
-|         | 2026-11-22 22:09:37,171::INFO::[postproc:599] Running deobfuscate                                                                                                                                                                     |
-|         | 2026-11-22 22:09:37,171::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.Fourth/small.bin to /config/Downloads/complete/Rig.Quota.Fourth/Rig.Quota.Fourth.bin                             |
-|         | 2026-11-22 22:09:37,171::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.Fourth (delete_all_data=True)                                                                                                                       |
-|         | 2026-11-22 22:09:37,171::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.Fourth (type=complete, job_cat=*)                                                                                                  |
-|         | 2026-11-22 22:09:37,195::INFO::[database:386] Added job Rig.Quota.Fourth to history                                                                                                                                                   |
-|         | 2026-11-22 22:09:37,195::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:37,196::INFO::[nzbqueue:241] Saving queue                                                                                                                                                                            |
-|         | 2026-11-22 22:09:37,196::INFO::[postproc:146] Saving postproc queue                                                                                                                                                                   |
-|         | 2026-11-22 22:09:37,196::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)                                                                                                          |
-|         | 2026-11-22 22:09:40,957::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,966::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,970::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,976::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,980::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,985::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,989::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:40,995::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:41,004::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:41,012::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini                                                                                                                                          |
-|         | 2026-11-22 22:09:41,018::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:41,022::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:41,022::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:41,035::INFO::[database:299] Archiving all jobs with status=Failed                                                                                                                                                   |
-|         | 2026-11-22 22:09:41,036::INFO::[database:299] Archiving all jobs with status=Completed                                                                                                                                                |
-|         | 2026-11-22 22:09:41,038::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:41,038::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:41,042::INFO::[downloader:486] Speed limit set to 0 B/s                                                                                                                                                              |
-|         | 2026-11-22 22:09:41,044::INFO::[postproc:233] Resuming post-processing                                                                                                                                                                |
-|         | 2026-11-22 22:09:41,050::INFO::[downloader:461] Forcing disconnect                                                                                                                                                                    |
-|         | 2026-11-22 22:09:41,054::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:41,054::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:41,057::INFO::[database:299] Archiving all jobs with status=Failed                                                                                                                                                   |
-|         | 2026-11-22 22:09:41,057::INFO::[database:299] Archiving all jobs with status=Completed                                                                                                                                                |
-|         | 2026-11-22 22:09:41,059::INFO::[database:308] Removing all jobs with status=Failed                                                                                                                                                    |
-|         | 2026-11-22 22:09:41,059::INFO::[database:308] Removing all jobs with status=Completed                                                                                                                                                 |
-|         | 2026-11-22 22:09:41,063::INFO::[downloader:486] Speed limit set to 0 B/s                                                                                                                                                              |
-|         | 2026-11-22 22:09:41,065::INFO::[postproc:233] Resuming post-processing                                                                                                                                                                |
-|         | __version__ = 19                                                                                                                                                                                                                      |
-|         | __encoding__ = utf-8                                                                                                                                                                                                                  |
-|         | [misc]                                                                                                                                                                                                                                |
-|         | config_conversion_version = 5                                                                                                                                                                                                         |
-|         | helpful_warnings = 1                                                                                                                                                                                                                  |
-|         | queue_complete = ""                                                                                                                                                                                                                   |
-|         | queue_complete_pers = 0                                                                                                                                                                                                               |
-|         | bandwidth_perc = 100                                                                                                                                                                                                                  |
-|         | refresh_rate = 0                                                                                                                                                                                                                      |
-|         | interface_settings = ""                                                                                                                                                                                                               |
-|         | queue_limit = 20                                                                                                                                                                                                                      |
-|         | config_lock = 0                                                                                                                                                                                                                       |
-|         | fixed_ports = 1                                                                                                                                                                                                                       |
-|         | notified_new_skin = 0                                                                                                                                                                                                                 |
-|         | direct_unpack_tested = 0                                                                                                                                                                                                              |
-|         | sorters_converted = 1                                                                                                                                                                                                                 |
-|         | check_new_rel = 1                                                                                                                                                                                                                     |
-|         | auto_browser = 1                                                                                                                                                                                                                      |
-|         | language = en                                                                                                                                                                                                                         |
-|         | enable_https_verification = 1                                                                                                                                                                                                         |
-|         | host = ::                                                                                                                                                                                                                             |
-|         | port = 8080                                                                                                                                                                                                                           |
-|         | https_port = ""                                                                                                                                                                                                                       |
-|         | username = <REMOVED>                                                                                                                                                                                                                  |
-|         | password = <REMOVED>                                                                                                                                                                                                                  |
-|         | bandwidth_max = ""                                                                                                                                                                                                                    |
-|         | cache_limit = 1G                                                                                                                                                                                                                      |
-|         | web_dir = Glitter                                                                                                                                                                                                                     |
-|         | web_color = Auto                                                                                                                                                                                                                      |
-|         | https_cert = server.cert                                                                                                                                                                                                              |
-|         | https_key = server.key                                                                                                                                                                                                                |
-|         | https_chain = ""                                                                                                                                                                                                                      |
-|         | enable_https = 0                                                                                                                                                                                                                      |
-|         | inet_exposure = 0                                                                                                                                                                                                                     |
-|         | api_key = <HASH>17421d0                                                                                                                                                                                                               |
-|         | nzb_key = <HASH>c39a6b5                                                                                                                                                                                                               |
-|         | socks5_proxy_url = ""                                                                                                                                                                                                                 |
-|         | permissions = ""                                                                                                                                                                                                                      |
-|         | download_dir = Downloads/incomplete                                                                                                                                                                                                   |
-|         | download_free = 500M                                                                                                                                                                                                                  |
-|         | complete_dir = Downloads/complete                                                                                                                                                                                                     |
-|         | complete_free = ""                                                                                                                                                                                                                    |
-|         | fulldisk_autoresume = 0                                                                                                                                                                                                               |
-|         | script_dir = /scripts                                                                                                                                                                                                                 |
-|         | nzb_backup_dir = ""                                                                                                                                                                                                                   |
-|         | admin_dir = admin                                                                                                                                                                                                                     |
-|         | backup_dir = ""                                                                                                                                                                                                                       |
-|         | dirscan_dir = ""                                                                                                                                                                                                                      |
-|         | dirscan_speed = 5                                                                                                                                                                                                                     |
-|         | password_file = ""                                                                                                                                                                                                                    |
-|         | log_dir = logs                                                                                                                                                                                                                        |
-|         | max_art_tries = 3                                                                                                                                                                                                                     |
-|         | top_only = 0                                                                                                                                                                                                                          |
-|         | sfv_check = 1                                                                                                                                                                                                                         |
-|         | script_can_fail = 0                                                                                                                                                                                                                   |
-|         | enable_recursive = 1                                                                                                                                                                                                                  |
-|         | flat_unpack = 0                                                                                                                                                                                                                       |
-|         | par_option = ""                                                                                                                                                                                                                       |
-|         | pre_check = 0                                                                                                                                                                                                                         |
-|         | nice = ""                                                                                                                                                                                                                             |
-|         | win_process_prio = 3                                                                                                                                                                                                                  |
-|         | ionice = ""                                                                                                                                                                                                                           |
-|         | fail_hopeless_jobs = 1                                                                                                                                                                                                                |
-|         | fast_fail = 1                                                                                                                                                                                                                         |
-|         | auto_disconnect = 1                                                                                                                                                                                                                   |
-|         | pre_script = None                                                                                                                                                                                                                     |
-|         | end_queue_script = None                                                                                                                                                                                                               |
-|         | no_dupes = 0                                                                                                                                                                                                                          |
-|         | no_series_dupes = 0                                                                                                                                                                                                                   |
-|         | no_smart_dupes = 0                                                                                                                                                                                                                    |
-|         | dupes_propercheck = 1                                                                                                                                                                                                                 |
-|         | pause_on_pwrar = 1                                                                                                                                                                                                                    |
-|         | ignore_samples = 0                                                                                                                                                                                                                    |
-|         | deobfuscate_final_filenames = 1                                                                                                                                                                                                       |
-|         | auto_sort = ""                                                                                                                                                                                                                        |
-|         | direct_unpack = 0                                                                                                                                                                                                                     |
-|         | propagation_delay = 0                                                                                                                                                                                                                 |
-|         | folder_rename = 1                                                                                                                                                                                                                     |
-|         | replace_spaces = 0                                                                                                                                                                                                                    |
-|         | replace_underscores = 0                                                                                                                                                                                                               |
-|         | replace_dots = 0                                                                                                                                                                                                                      |
-|         | safe_postproc = 1                                                                                                                                                                                                                     |
-|         | pause_on_post_processing = 0                                                                                                                                                                                                          |
-|         | enable_all_par = 0                                                                                                                                                                                                                    |
-|         | sanitize_safe = 0                                                                                                                                                                                                                     |
-|         | cleanup_list = ,                                                                                                                                                                                                                      |
-|         | unwanted_extensions = ,                                                                                                                                                                                                               |
-|         | action_on_unwanted_extensions = 0                                                                                                                                                                                                     |
-|         | unwanted_extensions_mode = 0                                                                                                                                                                                                          |
-|         | new_nzb_on_failure = 0                                                                                                                                                                                                                |
-|         | history_retention = ""                                                                                                                                                                                                                |
-|         | history_retention_option = all                                                                                                                                                                                                        |
-|         | history_retention_number = 0                                                                                                                                                                                                          |
-|         | quota_size = ""                                                                                                                                                                                                                       |
-|         | quota_day = ""                                                                                                                                                                                                                        |
-|         | quota_resume = 0                                                                                                                                                                                                                      |
-|         | quota_period = m                                                                                                                                                                                                                      |
-|         | enable_tv_sorting = 0                                                                                                                                                                                                                 |
-|         | tv_sort_string = ""                                                                                                                                                                                                                   |
-|         | tv_categories = tv,                                                                                                                                                                                                                   |
-|         | enable_movie_sorting = 0                                                                                                                                                                                                              |
-|         | movie_sort_string = ""                                                                                                                                                                                                                |
-|         | movie_sort_extra = -cd%1                                                                                                                                                                                                              |
-|         | movie_categories = movies,                                                                                                                                                                                                            |
-|         | enable_date_sorting = 0                                                                                                                                                                                                               |
-|         | date_sort_string = ""                                                                                                                                                                                                                 |
-|         | date_categories = tv,                                                                                                                                                                                                                 |
-|         | schedlines = ,                                                                                                                                                                                                                        |
-|         | rss_rate = 60                                                                                                                                                                                                                         |
-|         | ampm = 0                                                                                                                                                                                                                              |
-|         | start_paused = 0                                                                                                                                                                                                                      |
-|         | preserve_paused_state = 0                                                                                                                                                                                                             |
-|         | enable_par_cleanup = 1                                                                                                                                                                                                                |
-|         | process_unpacked_par2 = 1                                                                                                                                                                                                             |
-|         | enable_unrar = 1                                                                                                                                                                                                                      |
-|         | enable_7zip = 1                                                                                                                                                                                                                       |
-|         | enable_filejoin = 1                                                                                                                                                                                                                   |
-|         | enable_tsjoin = 1                                                                                                                                                                                                                     |
-|         | enable_tar = 1                                                                                                                                                                                                                        |
-|         | overwrite_files = 0                                                                                                                                                                                                                   |
-|         | ignore_unrar_dates = 0                                                                                                                                                                                                                |
-|         | backup_for_duplicates = 0                                                                                                                                                                                                             |
-|         | wait_for_dfolder = 0                                                                                                                                                                                                                  |
-|         | rss_filenames = 0                                                                                                                                                                                                                     |
-|         | api_logging = 1                                                                                                                                                                                                                       |
-|         | html_login = 1                                                                                                                                                                                                                        |
-|         | disable_archive = 0                                                                                                                                                                                                                   |
-|         | warn_dupl_jobs = 0                                                                                                                                                                                                                    |
-|         | keep_awake = 1                                                                                                                                                                                                                        |
-|         | tray_icon = 1                                                                                                                                                                                                                         |
-|         | allow_incomplete_nzb = 0                                                                                                                                                                                                              |
-|         | enable_broadcast = 1                                                                                                                                                                                                                  |
-|         | ipv6_hosting = 0                                                                                                                                                                                                                      |
-|         | ipv6_staging = 0                                                                                                                                                                                                                      |
-|         | api_warnings = 1                                                                                                                                                                                                                      |
-|         | no_penalties = 0                                                                                                                                                                                                                      |
-|         | x_frame_options = 1                                                                                                                                                                                                                   |
-|         | allow_old_ssl_tls = 0                                                                                                                                                                                                                 |
-|         | enable_season_sorting = 1                                                                                                                                                                                                             |
-|         | verify_xff_header = 1                                                                                                                                                                                                                 |
-|         | direct_write = 1                                                                                                                                                                                                                      |
-|         | rss_odd_titles = nzbindex.nl/, nzbindex.com/, nzbclub.com/                                                                                                                                                                            |
-|         | quick_check_ext_ignore = nfo, sfv, srr                                                                                                                                                                                                |
-|         | req_completion_rate = 100.2                                                                                                                                                                                                           |
-|         | selftest_host = self-test.sabnzbd.org                                                                                                                                                                                                 |
-|         | movie_rename_limit = 100M                                                                                                                                                                                                             |
-|         | episode_rename_limit = 20M                                                                                                                                                                                                            |
-|         | size_limit = ""                                                                                                                                                                                                                       |
-|         | direct_unpack_threads = 3                                                                                                                                                                                                             |
-|         | history_limit = 10                                                                                                                                                                                                                    |
-|         | wait_ext_drive = 5                                                                                                                                                                                                                    |
-|         | max_foldername_length = 246                                                                                                                                                                                                           |
-|         | nomedia_marker = ""                                                                                                                                                                                                                   |
-|         | ipv6_servers = 1                                                                                                                                                                                                                      |
-|         | url_base = ""                                                                                                                                                                                                                         |
-|         | host_whitelist = <REMOVED>                                                                                                                                                                                                            |
-|         | local_ranges = ,                                                                                                                                                                                                                      |
-|         | max_url_retries = 10                                                                                                                                                                                                                  |
-|         | downloader_sleep_time = 10                                                                                                                                                                                                            |
-|         | receive_threads = 2                                                                                                                                                                                                                   |
-|         | assembler_max_queue_size = 12                                                                                                                                                                                                         |
-|         | switchinterval = 0.005                                                                                                                                                                                                                |
-|         | ssdp_broadcast_interval = 15                                                                                                                                                                                                          |
-|         | ext_rename_ignore = ,                                                                                                                                                                                                                 |
-|         | unrar_parameters = ""                                                                                                                                                                                                                 |
-|         | outgoing_nntp_ip = ""                                                                                                                                                                                                                 |
-|         | email_server = ""                                                                                                                                                                                                                     |
-|         | email_to = <REMOVED>                                                                                                                                                                                                                  |
-|         | email_from = <REMOVED>                                                                                                                                                                                                                |
-|         | email_account = <REMOVED>                                                                                                                                                                                                             |
-|         | email_pwd = <REMOVED>                                                                                                                                                                                                                 |
-|         | email_endjob = 0                                                                                                                                                                                                                      |
-|         | email_full = 0                                                                                                                                                                                                                        |
-|         | email_dir = ""                                                                                                                                                                                                                        |
-|         | email_rss = 0                                                                                                                                                                                                                         |
-|         | email_cats = *,                                                                                                                                                                                                                       |
-|         | [logging]                                                                                                                                                                                                                             |
-|         | log_level = 1                                                                                                                                                                                                                         |
-|         | max_log_size = 5242880                                                                                                                                                                                                                |
-|         | log_backups = 5                                                                                                                                                                                                                       |
-|         | [ncenter]                                                                                                                                                                                                                             |
-|         | ncenter_enable = 0                                                                                                                                                                                                                    |
-|         | ncenter_cats = *,                                                                                                                                                                                                                     |
-|         | ncenter_prio_startup = 0                                                                                                                                                                                                              |
-|         | ncenter_prio_download = 0                                                                                                                                                                                                             |
-|         | ncenter_prio_pause_resume = 0                                                                                                                                                                                                         |
-|         | ncenter_prio_pp = 0                                                                                                                                                                                                                   |
-|         | ncenter_prio_complete = 1                                                                                                                                                                                                             |
-|         | ncenter_prio_failed = 1                                                                                                                                                                                                               |
-|         | ncenter_prio_disk_full = 1                                                                                                                                                                                                            |
-|         | ncenter_prio_quota = 1                                                                                                                                                                                                                |
-|         | ncenter_prio_new_login = 0                                                                                                                                                                                                            |
-|         | ncenter_prio_warning = 0                                                                                                                                                                                                              |
-|         | ncenter_prio_error = 0                                                                                                                                                                                                                |
-|         | ncenter_prio_queue_done = 0                                                                                                                                                                                                           |
-|         | ncenter_prio_other = 1                                                                                                                                                                                                                |
-|         | [acenter]                                                                                                                                                                                                                             |
-|         | acenter_enable = 0                                                                                                                                                                                                                    |
-|         | acenter_cats = *,                                                                                                                                                                                                                     |
-|         | acenter_prio_startup = 0                                                                                                                                                                                                              |
-|         | acenter_prio_download = 0                                                                                                                                                                                                             |
-|         | acenter_prio_pause_resume = 0                                                                                                                                                                                                         |
-|         | acenter_prio_pp = 0                                                                                                                                                                                                                   |
-|         | acenter_prio_complete = 1                                                                                                                                                                                                             |
-|         | acenter_prio_failed = 1                                                                                                                                                                                                               |
-|         | acenter_prio_disk_full = 1                                                                                                                                                                                                            |
-|         | acenter_prio_quota = 1                                                                                                                                                                                                                |
-|         | acenter_prio_new_login = 0                                                                                                                                                                                                            |
-|         | acenter_prio_warning = 0                                                                                                                                                                                                              |
-|         | acenter_prio_error = 0                                                                                                                                                                                                                |
-|         | acenter_prio_queue_done = 0                                                                                                                                                                                                           |
-|         | acenter_prio_other = 1                                                                                                                                                                                                                |
-|         | [ntfosd]                                                                                                                                                                                                                              |
-|         | ntfosd_enable = 1                                                                                                                                                                                                                     |
-|         | ntfosd_cats = *,                                                                                                                                                                                                                      |
-|         | ntfosd_prio_startup = 0                                                                                                                                                                                                               |
-|         | ntfosd_prio_download = 0                                                                                                                                                                                                              |
-|         | ntfosd_prio_pause_resume = 0                                                                                                                                                                                                          |
-|         | ntfosd_prio_pp = 0                                                                                                                                                                                                                    |
-|         | ntfosd_prio_complete = 1                                                                                                                                                                                                              |
-|         | ntfosd_prio_failed = 1                                                                                                                                                                                                                |
-|         | ntfosd_prio_disk_full = 1                                                                                                                                                                                                             |
-|         | ntfosd_prio_quota = 1                                                                                                                                                                                                                 |
-|         | ntfosd_prio_new_login = 0                                                                                                                                                                                                             |
-|         | ntfosd_prio_warning = 0                                                                                                                                                                                                               |
-|         | ntfosd_prio_error = 0                                                                                                                                                                                                                 |
-|         | ntfosd_prio_queue_done = 0                                                                                                                                                                                                            |
-|         | ntfosd_prio_other = 1                                                                                                                                                                                                                 |
-|         | [prowl]                                                                                                                                                                                                                               |
-|         | prowl_enable = 0                                                                                                                                                                                                                      |
-|         | prowl_cats = *,                                                                                                                                                                                                                       |
-|         | prowl_apikey = <REMOVED>                                                                                                                                                                                                              |
-|         | prowl_prio_startup = -3                                                                                                                                                                                                               |
-|         | prowl_prio_download = -3                                                                                                                                                                                                              |
-|         | prowl_prio_pause_resume = -3                                                                                                                                                                                                          |
-|         | prowl_prio_pp = -3                                                                                                                                                                                                                    |
-|         | prowl_prio_complete = 0                                                                                                                                                                                                               |
-|         | prowl_prio_failed = 1                                                                                                                                                                                                                 |
-|         | prowl_prio_disk_full = 1                                                                                                                                                                                                              |
-|         | prowl_prio_quota = 0                                                                                                                                                                                                                  |
-|         | prowl_prio_new_login = -3                                                                                                                                                                                                             |
-|         | prowl_prio_warning = -3                                                                                                                                                                                                               |
-|         | prowl_prio_error = -3                                                                                                                                                                                                                 |
-|         | prowl_prio_queue_done = -3                                                                                                                                                                                                            |
-|         | prowl_prio_other = 0                                                                                                                                                                                                                  |
-|         | [pushover]                                                                                                                                                                                                                            |
-|         | pushover_token = <REMOVED>                                                                                                                                                                                                            |
-|         | pushover_userkey = <REMOVED>                                                                                                                                                                                                          |
-|         | pushover_device = ""                                                                                                                                                                                                                  |
-|         | pushover_emergency_expire = 3600                                                                                                                                                                                                      |
-|         | pushover_emergency_retry = 60                                                                                                                                                                                                         |
-|         | pushover_enable = 0                                                                                                                                                                                                                   |
-|         | pushover_cats = *,                                                                                                                                                                                                                    |
-|         | pushover_prio_startup = -3                                                                                                                                                                                                            |
-|         | pushover_prio_download = -2                                                                                                                                                                                                           |
-|         | pushover_prio_pause_resume = -2                                                                                                                                                                                                       |
-|         | pushover_prio_pp = -3                                                                                                                                                                                                                 |
-|         | pushover_prio_complete = -1                                                                                                                                                                                                           |
-|         | pushover_prio_failed = -1                                                                                                                                                                                                             |
-|         | pushover_prio_disk_full = 1                                                                                                                                                                                                           |
-|         | pushover_prio_quota = -1                                                                                                                                                                                                              |
-|         | pushover_prio_new_login = -3                                                                                                                                                                                                          |
-|         | pushover_prio_warning = 1                                                                                                                                                                                                             |
-|         | pushover_prio_error = 1                                                                                                                                                                                                               |
-|         | pushover_prio_queue_done = -3                                                                                                                                                                                                         |
-|         | pushover_prio_other = -1                                                                                                                                                                                                              |
-|         | [pushbullet]                                                                                                                                                                                                                          |
-|         | pushbullet_enable = 0                                                                                                                                                                                                                 |
-|         | pushbullet_cats = *,                                                                                                                                                                                                                  |
-|         | pushbullet_apikey = <REMOVED>                                                                                                                                                                                                         |
-|         | pushbullet_device = ""                                                                                                                                                                                                                |
-|         | pushbullet_prio_startup = 0                                                                                                                                                                                                           |
-|         | pushbullet_prio_download = 0                                                                                                                                                                                                          |
-|         | pushbullet_prio_pause_resume = 0                                                                                                                                                                                                      |
-|         | pushbullet_prio_pp = 0                                                                                                                                                                                                                |
-|         | pushbullet_prio_complete = 1                                                                                                                                                                                                          |
-|         | pushbullet_prio_failed = 1                                                                                                                                                                                                            |
-|         | pushbullet_prio_disk_full = 1                                                                                                                                                                                                         |
-|         | pushbullet_prio_quota = 1                                                                                                                                                                                                             |
-|         | pushbullet_prio_new_login = 0                                                                                                                                                                                                         |
-|         | pushbullet_prio_warning = 0                                                                                                                                                                                                           |
-|         | pushbullet_prio_error = 0                                                                                                                                                                                                             |
-|         | pushbullet_prio_queue_done = 0                                                                                                                                                                                                        |
-|         | pushbullet_prio_other = 1                                                                                                                                                                                                             |
-|         | [apprise]                                                                                                                                                                                                                             |
-|         | apprise_enable = 0                                                                                                                                                                                                                    |
-|         | apprise_cats = *,                                                                                                                                                                                                                     |
-|         | apprise_urls = <REMOVED>                                                                                                                                                                                                              |
-|         | apprise_target_startup = <REMOVED>                                                                                                                                                                                                    |
-|         | apprise_target_startup_enable = <REMOVED>                                                                                                                                                                                             |
-|         | apprise_target_download = <REMOVED>                                                                                                                                                                                                   |
-|         | apprise_target_download_enable = <REMOVED>                                                                                                                                                                                            |
-|         | apprise_target_pause_resume = <REMOVED>                                                                                                                                                                                               |
-|         | apprise_target_pause_resume_enable = <REMOVED>                                                                                                                                                                                        |
-|         | apprise_target_pp = <REMOVED>                                                                                                                                                                                                         |
-|         | apprise_target_pp_enable = <REMOVED>                                                                                                                                                                                                  |
-|         | apprise_target_complete = <REMOVED>                                                                                                                                                                                                   |
-|         | apprise_target_complete_enable = <REMOVED>                                                                                                                                                                                            |
-|         | apprise_target_failed = <REMOVED>                                                                                                                                                                                                     |
-|         | apprise_target_failed_enable = <REMOVED>                                                                                                                                                                                              |
-|         | apprise_target_disk_full = <REMOVED>                                                                                                                                                                                                  |
-|         | apprise_target_disk_full_enable = <REMOVED>                                                                                                                                                                                           |
-|         | apprise_target_quota = <REMOVED>                                                                                                                                                                                                      |
-|         | apprise_target_quota_enable = <REMOVED>                                                                                                                                                                                               |
-|         | apprise_target_new_login = <REMOVED>                                                                                                                                                                                                  |
-|         | apprise_target_new_login_enable = <REMOVED>                                                                                                                                                                                           |
-|         | apprise_target_warning = <REMOVED>                                                                                                                                                                                                    |
-|         | apprise_target_warning_enable = <REMOVED>                                                                                                                                                                                             |
-|         | apprise_target_error = <REMOVED>                                                                                                                                                                                                      |
-|         | apprise_target_error_enable = <REMOVED>                                                                                                                                                                                               |
-|         | apprise_target_queue_done = <REMOVED>                                                                                                                                                                                                 |
-|         | apprise_target_queue_done_enable = <REMOVED>                                                                                                                                                                                          |
-|         | apprise_target_other = <REMOVED>                                                                                                                                                                                                      |
-|         | apprise_target_other_enable = <REMOVED>                                                                                                                                                                                               |
-|         | [nscript]                                                                                                                                                                                                                             |
-|         | nscript_enable = 0                                                                                                                                                                                                                    |
-|         | nscript_cats = *,                                                                                                                                                                                                                     |
-|         | nscript_script = ""                                                                                                                                                                                                                   |
-|         | nscript_parameters = ""                                                                                                                                                                                                               |
-|         | nscript_prio_startup = 0                                                                                                                                                                                                              |
-|         | nscript_prio_download = 0                                                                                                                                                                                                             |
-|         | nscript_prio_pause_resume = 0                                                                                                                                                                                                         |
-|         | nscript_prio_pp = 0                                                                                                                                                                                                                   |
-|         | nscript_prio_complete = 1                                                                                                                                                                                                             |
-|         | nscript_prio_failed = 1                                                                                                                                                                                                               |
-|         | nscript_prio_disk_full = 1                                                                                                                                                                                                            |
-|         | nscript_prio_quota = 1                                                                                                                                                                                                                |
-|         | nscript_prio_new_login = 0                                                                                                                                                                                                            |
-|         | nscript_prio_warning = 0                                                                                                                                                                                                              |
-|         | nscript_prio_error = 0                                                                                                                                                                                                                |
-|         | nscript_prio_queue_done = 0                                                                                                                                                                                                           |
-|         | nscript_prio_other = 1                                                                                                                                                                                                                |
-|         | [categories]                                                                                                                                                                                                                          |
-|         | [[movies]]                                                                                                                                                                                                                            |
-|         | name = movies                                                                                                                                                                                                                         |
-|         | order = 1                                                                                                                                                                                                                             |
-|         | pp = ""                                                                                                                                                                                                                               |
-|         | script = Default                                                                                                                                                                                                                      |
-|         | dir = ""                                                                                                                                                                                                                              |
-|         | newzbin = ""                                                                                                                                                                                                                          |
-|         | priority = -100                                                                                                                                                                                                                       |
-|         | [[tv]]                                                                                                                                                                                                                                |
-|         | name = tv                                                                                                                                                                                                                             |
-|         | order = 2                                                                                                                                                                                                                             |
-|         | pp = ""                                                                                                                                                                                                                               |
-|         | script = Default                                                                                                                                                                                                                      |
-|         | dir = ""                                                                                                                                                                                                                              |
-|         | newzbin = ""                                                                                                                                                                                                                          |
-|         | priority = -100                                                                                                                                                                                                                       |
-|         | [[software]]                                                                                                                                                                                                                          |
-|         | name = software                                                                                                                                                                                                                       |
-|         | order = 4                                                                                                                                                                                                                             |
-|         | pp = ""                                                                                                                                                                                                                               |
-|         | script = Default                                                                                                                                                                                                                      |
-|         | dir = ""                                                                                                                                                                                                                              |
-|         | newzbin = ""                                                                                                                                                                                                                          |
-|         | priority = -100                                                                                                                                                                                                                       |
-|         | [[*]]                                                                                                                                                                                                                                 |
-|         | name = *                                                                                                                                                                                                                              |
-|         | order = 0                                                                                                                                                                                                                             |
-|         | pp = 3                                                                                                                                                                                                                                |
-|         | script = None                                                                                                                                                                                                                         |
-|         | dir = ""                                                                                                                                                                                                                              |
-|         | newzbin = ""                                                                                                                                                                                                                          |
-|         | priority = 0                                                                                                                                                                                                                          |
-|         | [[audio]]                                                                                                                                                                                                                             |
-|         | name = audio                                                                                                                                                                                                                          |
-|         | order = 3                                                                                                                                                                                                                             |
-|         | pp = ""                                                                                                                                                                                                                               |
-|         | script = Default                                                                                                                                                                                                                      |
-|         | dir = ""                                                                                                                                                                                                                              |
-|         | newzbin = ""                                                                                                                                                                                                                          |
-|         | priority = -100                                                                                                                                                                                                                       |
-|         | [servers]                                                                                                                                                                                                                             |
-|         | [[fakenews]]                                                                                                                                                                                                                          |
-|         | name = fakenews                                                                                                                                                                                                                       |
-|         | displayname = Fake News                                                                                                                                                                                                               |
-|         | host = fakenews                                                                                                                                                                                                                       |
-|         | port = 1119                                                                                                                                                                                                                           |
-|         | timeout = 60                                                                                                                                                                                                                          |
-|         | username = <REMOVED>                                                                                                                                                                                                                  |
-|         | password = <REMOVED>                                                                                                                                                                                                                  |
-|         | connections = 2                                                                                                                                                                                                                       |
-|         | ssl = 0                                                                                                                                                                                                                               |
-|         | ssl_verify = 3                                                                                                                                                                                                                        |
-|         | ssl_ciphers = ""                                                                                                                                                                                                                      |
-|         | enable = 1                                                                                                                                                                                                                            |
-|         | required = 0                                                                                                                                                                                                                          |
-|         | optional = 0                                                                                                                                                                                                                          |
-|         | pipelining_requests = 2                                                                                                                                                                                                               |
-|         | retention = 0                                                                                                                                                                                                                         |
-|         | expire_date = ""                                                                                                                                                                                                                      |
-|         | quota = ""                                                                                                                                                                                                                            |
-|         | usage_at_start = 0                                                                                                                                                                                                                    |
-|         | priority = 0                                                                                                                                                                                                                          |
-|         | notes = ""                                                                                                                                                                                                                            |
-|         | [rss]                                                                                                                                                                                                                                 |
-|         | [sorters]                                                                                                                                                                                                                             |
-|         |                                                                                                                                                                                                                                       |
-+---------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+--------------------------------
+SABnzbd version: 5.1.3
+Commit: a647f73426cb70ad60ae7964b96c2d5e939b4727
+Python-version: 3.14.10 (main, Oct 27 2026, 09:35:01) [GCC 15.2.0]
+Platform: Docker
+--------------------------------
+
+The log includes a copy of your sabnzbd.ini with
+all usernames, passwords and API-keys removed.
+
+--------------------------------
+2026-11-22 22:09:24,792::INFO::[misc:1092] Self-signed certificates generated successfully
+2026-11-22 22:09:24,795::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:24,799::INFO::[notifier:169] Sending notification: Warning - API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures] (type=warning, job_cat=None)
+2026-11-22 22:09:24,799::WARNING::[interface:444] API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]
+2026-11-22 22:09:24,803::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:24,807::WARNING::[interface:444] API key incorrect, Use the API key from Config->General in your 3rd party program: ::ffff:172.19.0.2 [sabnzbd-rs-captures]
+2026-11-22 22:09:24,814::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:24,819::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:24,819::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:24,821::INFO::[database:299] Archiving all jobs with status=Failed
+2026-11-22 22:09:24,821::INFO::[database:299] Archiving all jobs with status=Completed
+2026-11-22 22:09:24,824::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:24,824::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:24,828::INFO::[downloader:486] Speed limit set to 0 B/s
+2026-11-22 22:09:24,830::INFO::[postproc:233] Resuming post-processing
+2026-11-22 22:09:24,835::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:24,839::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:24,839::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:24,841::INFO::[database:299] Archiving all jobs with status=Failed
+2026-11-22 22:09:24,841::INFO::[database:299] Archiving all jobs with status=Completed
+2026-11-22 22:09:24,844::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:24,844::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:24,848::INFO::[downloader:486] Speed limit set to 0 B/s
+2026-11-22 22:09:24,850::INFO::[postproc:233] Resuming post-processing
+2026-11-22 22:09:24,854::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:24,859::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:24,864::INFO::[nzbparser:96] Attempting to add small.nzb
+2026-11-22 22:09:24,865::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.First
+2026-11-22 22:09:24,865::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.First/__ADMIN__
+2026-11-22 22:09:24,865::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.First/__ADMIN__/small.nzb.gz
+2026-11-22 22:09:24,866::INFO::[object:590] File small.bin added to queue
+2026-11-22 22:09:24,866::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:24,867::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)
+2026-11-22 22:09:25,118::INFO::[get_addrinfo:196] Fastest connection to fakenews (port=1119, IPv4 or IPv6): 172.19.0.3 (fakenews) in 0ms (out of 1 results)
+2026-11-22 22:09:25,119::INFO::[downloader:663] 2@fakenews: Initiating connection
+2026-11-22 22:09:25,119::INFO::[downloader:663] 1@fakenews: Initiating connection
+2026-11-22 22:09:25,121::INFO::[newswrapper:229] Connecting 2@fakenews finished
+2026-11-22 22:09:25,121::INFO::[newswrapper:229] Connecting 1@fakenews finished
+2026-11-22 22:09:25,144::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.First
+2026-11-22 22:09:25,144::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.First/small.bin
+2026-11-22 22:09:25,144::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.First
+2026-11-22 22:09:25,144::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:25,145::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:25,145::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.First => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*
+2026-11-22 22:09:25,145::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.First (type=pp, job_cat=*)
+2026-11-22 22:09:25,145::INFO::[postproc:814] Starting verification and repair of Rig.Quota.First
+2026-11-22 22:09:25,146::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.First/__ADMIN__/__verified__ missing
+2026-11-22 22:09:25,146::INFO::[postproc:867] No par2 sets for Rig.Quota.First
+2026-11-22 22:09:25,146::INFO::[postproc:904] Verification and repair finished for Rig.Quota.First
+2026-11-22 22:09:25,146::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:25,146::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:25,147::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.First
+2026-11-22 22:09:25,147::INFO::[postproc:497] Running unpacker on Rig.Quota.First
+2026-11-22 22:09:25,147::INFO::[postproc:499] Unpacked files []
+2026-11-22 22:09:25,147::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:25,147::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.First
+2026-11-22 22:09:25,148::INFO::[postproc:599] Running deobfuscate
+2026-11-22 22:09:25,148::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.First/small.bin to /config/Downloads/complete/Rig.Quota.First/Rig.Quota.First.bin
+2026-11-22 22:09:25,148::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.First (delete_all_data=True)
+2026-11-22 22:09:25,149::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.First (type=complete, job_cat=*)
+2026-11-22 22:09:25,174::INFO::[database:386] Added job Rig.Quota.First to history
+2026-11-22 22:09:25,174::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:25,174::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:25,175::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:25,175::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)
+2026-11-22 22:09:28,880::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:28,889::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:28,897::INFO::[nzbparser:96] Attempting to add small.nzb
+2026-11-22 22:09:28,897::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Second
+2026-11-22 22:09:28,897::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Second/__ADMIN__
+2026-11-22 22:09:28,897::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.Second/__ADMIN__/small.nzb.gz
+2026-11-22 22:09:28,898::INFO::[object:590] File small.bin added to queue
+2026-11-22 22:09:28,899::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:28,899::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)
+2026-11-22 22:09:29,186::INFO::[downloader:663] 3@fakenews: Initiating connection
+2026-11-22 22:09:29,186::INFO::[downloader:663] 1@fakenews: Initiating connection
+2026-11-22 22:09:29,187::INFO::[downloader:663] 2@fakenews: Initiating connection
+2026-11-22 22:09:29,188::INFO::[downloader:663] 4@fakenews: Initiating connection
+2026-11-22 22:09:29,190::INFO::[newswrapper:229] Connecting 3@fakenews finished
+2026-11-22 22:09:29,190::INFO::[newswrapper:229] Connecting 1@fakenews finished
+2026-11-22 22:09:29,190::INFO::[newswrapper:229] Connecting 2@fakenews finished
+2026-11-22 22:09:29,213::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.Second
+2026-11-22 22:09:29,214::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.Second/small.bin
+2026-11-22 22:09:29,214::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.Second
+2026-11-22 22:09:29,214::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:29,214::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:29,215::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.Second => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*
+2026-11-22 22:09:29,215::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.Second (type=pp, job_cat=*)
+2026-11-22 22:09:29,215::INFO::[postproc:814] Starting verification and repair of Rig.Quota.Second
+2026-11-22 22:09:29,215::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.Second/__ADMIN__/__verified__ missing
+2026-11-22 22:09:29,216::INFO::[postproc:867] No par2 sets for Rig.Quota.Second
+2026-11-22 22:09:29,216::INFO::[postproc:904] Verification and repair finished for Rig.Quota.Second
+2026-11-22 22:09:29,216::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:29,216::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:29,217::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.Second
+2026-11-22 22:09:29,217::INFO::[postproc:497] Running unpacker on Rig.Quota.Second
+2026-11-22 22:09:29,217::INFO::[postproc:499] Unpacked files []
+2026-11-22 22:09:29,217::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:29,217::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.Second
+2026-11-22 22:09:29,218::INFO::[postproc:599] Running deobfuscate
+2026-11-22 22:09:29,218::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.Second/small.bin to /config/Downloads/complete/Rig.Quota.Second/Rig.Quota.Second.bin
+2026-11-22 22:09:29,218::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.Second (delete_all_data=True)
+2026-11-22 22:09:29,218::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.Second (type=complete, job_cat=*)
+2026-11-22 22:09:29,243::INFO::[database:386] Added job Rig.Quota.Second to history
+2026-11-22 22:09:29,243::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:29,243::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:29,244::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:29,244::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)
+2026-11-22 22:09:32,913::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:32,919::INFO::[nzbparser:96] Attempting to add small.nzb
+2026-11-22 22:09:32,919::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Third
+2026-11-22 22:09:32,919::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Third/__ADMIN__
+2026-11-22 22:09:32,919::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.Third/__ADMIN__/small.nzb.gz
+2026-11-22 22:09:32,920::INFO::[object:590] File small.bin added to queue
+2026-11-22 22:09:32,920::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:32,921::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)
+2026-11-22 22:09:33,117::INFO::[downloader:663] 3@fakenews: Initiating connection
+2026-11-22 22:09:33,118::INFO::[downloader:663] 1@fakenews: Initiating connection
+2026-11-22 22:09:33,118::INFO::[downloader:663] 2@fakenews: Initiating connection
+2026-11-22 22:09:33,119::INFO::[downloader:663] 4@fakenews: Initiating connection
+2026-11-22 22:09:33,121::INFO::[newswrapper:229] Connecting 3@fakenews finished
+2026-11-22 22:09:33,121::INFO::[newswrapper:229] Connecting 1@fakenews finished
+2026-11-22 22:09:33,122::INFO::[newswrapper:229] Connecting 2@fakenews finished
+2026-11-22 22:09:33,122::INFO::[newswrapper:229] Connecting 4@fakenews finished
+2026-11-22 22:09:33,146::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.Third
+2026-11-22 22:09:33,146::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.Third/small.bin
+2026-11-22 22:09:33,147::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.Third
+2026-11-22 22:09:33,147::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:33,147::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:33,148::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.Third => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*
+2026-11-22 22:09:33,148::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.Third (type=pp, job_cat=*)
+2026-11-22 22:09:33,148::INFO::[postproc:814] Starting verification and repair of Rig.Quota.Third
+2026-11-22 22:09:33,148::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.Third/__ADMIN__/__verified__ missing
+2026-11-22 22:09:33,148::INFO::[postproc:867] No par2 sets for Rig.Quota.Third
+2026-11-22 22:09:33,149::INFO::[postproc:904] Verification and repair finished for Rig.Quota.Third
+2026-11-22 22:09:33,149::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:33,149::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:33,149::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.Third
+2026-11-22 22:09:33,149::INFO::[postproc:497] Running unpacker on Rig.Quota.Third
+2026-11-22 22:09:33,150::INFO::[postproc:499] Unpacked files []
+2026-11-22 22:09:33,150::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:33,150::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.Third
+2026-11-22 22:09:33,150::INFO::[postproc:599] Running deobfuscate
+2026-11-22 22:09:33,150::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.Third/small.bin to /config/Downloads/complete/Rig.Quota.Third/Rig.Quota.Third.bin
+2026-11-22 22:09:33,150::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.Third (delete_all_data=True)
+2026-11-22 22:09:33,151::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.Third (type=complete, job_cat=*)
+2026-11-22 22:09:33,175::INFO::[database:386] Added job Rig.Quota.Third to history
+2026-11-22 22:09:33,175::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:33,176::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:33,176::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:33,176::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)
+2026-11-22 22:09:36,934::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:36,940::INFO::[nzbparser:96] Attempting to add small.nzb
+2026-11-22 22:09:36,941::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Fourth
+2026-11-22 22:09:36,941::INFO::[filesystem:798] Creating directories: /config/Downloads/incomplete/Rig.Quota.Fourth/__ADMIN__
+2026-11-22 22:09:36,941::INFO::[filesystem:1346] Saving /config/Downloads/incomplete/Rig.Quota.Fourth/__ADMIN__/small.nzb.gz
+2026-11-22 22:09:36,942::INFO::[object:590] File small.bin added to queue
+2026-11-22 22:09:36,942::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:36,943::INFO::[notifier:169] Sending notification: NZB added to queue - small.nzb (type=download, job_cat=*)
+2026-11-22 22:09:37,139::INFO::[downloader:663] 2@fakenews: Initiating connection
+2026-11-22 22:09:37,139::INFO::[downloader:663] 3@fakenews: Initiating connection
+2026-11-22 22:09:37,140::INFO::[downloader:663] 4@fakenews: Initiating connection
+2026-11-22 22:09:37,140::INFO::[downloader:663] 1@fakenews: Initiating connection
+2026-11-22 22:09:37,142::INFO::[newswrapper:229] Connecting 2@fakenews finished
+2026-11-22 22:09:37,143::INFO::[newswrapper:229] Connecting 1@fakenews finished
+2026-11-22 22:09:37,142::INFO::[newswrapper:229] Connecting 3@fakenews finished
+2026-11-22 22:09:37,166::INFO::[nzbqueue:780] [N/A] Ending job Rig.Quota.Fourth
+2026-11-22 22:09:37,167::INFO::[assembler:307] Decoding finished /config/Downloads/incomplete/Rig.Quota.Fourth/small.bin
+2026-11-22 22:09:37,167::INFO::[nzbqueue:391] [N/A] Removing job Rig.Quota.Fourth
+2026-11-22 22:09:37,167::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:37,167::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:37,168::INFO::[postproc:439] Starting Post-Processing on Rig.Quota.Fourth => Repair:True, Unpack:True, Delete:True, Script:None, Cat:*
+2026-11-22 22:09:37,168::INFO::[notifier:169] Sending notification: Post-processing - Rig.Quota.Fourth (type=pp, job_cat=*)
+2026-11-22 22:09:37,168::INFO::[postproc:814] Starting verification and repair of Rig.Quota.Fourth
+2026-11-22 22:09:37,168::INFO::[filesystem:1267] [N/A] /config/Downloads/incomplete/Rig.Quota.Fourth/__ADMIN__/__verified__ missing
+2026-11-22 22:09:37,169::INFO::[postproc:867] No par2 sets for Rig.Quota.Fourth
+2026-11-22 22:09:37,169::INFO::[postproc:904] Verification and repair finished for Rig.Quota.Fourth
+2026-11-22 22:09:37,169::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:37,169::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:37,170::INFO::[filesystem:798] Creating directories: /config/Downloads/complete/Rig.Quota.Fourth
+2026-11-22 22:09:37,170::INFO::[postproc:497] Running unpacker on Rig.Quota.Fourth
+2026-11-22 22:09:37,170::INFO::[postproc:499] Unpacked files []
+2026-11-22 22:09:37,170::INFO::[filesystem:353] Checking if any resulting filenames need to be sanitized
+2026-11-22 22:09:37,170::INFO::[postproc:506] Finished unpack_magic on Rig.Quota.Fourth
+2026-11-22 22:09:37,171::INFO::[postproc:599] Running deobfuscate
+2026-11-22 22:09:37,171::INFO::[deobfuscate_filenames:296] Deobfuscate renaming /config/Downloads/complete/Rig.Quota.Fourth/small.bin to /config/Downloads/complete/Rig.Quota.Fourth/Rig.Quota.Fourth.bin
+2026-11-22 22:09:37,171::INFO::[object:1505] [N/A] Purging data for job Rig.Quota.Fourth (delete_all_data=True)
+2026-11-22 22:09:37,171::INFO::[notifier:169] Sending notification: Download Completed - Rig.Quota.Fourth (type=complete, job_cat=*)
+2026-11-22 22:09:37,195::INFO::[database:386] Added job Rig.Quota.Fourth to history
+2026-11-22 22:09:37,195::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:37,196::INFO::[nzbqueue:241] Saving queue
+2026-11-22 22:09:37,196::INFO::[postproc:146] Saving postproc queue
+2026-11-22 22:09:37,196::INFO::[notifier:169] Sending notification: SABnzbd - Queue finished (type=queue_done, job_cat=None)
+2026-11-22 22:09:40,957::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,966::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,970::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,976::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,980::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,985::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,989::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:40,995::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:41,004::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:41,012::INFO::[config:995] Writing settings to INI file /config/sabnzbd.ini
+2026-11-22 22:09:41,018::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:41,022::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:41,022::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:41,035::INFO::[database:299] Archiving all jobs with status=Failed
+2026-11-22 22:09:41,036::INFO::[database:299] Archiving all jobs with status=Completed
+2026-11-22 22:09:41,038::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:41,038::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:41,042::INFO::[downloader:486] Speed limit set to 0 B/s
+2026-11-22 22:09:41,044::INFO::[postproc:233] Resuming post-processing
+2026-11-22 22:09:41,050::INFO::[downloader:461] Forcing disconnect
+2026-11-22 22:09:41,054::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:41,054::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:41,057::INFO::[database:299] Archiving all jobs with status=Failed
+2026-11-22 22:09:41,057::INFO::[database:299] Archiving all jobs with status=Completed
+2026-11-22 22:09:41,059::INFO::[database:308] Removing all jobs with status=Failed
+2026-11-22 22:09:41,059::INFO::[database:308] Removing all jobs with status=Completed
+2026-11-22 22:09:41,063::INFO::[downloader:486] Speed limit set to 0 B/s
+2026-11-22 22:09:41,065::INFO::[postproc:233] Resuming post-processing
+__version__ = 19
+__encoding__ = utf-8
+[misc]
+config_conversion_version = 5
+helpful_warnings = 1
+queue_complete = ""
+queue_complete_pers = 0
+bandwidth_perc = 100
+refresh_rate = 0
+interface_settings = ""
+queue_limit = 20
+config_lock = 0
+fixed_ports = 1
+notified_new_skin = 0
+direct_unpack_tested = 0
+sorters_converted = 1
+check_new_rel = 1
+auto_browser = 1
+language = en
+enable_https_verification = 1
+host = ::
+port = 8080
+https_port = ""
+username = <REMOVED>
+password = <REMOVED>
+bandwidth_max = ""
+cache_limit = 1G
+web_dir = Glitter
+web_color = Auto
+https_cert = server.cert
+https_key = server.key
+https_chain = ""
+enable_https = 0
+inet_exposure = 0
+api_key = <HASH>17421d0
+nzb_key = <HASH>c39a6b5
+socks5_proxy_url = ""
+permissions = ""
+download_dir = Downloads/incomplete
+download_free = 500M
+complete_dir = Downloads/complete
+complete_free = ""
+fulldisk_autoresume = 0
+script_dir = /scripts
+nzb_backup_dir = ""
+admin_dir = admin
+backup_dir = ""
+dirscan_dir = ""
+dirscan_speed = 5
+password_file = ""
+log_dir = logs
+max_art_tries = 3
+top_only = 0
+sfv_check = 1
+script_can_fail = 0
+enable_recursive = 1
+flat_unpack = 0
+par_option = ""
+pre_check = 0
+nice = ""
+win_process_prio = 3
+ionice = ""
+fail_hopeless_jobs = 1
+fast_fail = 1
+auto_disconnect = 1
+pre_script = None
+end_queue_script = None
+no_dupes = 0
+no_series_dupes = 0
+no_smart_dupes = 0
+dupes_propercheck = 1
+pause_on_pwrar = 1
+ignore_samples = 0
+deobfuscate_final_filenames = 1
+auto_sort = ""
+direct_unpack = 0
+propagation_delay = 0
+folder_rename = 1
+replace_spaces = 0
+replace_underscores = 0
+replace_dots = 0
+safe_postproc = 1
+pause_on_post_processing = 0
+enable_all_par = 0
+sanitize_safe = 0
+cleanup_list = ,
+unwanted_extensions = ,
+action_on_unwanted_extensions = 0
+unwanted_extensions_mode = 0
+new_nzb_on_failure = 0
+history_retention = ""
+history_retention_option = all
+history_retention_number = 0
+quota_size = ""
+quota_day = ""
+quota_resume = 0
+quota_period = m
+enable_tv_sorting = 0
+tv_sort_string = ""
+tv_categories = tv,
+enable_movie_sorting = 0
+movie_sort_string = ""
+movie_sort_extra = -cd%1
+movie_categories = movies,
+enable_date_sorting = 0
+date_sort_string = ""
+date_categories = tv,
+schedlines = ,
+rss_rate = 60
+ampm = 0
+start_paused = 0
+preserve_paused_state = 0
+enable_par_cleanup = 1
+process_unpacked_par2 = 1
+enable_unrar = 1
+enable_7zip = 1
+enable_filejoin = 1
+enable_tsjoin = 1
+enable_tar = 1
+overwrite_files = 0
+ignore_unrar_dates = 0
+backup_for_duplicates = 0
+wait_for_dfolder = 0
+rss_filenames = 0
+api_logging = 1
+html_login = 1
+disable_archive = 0
+warn_dupl_jobs = 0
+keep_awake = 1
+tray_icon = 1
+allow_incomplete_nzb = 0
+enable_broadcast = 1
+ipv6_hosting = 0
+ipv6_staging = 0
+api_warnings = 1
+no_penalties = 0
+x_frame_options = 1
+allow_old_ssl_tls = 0
+enable_season_sorting = 1
+verify_xff_header = 1
+direct_write = 1
+rss_odd_titles = nzbindex.nl/, nzbindex.com/, nzbclub.com/
+quick_check_ext_ignore = nfo, sfv, srr
+req_completion_rate = 100.2
+selftest_host = self-test.sabnzbd.org
+movie_rename_limit = 100M
+episode_rename_limit = 20M
+size_limit = ""
+direct_unpack_threads = 3
+history_limit = 10
+wait_ext_drive = 5
+max_foldername_length = 246
+nomedia_marker = ""
+ipv6_servers = 1
+url_base = ""
+host_whitelist = <REMOVED>
+local_ranges = ,
+max_url_retries = 10
+downloader_sleep_time = 10
+receive_threads = 2
+assembler_max_queue_size = 12
+switchinterval = 0.005
+ssdp_broadcast_interval = 15
+ext_rename_ignore = ,
+unrar_parameters = ""
+outgoing_nntp_ip = ""
+email_server = ""
+email_to = <REMOVED>
+email_from = <REMOVED>
+email_account = <REMOVED>
+email_pwd = <REMOVED>
+email_endjob = 0
+email_full = 0
+email_dir = ""
+email_rss = 0
+email_cats = *,
+[logging]
+log_level = 1
+max_log_size = 5242880
+log_backups = 5
+[ncenter]
+ncenter_enable = 0
+ncenter_cats = *,
+ncenter_prio_startup = 0
+ncenter_prio_download = 0
+ncenter_prio_pause_resume = 0
+ncenter_prio_pp = 0
+ncenter_prio_complete = 1
+ncenter_prio_failed = 1
+ncenter_prio_disk_full = 1
+ncenter_prio_quota = 1
+ncenter_prio_new_login = 0
+ncenter_prio_warning = 0
+ncenter_prio_error = 0
+ncenter_prio_queue_done = 0
+ncenter_prio_other = 1
+[acenter]
+acenter_enable = 0
+acenter_cats = *,
+acenter_prio_startup = 0
+acenter_prio_download = 0
+acenter_prio_pause_resume = 0
+acenter_prio_pp = 0
+acenter_prio_complete = 1
+acenter_prio_failed = 1
+acenter_prio_disk_full = 1
+acenter_prio_quota = 1
+acenter_prio_new_login = 0
+acenter_prio_warning = 0
+acenter_prio_error = 0
+acenter_prio_queue_done = 0
+acenter_prio_other = 1
+[ntfosd]
+ntfosd_enable = 1
+ntfosd_cats = *,
+ntfosd_prio_startup = 0
+ntfosd_prio_download = 0
+ntfosd_prio_pause_resume = 0
+ntfosd_prio_pp = 0
+ntfosd_prio_complete = 1
+ntfosd_prio_failed = 1
+ntfosd_prio_disk_full = 1
+ntfosd_prio_quota = 1
+ntfosd_prio_new_login = 0
+ntfosd_prio_warning = 0
+ntfosd_prio_error = 0
+ntfosd_prio_queue_done = 0
+ntfosd_prio_other = 1
+[prowl]
+prowl_enable = 0
+prowl_cats = *,
+prowl_apikey = <REMOVED>
+prowl_prio_startup = -3
+prowl_prio_download = -3
+prowl_prio_pause_resume = -3
+prowl_prio_pp = -3
+prowl_prio_complete = 0
+prowl_prio_failed = 1
+prowl_prio_disk_full = 1
+prowl_prio_quota = 0
+prowl_prio_new_login = -3
+prowl_prio_warning = -3
+prowl_prio_error = -3
+prowl_prio_queue_done = -3
+prowl_prio_other = 0
+[pushover]
+pushover_token = <REMOVED>
+pushover_userkey = <REMOVED>
+pushover_device = ""
+pushover_emergency_expire = 3600
+pushover_emergency_retry = 60
+pushover_enable = 0
+pushover_cats = *,
+pushover_prio_startup = -3
+pushover_prio_download = -2
+pushover_prio_pause_resume = -2
+pushover_prio_pp = -3
+pushover_prio_complete = -1
+pushover_prio_failed = -1
+pushover_prio_disk_full = 1
+pushover_prio_quota = -1
+pushover_prio_new_login = -3
+pushover_prio_warning = 1
+pushover_prio_error = 1
+pushover_prio_queue_done = -3
+pushover_prio_other = -1
+[pushbullet]
+pushbullet_enable = 0
+pushbullet_cats = *,
+pushbullet_apikey = <REMOVED>
+pushbullet_device = ""
+pushbullet_prio_startup = 0
+pushbullet_prio_download = 0
+pushbullet_prio_pause_resume = 0
+pushbullet_prio_pp = 0
+pushbullet_prio_complete = 1
+pushbullet_prio_failed = 1
+pushbullet_prio_disk_full = 1
+pushbullet_prio_quota = 1
+pushbullet_prio_new_login = 0
+pushbullet_prio_warning = 0
+pushbullet_prio_error = 0
+pushbullet_prio_queue_done = 0
+pushbullet_prio_other = 1
+[apprise]
+apprise_enable = 0
+apprise_cats = *,
+apprise_urls = <REMOVED>
+apprise_target_startup = <REMOVED>
+apprise_target_startup_enable = <REMOVED>
+apprise_target_download = <REMOVED>
+apprise_target_download_enable = <REMOVED>
+apprise_target_pause_resume = <REMOVED>
+apprise_target_pause_resume_enable = <REMOVED>
+apprise_target_pp = <REMOVED>
+apprise_target_pp_enable = <REMOVED>
+apprise_target_complete = <REMOVED>
+apprise_target_complete_enable = <REMOVED>
+apprise_target_failed = <REMOVED>
+apprise_target_failed_enable = <REMOVED>
+apprise_target_disk_full = <REMOVED>
+apprise_target_disk_full_enable = <REMOVED>
+apprise_target_quota = <REMOVED>
+apprise_target_quota_enable = <REMOVED>
+apprise_target_new_login = <REMOVED>
+apprise_target_new_login_enable = <REMOVED>
+apprise_target_warning = <REMOVED>
+apprise_target_warning_enable = <REMOVED>
+apprise_target_error = <REMOVED>
+apprise_target_error_enable = <REMOVED>
+apprise_target_queue_done = <REMOVED>
+apprise_target_queue_done_enable = <REMOVED>
+apprise_target_other = <REMOVED>
+apprise_target_other_enable = <REMOVED>
+[nscript]
+nscript_enable = 0
+nscript_cats = *,
+nscript_script = ""
+nscript_parameters = ""
+nscript_prio_startup = 0
+nscript_prio_download = 0
+nscript_prio_pause_resume = 0
+nscript_prio_pp = 0
+nscript_prio_complete = 1
+nscript_prio_failed = 1
+nscript_prio_disk_full = 1
+nscript_prio_quota = 1
+nscript_prio_new_login = 0
+nscript_prio_warning = 0
+nscript_prio_error = 0
+nscript_prio_queue_done = 0
+nscript_prio_other = 1
+[categories]
+[[movies]]
+name = movies
+order = 1
+pp = ""
+script = Default
+dir = ""
+newzbin = ""
+priority = -100
+[[tv]]
+name = tv
+order = 2
+pp = ""
+script = Default
+dir = ""
+newzbin = ""
+priority = -100
+[[software]]
+name = software
+order = 4
+pp = ""
+script = Default
+dir = ""
+newzbin = ""
+priority = -100
+[[*]]
+name = *
+order = 0
+pp = 3
+script = None
+dir = ""
+newzbin = ""
+priority = 0
+[[audio]]
+name = audio
+order = 3
+pp = ""
+script = Default
+dir = ""
+newzbin = ""
+priority = -100
+[servers]
+[[fakenews]]
+name = fakenews
+displayname = Fake News
+host = fakenews
+port = 1119
+timeout = 60
+username = <REMOVED>
+password = <REMOVED>
+connections = 2
+ssl = 0
+ssl_verify = 3
+ssl_ciphers = ""
+enable = 1
+required = 0
+optional = 0
+pipelining_requests = 2
+retention = 0
+expire_date = ""
+quota = ""
+usage_at_start = 0
+priority = 0
+notes = ""
+[rss]
+[sorters]

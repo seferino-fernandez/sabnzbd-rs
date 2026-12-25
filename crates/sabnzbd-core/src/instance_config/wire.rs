@@ -132,11 +132,7 @@ fn decode_list<T>(
 }
 
 pub(super) fn decode_server(server: &WireObject<'_>) -> Decoded<Server> {
-    let quota = server
-        .optional_text("quota")?
-        .map(ServerQuota::new)
-        .transpose()
-        .map_err(|_invalid| "quota")?;
+    let quota = server.optional_free_text("quota")?.map(ServerQuota::stored);
     let quota_counted_from_bytes = quota
         .as_ref()
         .map(|_| server.unsigned("usage_at_start"))
@@ -151,18 +147,18 @@ pub(super) fn decode_server(server: &WireObject<'_>) -> Decoded<Server> {
             .and_then(|value| u16::try_from(value).ok())
             .ok_or("port")?,
         timeout: Duration::from_secs(server.unsigned("timeout")?),
-        username: server.optional_text("username")?,
+        username: server.optional_free_text("username")?,
         password: server.optional_secret("password")?,
         connections: server.count("connections")?,
         tls: server.boolean("ssl")?,
         certificate_verification: decode_verification(server, "ssl_verify")?,
-        tls_ciphers: server.optional_text("ssl_ciphers")?,
+        tls_ciphers: server.optional_free_text("ssl_ciphers")?,
         enabled: server.boolean("enable")?,
         required: server.boolean("required")?,
         optional: server.boolean("optional")?,
         articles_per_request: server.count("pipelining_requests")?,
         retention: decode_retention_days(server, "retention")?,
-        account_expiration_date: server.optional_text("expire_date")?,
+        account_expiration_date: server.optional_free_text("expire_date")?,
         quota,
         quota_counted_from_bytes,
         priority: server
@@ -170,7 +166,7 @@ pub(super) fn decode_server(server: &WireObject<'_>) -> Decoded<Server> {
             .ok()
             .and_then(|value| u8::try_from(value).ok())
             .ok_or("priority")?,
-        notes: server.optional_text("notes")?,
+        notes: server.optional_free_text("notes")?,
     })
 }
 
@@ -181,7 +177,7 @@ pub(super) fn decode_category(category: &WireObject<'_>) -> Decoded<Category> {
         post_processing_level: category.optional_reply_enum_scalar("pp")?,
         script: decode_script(category.get("script"), "script")?,
         priority: decode_priority(category.get("priority"), "priority")?,
-        folder: category.optional_text("dir")?,
+        folder: category.optional_free_text("dir")?,
         indexer_categories: category.comma_patterns("newzbin")?,
     })
 }
@@ -215,8 +211,8 @@ pub(super) fn decode_sorter(sorter: &WireObject<'_>) -> Decoded<Sorter> {
     Ok(Sorter {
         name: sorter.text("name")?,
         order: sorter.count("order")?,
-        min_size_bytes: sorter.truncated_size_bytes("min_size")?,
-        multipart_label: sorter.optional_text("multipart_label")?,
+        min_size_bytes: sorter.stored_size_bytes("min_size")?,
+        multipart_label: sorter.optional_free_text("multipart_label")?,
         sort_string: sorter.text("sort_string")?,
         categories,
         job_types,

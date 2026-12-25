@@ -116,7 +116,12 @@ mod linux {
         BasicConstraints, Certificate, CertificateParams, CertifiedKey, DnType, IsCa, Issuer,
         KeyPair, generate_simple_self_signed,
     };
-    use std::{error::Error as _, process::Command, sync::Arc, time::Duration};
+    use std::{
+        error::Error as _,
+        process::{Command, Output},
+        sync::Arc,
+        time::Duration,
+    };
     use tokio::{
         io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
         net::TcpListener,
@@ -197,6 +202,7 @@ mod linux {
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr),
         );
+        assert_one_test_ran(&output);
         tokio::time::timeout(Duration::from_secs(5), server)
             .await
             .expect("both requests reached the loopback server")
@@ -210,7 +216,17 @@ mod linux {
         const CHILD: &str = "SABNZBD_TEST_NO_PLATFORM_ROOTS";
         if std::env::var_os(CHILD).is_some() {
             #[cfg(feature = "rustls")]
-            builder("https://localhost:8080").build().unwrap_err();
+            {
+                let Err(Error::LocalConfig(error)) = builder("https://localhost:8080").build()
+                else {
+                    panic!("rustls needs platform roots");
+                };
+                assert_eq!(
+                    error.to_string(),
+                    "builder setting base_url: could not set up the http client"
+                );
+                assert!(error.source().is_some());
+            }
             builder("http://localhost:8080").build().unwrap();
             return;
         }
@@ -231,6 +247,13 @@ mod linux {
             "{}",
             String::from_utf8_lossy(&output.stderr)
         );
+        assert_one_test_ran(&output);
+    }
+
+    /// A test name that matches nothing also succeeds.
+    fn assert_one_test_ran(child: &Output) {
+        let stdout = String::from_utf8_lossy(&child.stdout);
+        assert!(stdout.contains("1 passed"), "{stdout}");
     }
 
     fn test_ca(name: &str) -> Result<(Certificate, Issuer<'static, KeyPair>), rcgen::Error> {
