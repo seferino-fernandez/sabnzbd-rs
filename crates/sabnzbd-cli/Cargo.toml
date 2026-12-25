@@ -28,7 +28,7 @@ name = "sabnzbd"
 path = "src/main.rs"
 
 [dependencies]
-sabnzbd-core = { version = "0.1.0", path = "../sabnzbd-core", features = ["clap", "config"] }
+sabnzbd-core = { version = "0.2.0", path = "../sabnzbd-core", features = ["clap", "config"] }
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true
