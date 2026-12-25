@@ -4978,6 +4978,21 @@ async fn instance_log_snapshots_the_capture() {
 }
 
 #[tokio::test]
+async fn instance_log_prints_windows_line_endings_as_newlines() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_string("one\r\ntwo\r\n"))
+        .mount(&server)
+        .await;
+    instance(&server)
+        .args(["instance", "log"])
+        .run()
+        .await
+        .code(0)
+        .stdout("one\ntwo\n");
+}
+
+#[tokio::test]
 async fn instance_writes_snapshot_acceptance_and_send_the_selected_call() {
     for (args, name, invoke, reply) in [
         (
