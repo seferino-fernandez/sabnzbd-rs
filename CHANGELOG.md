@@ -17,3 +17,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [**breaking**] read unusual SABnzbd replies and correct CLI and MCP behavior ([#5](https://github.com/seferino-fernandez/sabnzbd-rs/pull/5))
+- [**breaking**] rename `DirectUnpack::unpacked_volumes` to `current_volume`, in the library and in JSON output ([#5](https://github.com/seferino-fernandez/sabnzbd-rs/pull/5))
