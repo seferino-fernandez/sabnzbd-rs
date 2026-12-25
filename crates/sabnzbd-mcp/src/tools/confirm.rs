@@ -2,6 +2,7 @@
 //! single-use request state between rounds. Legacy clients answer a peer
 //! request within the same five-minute limit.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -13,7 +14,7 @@ use rmcp::model::{
     InputRequiredResult, JsonObject, ProtocolVersion, RequestStateCodec, SealOptions,
 };
 use rmcp::service::RequestContext;
-use rmcp::{ErrorData, RoleServer};
+use rmcp::{ErrorData, RoleServer, ServiceError};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -155,18 +156,40 @@ pub(super) async fn gate(
         let params = confirmation_form(message)?;
         return Ok(Some(confirmation_request(request, params)?.into()));
     }
-    let answer = context
-        .peer
-        .create_elicitation_with_timeout(confirmation_form(message)?, Some(SEAL_TTL))
-        .await;
+    let params = confirmation_form(message)?;
+    let answer = tokio::select! {
+        // An answer that arrives together with the cancellation does not count.
+        biased;
+        () = context.ct.cancelled() => {
+            return Ok(Verdict::Declined("the call was cancelled".into()).refusal());
+        }
+        answer = context.peer.create_elicitation_with_timeout(params, Some(SEAL_TTL)) => answer,
+    };
     let verdict = match answer {
         Ok(answer) => answer_verdict(&answer),
-        Err(rmcp::ServiceError::Timeout { .. }) => {
-            Verdict::Declined("confirmation timed out".into())
+        Err(ServiceError::Timeout { .. }) => Verdict::Declined("confirmation timed out".into()),
+        Err(error) => {
+            tracing::warn!(cause = %failure_cause(&error), "could not ask the user to confirm");
+            Verdict::Declined("client did not return a confirmation".into())
         }
-        Err(_error) => Verdict::Declined("client did not return a confirmation".into()),
     };
     Ok(verdict.refusal())
+}
+
+/// Says why a confirmation request failed, without the text of a client's error.
+fn failure_cause(error: &ServiceError) -> Cow<'static, str> {
+    if let ServiceError::McpError(refusal) = error {
+        format!("the client answered with error {}", refusal.code.0).into()
+    } else if matches!(error, ServiceError::UnexpectedResponse) {
+        "the client's answer was not a form result".into()
+    } else if matches!(
+        error,
+        ServiceError::TransportSend(_) | ServiceError::TransportClosed
+    ) {
+        "the connection to the client failed".into()
+    } else {
+        "the request to the client failed".into()
+    }
 }
 
 /// Quotes up to ten IDs for a confirmation prompt, summarizing any remainder.
@@ -519,6 +542,15 @@ mod tests {
             verify_confirmation(&fresh, &accepted, &consumed).expect("a new state verifies"),
             Some(Verdict::Confirmed),
             "each sealed state has its own ID"
+        );
+    }
+
+    #[test]
+    fn failure_causes_leave_out_the_clients_text() {
+        let refusal = ServiceError::McpError(ErrorData::internal_error("private text", None));
+        assert_eq!(
+            failure_cause(&refusal),
+            "the client answered with error -32603"
         );
     }
 
