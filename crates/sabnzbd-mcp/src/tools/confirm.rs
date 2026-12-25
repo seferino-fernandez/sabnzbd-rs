@@ -9,11 +9,12 @@ use std::time::{Duration, Instant};
 
 use crate::config::ConfirmDestructive;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ElicitRequest,
-    ElicitRequestParams, ElicitResult, ElicitationAction, ElicitationSchema, InputRequest,
-    InputRequiredResult, JsonObject, ProtocolVersion, RequestStateCodec, SealOptions,
+    CallToolRequestParams, CallToolResponse, CallToolResult, CancelledNotificationParam,
+    ClientResult, ContentBlock, ElicitRequest, ElicitRequestParams, ElicitResult,
+    ElicitationAction, ElicitationSchema, InputRequest, InputRequiredResult, JsonObject,
+    ProtocolVersion, RequestStateCodec, SealOptions, ServerRequest,
 };
-use rmcp::service::RequestContext;
+use rmcp::service::{PeerRequestOptions, RequestContext};
 use rmcp::{ErrorData, RoleServer, ServiceError};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -156,17 +157,9 @@ pub(super) async fn gate(
         let params = confirmation_form(message)?;
         return Ok(Some(confirmation_request(request, params)?.into()));
     }
-    let params = confirmation_form(message)?;
-    let answer = tokio::select! {
-        // An answer that arrives together with the cancellation does not count.
-        biased;
-        () = context.ct.cancelled() => {
-            return Ok(Verdict::Declined("the call was cancelled".into()).refusal());
-        }
-        answer = context.peer.create_elicitation_with_timeout(params, Some(SEAL_TTL)) => answer,
-    };
-    let verdict = match answer {
+    let verdict = match ask(confirmation_form(message)?, context).await {
         Ok(answer) => answer_verdict(&answer),
+        Err(ServiceError::Cancelled { .. }) => Verdict::Declined("the call was cancelled".into()),
         Err(ServiceError::Timeout { .. }) => Verdict::Declined("confirmation timed out".into()),
         Err(error) => {
             tracing::warn!(cause = %failure_cause(&error), "could not ask the user to confirm");
@@ -174,6 +167,40 @@ pub(super) async fn gate(
         }
     };
     Ok(verdict.refusal())
+}
+
+/// Sends the form to a legacy client and waits for the answer. When the client cancels the call,
+/// the form is withdrawn, so that it does not stay open, and an answer no longer counts.
+async fn ask(
+    form: ElicitRequestParams,
+    context: &RequestContext<RoleServer>,
+) -> Result<ElicitResult, ServiceError> {
+    let request = context
+        .peer
+        .send_request_with_option(
+            ServerRequest::ElicitRequest(ElicitRequest::new(form)),
+            PeerRequestOptions::with_timeout(SEAL_TTL),
+        )
+        .await?;
+    let id = request.id.clone();
+    let reply = tokio::select! {
+        // The cancellation wins over an answer that arrives with it.
+        biased;
+        () = context.ct.cancelled() => {
+            let reason = Some("the call was cancelled".to_owned());
+            context
+                .peer
+                .notify_cancelled(CancelledNotificationParam::new(Some(id), reason.clone()))
+                .await?;
+            return Err(ServiceError::Cancelled { reason });
+        }
+        reply = request.await_response() => reply?,
+    };
+    if let ClientResult::ElicitResult(answer) = reply {
+        Ok(answer)
+    } else {
+        Err(ServiceError::UnexpectedResponse)
+    }
 }
 
 /// Says why a confirmation request failed, without the text of a client's error.

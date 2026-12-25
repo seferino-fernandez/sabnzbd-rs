@@ -312,15 +312,19 @@ async fn cancelled_call_does_not_run_when_the_answer_arrives_late() -> anyhow::R
             Session::start("2025-11-25", json!({"elicitation":{"form":{}}}), "auto").await?;
         let prompt = session.call(2).await?;
         let prompt_id = prompt.get("id").context("missing elicitation id")?;
-        for message in [
-            json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":2}}),
-            json!({"jsonrpc":"2.0","id":prompt_id,"result":{"action":"accept","content":{"confirm":true}}}),
-        ] {
-            session
-                .input
-                .write_all(format!("{message}\n").as_bytes())
-                .await?;
-        }
+        let withdrawn = session
+            .send(&json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":2}}))
+            .await?;
+        ensure!(
+            withdrawn.get("method") == Some(&json!("notifications/cancelled"))
+                && withdrawn.pointer("/params/requestId") == Some(prompt_id),
+            "{withdrawn}"
+        );
+        let late = json!({"jsonrpc":"2.0","id":prompt_id,"result":{"action":"accept","content":{"confirm":true}}});
+        session
+            .input
+            .write_all(format!("{late}\n").as_bytes())
+            .await?;
         // The next call is answered after the late answer was read.
         session.params.insert("name".into(), json!("sabnzbd_get_version"));
         session.params.insert("arguments".into(), json!({}));
