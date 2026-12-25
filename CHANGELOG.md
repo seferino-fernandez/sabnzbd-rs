@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.2.0...v0.2.1) - 2026-12-25
+
+### Other
+
+- *(core)* confirm that a shutdown stops the instance
+- *(core)* share the setup of the two file checks
+- *(core)* prove which password a server test uses
+- *(core)* slim the live suite to one check per call
+
 ## [0.2.0](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.1.0...v0.2.0) - 2026-12-25
 
 ### Added
