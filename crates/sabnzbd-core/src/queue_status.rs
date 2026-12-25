@@ -38,7 +38,7 @@ impl QueueStatusFields {
             temporary_folder_total_bytes: object.scaled_bytes("diskspacetotal1", 1 << 30)?,
             completed_folder_free_bytes: object.scaled_bytes("diskspace2", 1 << 30)?,
             completed_folder_total_bytes: object.scaled_bytes("diskspacetotal2", 1 << 30)?,
-            // A quota setting of -1 is no quota, but is sent as a size of `-1 B`.
+            // With a quota setting of -1, `have_quota` is false and the size is `-1 B`.
             quota_bytes: if have_quota {
                 object.optional("quota", WireValue::size_bytes)?
             } else {

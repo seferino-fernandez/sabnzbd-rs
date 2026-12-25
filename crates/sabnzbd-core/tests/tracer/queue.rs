@@ -210,7 +210,7 @@ async fn future_dates_and_an_overspent_quota_are_negative() {
 }
 
 #[tokio::test]
-async fn a_quota_setting_of_minus_one_is_no_quota() {
+async fn a_quota_setting_of_minus_one_follows_have_quota() {
     let mut reply = serde_json::from_slice::<Value>(NO_PAUSE).unwrap();
     reply["queue"]["quota"] = "-1 B".into();
     reply["queue"]["left_quota"] = "-3.0 MB".into();
