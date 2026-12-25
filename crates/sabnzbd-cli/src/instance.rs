@@ -201,11 +201,9 @@ impl InstanceCommand {
             }
             Self::Log => {
                 let result = instance.log().await?;
-                return Ok(CommandOutcome::ok(Reply::scalar(
-                    "log",
-                    &result.log,
-                    &result,
-                )?));
+                // Printing adds the final newline back.
+                let text = result.log.strip_suffix('\n').unwrap_or(&result.log);
+                return Ok(CommandOutcome::ok(Reply::sentence(&result, text)?));
             }
             Self::Categories => {
                 let result = instance.categories().await?;

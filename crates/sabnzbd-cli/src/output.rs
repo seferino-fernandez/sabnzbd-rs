@@ -38,7 +38,7 @@ impl JsonPayload {
 pub(crate) enum Reply {
     /// An acceptance-only write whose JSON payload is `{}` and table output is one sentence.
     Accepted(String),
-    /// A single human-readable sentence paired with a structured JSON payload.
+    /// Plain text, usually one sentence, paired with a structured JSON payload.
     Sentence { sentence: String, json: JsonPayload },
     /// A single labelled scalar value paired with a structured JSON payload.
     Scalar {
