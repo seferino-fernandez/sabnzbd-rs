@@ -415,27 +415,35 @@ text_input!(CategoryName);
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize)]
 #[serde(try_from = "String")]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema), schemars(inline))]
-pub struct CategoryFilter(CategoryName);
+pub struct CategoryFilter(String);
 
 impl CategoryFilter {
-    /// Parses a category for use in a listing filter, and puts it in lowercase.
+    /// Parses a category for use in a listing filter.
     ///
-    /// The instance gives jobs their category in lowercase and compares the filter exactly.
+    /// The instance compares the filter exactly. It puts a job's category in lowercase, but not
+    /// before it has fetched a job added by URL. A name with capitals therefore selects jobs in
+    /// that category and in the lowercase one.
     ///
     /// # Errors
     /// Returns [`InvalidInput`](crate::InvalidInput) when [`CategoryName::new`] refuses the
     /// name or it contains a comma, which separates categories in the filter.
     pub fn new(name: impl Into<String>) -> Result<Self, crate::InvalidInput> {
-        let name = CategoryName::new(name.into().to_lowercase())?;
-        if name.as_str().contains(',') {
+        let name = CategoryName::new(name)?;
+        let name = name.as_str();
+        if name.contains(',') {
             return Err(crate::InvalidInput::new(
                 "a filter name cannot contain a comma",
             ));
         }
-        Ok(Self(name))
+        let lowercase = name.to_lowercase();
+        Ok(Self(if lowercase == name {
+            lowercase
+        } else {
+            format!("{name},{lowercase}")
+        }))
     }
     pub(crate) fn wire_value(&self) -> &str {
-        self.0.as_str()
+        &self.0
     }
 }
 text_input!(CategoryFilter);

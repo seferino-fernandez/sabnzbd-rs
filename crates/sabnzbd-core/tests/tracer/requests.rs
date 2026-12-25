@@ -1306,7 +1306,7 @@ const ROWS: &[Row] = &[
         "&cat=tv&archive=0&limit=100",
         history.list(
             &HistoryQuery::new()
-                .categories([input::CategoryFilter::new("TV")?])
+                .categories([input::CategoryFilter::new("tv")?])
                 .limit(input::list_limit(100)?)
         )
     ),
@@ -1482,7 +1482,7 @@ const ROWS: &[Row] = &[
         QueueList,
         "queue",
         "30-queue/22-queue-cat.json",
-        "&cat=tv",
+        "&cat=TV%2Ctv",
         queue.list(&QueueQuery::new().categories([input::CategoryFilter::new("TV")?]))
     ),
     form_row!(
