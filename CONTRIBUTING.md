@@ -38,7 +38,8 @@ recorded from a throwaway SABnzbd container. Review changed snapshots with
 `cargo insta review` and commit them with the change.
 
 `just integration` runs the core library against a disposable SABnzbd in Docker.
-Run it when you change what a call sends or how a reply is read. The
+CI does not run it. Run it when you change what a call sends or how a reply is
+read, and when you move the rig to a new SABnzbd version. The
 [rig instructions](rig/README.md) explain how to record a new exchange. Never
 point the rig at a real instance.
 
