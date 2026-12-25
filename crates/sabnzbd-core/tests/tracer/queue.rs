@@ -209,6 +209,17 @@ async fn future_dates_and_an_overspent_quota_are_negative() {
     assert_eq!(overspent.quota_left_bytes, Some(-110 * 1024));
 }
 
+#[tokio::test]
+async fn a_quota_setting_of_minus_one_is_no_quota() {
+    let mut reply = serde_json::from_slice::<Value>(NO_PAUSE).unwrap();
+    reply["queue"]["quota"] = "-1 B".into();
+    reply["queue"]["left_quota"] = "-3.0 MB".into();
+    let queue = list_reply(&serde_json::to_vec(&reply).unwrap(), KEY)
+        .await
+        .unwrap();
+    assert_eq!((queue.quota_bytes, queue.quota_left_bytes), (None, None));
+}
+
 const ENCODINGS: &[u8] = include_bytes!("../hand-written/queue-encodings.json");
 const NO_PAUSE: &[u8] = include_bytes!("../hand-written/queue-no-pause.json");
 
