@@ -1,7 +1,7 @@
 use super::rig::{Live, Result, wait_for};
 use sabnzbd_core::{
-    AddOptions, CategoryName, CredentialKind, Error, NzbUpload, QueueQuery, StatusOptions, Warning,
-    input::NonBlank,
+    AddOptions, CategoryName, CredentialKind, Error, NzbUpload, QueueQuery, SabnzbdClient,
+    StatusOptions, Warning, input::NonBlank,
 };
 use std::time::Duration;
 
@@ -19,10 +19,10 @@ pub(super) async fn checks_credential(live: &Live<'_>) -> Result<()> {
 }
 
 pub(super) async fn reads_status(live: &Live<'_>) -> Result<()> {
-    // The client leaves a skipped dashboard out of its result whatever the instance sends, so no
-    // reply can show that the instance skipped it.
-    let status = live.client.instance().status(&StatusOptions::new()).await?;
-    assert!(status.dashboard.is_some());
+    // With the dashboard, the instance spends 8 seconds looking up a public address that the rig
+    // gives it no way to reach.
+    let options = StatusOptions::new().skip_dashboard();
+    live.client.instance().status(&options).await?;
     Ok(())
 }
 
@@ -132,20 +132,23 @@ async fn wait_for_new_process(live: &Live<'_>, starts_paused: bool) -> Result<()
 }
 
 async fn queue_is_paused(live: &Live<'_>) -> Result<bool> {
-    // The relay can hold a request open while `SABnzbd` is down.
-    let client = live
-        .rig
-        .builder()
-        .await?
-        .request_timeout(Duration::from_secs(3))
-        .build()?;
+    let client = impatient_client(live).await?;
     Ok(client.queue().list(&QueueQuery::new()).await?.paused)
 }
 
+/// The relay can hold a request open while `SABnzbd` is down.
+async fn impatient_client(live: &Live<'_>) -> Result<SabnzbdClient> {
+    let builder = live.rig.builder().await?;
+    Ok(builder.request_timeout(Duration::from_secs(3)).build()?)
+}
+
 pub(super) async fn shuts_down(live: &Live<'_>) -> Result<()> {
-    match live.client.instance().shut_down().await {
+    live.client.queue().pause().await?;
+    match impatient_client(live).await?.instance().shut_down().await {
         // The process can exit before the relay delivers its reply. A refusal would be a reply.
-        Err(error @ Error::Transport(_)) if error.outcome_unknown() => Ok(()),
-        result => Ok(result?),
+        Err(error @ Error::Transport(_)) if error.outcome_unknown() => {}
+        result => result?,
     }
+    // The container starts `SABnzbd` again when it exits.
+    wait_for_new_process(live, false).await
 }
