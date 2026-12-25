@@ -144,7 +144,7 @@ sabnzbd history list --all --output csv > history.csv
 | 3 | Check failed | A failed server test or backup, or certificates that were not regenerated. The result is printed. |
 | 4 | Queued or still running (outcome unknown) | The operation may have acted or still be running before a timeout, protocol, or unexpected server error. |
 
-Shells report 130 when Ctrl-C ends the program. A request already sent may still take effect.
+On Linux and macOS, shells report 130 when Ctrl-C ends the program. A request already sent may still take effect.
 
 ## Local config
 

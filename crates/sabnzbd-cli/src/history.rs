@@ -83,7 +83,7 @@ pub(crate) enum HistoryCommand {
 
 #[derive(Args)]
 pub(crate) struct ListArgs {
-    /// Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name and a trailing '$' its end.
+    /// Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name, and without one a trailing '$' its end.
     #[arg(long, value_name = "TEXT")]
     search: Option<String>,
     /// Match a category (use '*' for Default). Repeat to include more categories.

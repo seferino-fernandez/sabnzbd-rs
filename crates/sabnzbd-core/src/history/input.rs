@@ -35,8 +35,8 @@ impl HistoryQuery {
     /// Narrows the listing to jobs whose name matches.
     ///
     /// The instance treats `*`, `%` and space as any text, and `_` as any one character. A leading
-    /// `^` matches the start of the name, and without one a trailing `$` matches its end. None of
-    /// these characters can be searched for literally.
+    /// `^` matches the start of the name, and without one a trailing `$` matches its end. `*`, `%`,
+    /// `_` and space cannot be searched for literally.
     pub fn search(mut self, text: impl Into<String>) -> Self {
         self.search = Some(text.into());
         self

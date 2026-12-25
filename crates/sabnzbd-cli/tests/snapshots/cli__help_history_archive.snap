@@ -23,7 +23,7 @@ Options:
           Select completed jobs only. Requires --all
 
       --search <TEXT>
-          Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name and a trailing '$' its end. Requires --all
+          Match job names. '*', '%' and space match any text, '_' any one character, a leading '^' the start of the name, and without one a trailing '$' its end. Requires --all
 
   -y, --yes
           Confirm the call

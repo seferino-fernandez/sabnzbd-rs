@@ -372,7 +372,7 @@ expression: list
             "description": "Selects only failed or only completed jobs. Omitted, every history job is eligible."
           },
           "search": {
-            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and a trailing $ matches its end. Listing with the same search first shows what it matches. Omitted, all names match.",
+            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and without one a trailing $ matches its end. Listing with the same search first shows what it matches. Omitted, all names match.",
             "type": [
               "string",
               "null"
@@ -485,7 +485,7 @@ expression: list
             "description": "Selects only failed or only completed jobs. Omitted, every history job is eligible."
           },
           "search": {
-            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and a trailing $ matches its end. Listing the history and the archive with the same search first shows what it matches. Omitted, all names match.",
+            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and without one a trailing $ matches its end. Listing the history and the archive with the same search first shows what it matches. Omitted, all names match.",
             "type": [
               "string",
               "null"
@@ -886,7 +886,7 @@ expression: list
             "type": "integer"
           },
           "search": {
-            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and a trailing $ matches its end. Omitted, all names match.",
+            "description": "Job name filter. The instance treats asterisks, percent signs and spaces as any text, and an underscore as any one character. A leading ^ matches the start of the name, and without one a trailing $ matches its end. Omitted, all names match.",
             "type": [
               "string",
               "null"
