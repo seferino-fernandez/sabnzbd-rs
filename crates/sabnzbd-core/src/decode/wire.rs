@@ -1,4 +1,4 @@
-//! Single-pass `RawValue`-backed wire decoding.
+//! `RawValue`-backed wire decoding. A nested value is parsed again when it is read.
 //!
 //! Text accessors return what the instance sent. A failed conversion names the field, never its
 //! value.
@@ -8,7 +8,7 @@ use crate::{CategoryName, Secret};
 use jiff::{SignedDuration, Timestamp, civil::Date};
 use serde::{
     Deserialize, Deserializer,
-    de::{MapAccess, Visitor},
+    de::{self, MapAccess, Visitor},
 };
 use serde_json::value::RawValue;
 use std::{borrow::Cow, collections::BTreeMap, fmt, time::Duration};
@@ -40,7 +40,9 @@ impl<'de> Visitor<'de> for MapVisitor {
         let mut fields = BTreeMap::new();
         while let Some(BorrowedStr(key)) = map.next_key::<BorrowedStr<'de>>()? {
             let value = map.next_value::<&'de RawValue>()?;
-            fields.insert(key, value);
+            if fields.insert(key, value).is_some() {
+                return Err(de::Error::custom("repeated member"));
+            }
         }
         Ok(ObjectMap(fields))
     }
@@ -299,6 +301,14 @@ impl<'a> WireValue<'a> {
         self.optional(field, |value| value.raw_str().map(Cow::into_owned))
     }
 
+    /// Text that can be any words, so `None` and `-` count as text.
+    pub(crate) fn optional_free_text(&self, field: &'static str) -> Decoded<Option<String>> {
+        if self.is_null() || self.is_false() || self.is_string("") {
+            return Ok(None);
+        }
+        self.text(field).map(Some)
+    }
+
     pub(crate) fn raw_secret(&self, field: &'static str) -> Decoded<secrecy::SecretString> {
         self.raw_str()
             .map(|text| secrecy::SecretString::from(text.into_owned()))
@@ -463,6 +473,10 @@ impl<'a> WireObject<'a> {
 
     pub(crate) fn optional_text(&self, key: &'static str) -> Decoded<Option<String>> {
         self.optional_field(key, WireValue::optional_text)
+    }
+
+    pub(crate) fn optional_free_text(&self, key: &'static str) -> Decoded<Option<String>> {
+        self.optional_field(key, WireValue::optional_free_text)
     }
 
     pub(crate) fn raw_secret(&self, key: &'static str) -> Decoded<secrecy::SecretString> {

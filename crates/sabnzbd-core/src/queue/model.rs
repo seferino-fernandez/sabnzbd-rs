@@ -267,7 +267,7 @@ pub struct DirectUnpack {
     pub current_volume: u32,
     /// Volumes known in the current archive set.
     ///
-    /// `None` when the instance has not matched the volumes to a set, as with obfuscated file names.
+    /// Absent when the instance has not matched the volumes to a set, as with obfuscated file names.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub total_volumes: Option<u32>,
 }

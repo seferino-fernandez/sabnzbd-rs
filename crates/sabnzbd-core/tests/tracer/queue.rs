@@ -238,7 +238,7 @@ async fn numeric_boolean_and_absence_encodings() {
     assert_eq!(first.added_at, None);
     assert_eq!(first.time_left, Duration::ZERO);
     let second = &queue.jobs[1];
-    assert_eq!(second.password, None);
+    assert_eq!(second.password.as_deref(), Some("None"));
     assert_eq!(second.script, None);
     assert_eq!(second.time_left.as_secs(), 97445);
     assert_eq!(second.average_age, Some(SignedDuration::from_hours(2)));

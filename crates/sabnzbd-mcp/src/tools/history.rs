@@ -154,10 +154,10 @@ struct ProjectedHistoryJob {
     /// Exact downloaded size in bytes.
     #[schemars(skip_serializing_if = "Option::is_none")]
     size_bytes: Option<u64>,
-    /// Reported download time, to the second.
+    /// Reported download time, to the second. Absent when the instance reports zero.
     #[schemars(skip_serializing_if = "Option::is_none")]
     download_time_seconds: Option<u64>,
-    /// Reported post-processing time, to the second.
+    /// Reported post-processing time, to the second. Absent when the instance reports zero.
     #[schemars(skip_serializing_if = "Option::is_none")]
     post_processing_time_seconds: Option<u64>,
     /// Completion timestamp reported by the instance, to the second.

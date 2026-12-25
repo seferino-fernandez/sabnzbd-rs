@@ -54,7 +54,7 @@ fn decode_job(job: &WireObject<'_>, query: &HistoryQuery) -> Decoded<HistoryJob>
         completed_at: job.timestamp("completed")?.ok_or("completed")?,
         added_at: job.timestamp("time_added")?,
         failure_message: job.optional_text("fail_message")?,
-        script_last_line: job.optional_text("script_line")?,
+        script_last_line: job.optional_free_text("script_line")?,
         action_line: job.optional_text("action_line")?,
         stage_log: if query.without_stage_logs {
             Vec::new()
@@ -64,7 +64,7 @@ fn decode_job(job: &WireObject<'_>, query: &HistoryQuery) -> Decoded<HistoryJob>
         md5sum: job.optional_text("md5sum")?,
         duplicate_key: job.optional_text("duplicate_key")?,
         series: job.optional_text("series")?,
-        password: job.optional_text("password")?,
+        password: job.optional_free_text("password")?,
         archived: job.boolean("archive")?,
         post_processing_active: job.boolean("loaded")?,
         retryable: job.boolean("retry")?,

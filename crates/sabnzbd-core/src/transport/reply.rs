@@ -91,7 +91,7 @@ pub(super) enum PositionShape {
     Nested,
 }
 
-/// A validated JSON object reply parsed once.
+/// A JSON object reply that the instance did not refuse.
 pub(super) struct JsonReply<'a> {
     call: Call,
     field: &'static str,

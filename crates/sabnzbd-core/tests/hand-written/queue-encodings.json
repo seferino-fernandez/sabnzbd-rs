@@ -19,7 +19,7 @@
       {
         "nzo_id": "fetching-job", "index": 1, "filename": "Fetching data", "status": "Fetching",
         "priority": "Repair", "unpackopts": "2", "cat": "*", "script": null,
-        "labels": [], "mb": 1, "mbleft": 1, "mbmissing": 0, "percentage": "0",
+        "password": "None", "labels": [], "mb": 1, "mbleft": 1, "mbmissing": 0, "percentage": "0",
         "direct_unpack": "3", "timeleft": "27:04:05", "avg_age": "2h", "time_added": "1"
       },
       {

@@ -78,6 +78,35 @@ fn absence_sentinels_cover_null_false_and_placeholder_strings() {
 }
 
 #[test]
+fn free_text_may_be_a_word_that_means_absent_elsewhere() {
+    let obj = parse_object(
+        br#"{"none": "None", "dash": "-", "empty": "", "null": null, "false": false, "number": 1}"#,
+    );
+    for (key, expected) in [
+        ("none", Ok(Some("None".to_owned()))),
+        ("dash", Ok(Some("-".to_owned()))),
+        ("empty", Ok(None)),
+        ("null", Ok(None)),
+        ("false", Ok(None)),
+        ("missing", Ok(None)),
+        ("number", Err("number")),
+    ] {
+        assert_eq!(obj.optional_free_text(key), expected, "{key}");
+    }
+}
+
+#[test]
+fn an_object_with_a_repeated_member_is_refused() {
+    assert!(
+        parse_value(br#"{"paused": true, "paused": false}"#)
+            .as_object()
+            .is_none()
+    );
+    let outer = parse_object(br#"{"queue": {"paused": true, "p\u0061used": false}}"#);
+    assert_eq!(outer.object("queue").err(), Some("queue"));
+}
+
+#[test]
 fn numeric_and_boolean_scalars_decode_mixed_wire_encodings() {
     let obj = parse_object(
         br#"{

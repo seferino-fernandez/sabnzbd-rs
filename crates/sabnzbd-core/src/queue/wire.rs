@@ -88,7 +88,7 @@ fn decode_job(job: &WireObject<'_>) -> Decoded<QueueJob> {
         post_processing_level: job.reply_enum_scalar("unpackopts")?,
         script: job.optional_text("script")?,
         labels: job.text_list("labels")?,
-        password: job.optional_text("password")?,
+        password: job.optional_free_text("password")?,
         size_bytes: job.scaled_bytes("mb", 1 << 20)?,
         size_left_bytes: job.scaled_bytes("mbleft", 1 << 20)?,
         missing_bytes: job.scaled_bytes("mbmissing", 1 << 20)?,
