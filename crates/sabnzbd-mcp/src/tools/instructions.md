@@ -8,6 +8,6 @@ Listings. The queue and history listings return 20 jobs unless asked for more, a
 
 Writes. A write reports that the instance accepted the call, not that it took effect. To check, read the queue or the history again.
 
-Dangerous tools, which can delete jobs, their files or history, ask the user to confirm first, unless the operator has turned confirmation off. While it is on, a call whose user cannot be asked is refused.
+Dangerous tools can delete jobs, their files or history, so get the user's agreement before calling one. The server also asks the user to confirm when the client supports form elicitation, unless the operator has turned confirmation off. Depending on the server's `confirm_destructive` setting, a client without form elicitation either runs them unasked or is refused with `confirmation_required`.
 
 Not offered: instance administration. This server cannot change the instance config, restart or shut down the instance, or handle its keys.

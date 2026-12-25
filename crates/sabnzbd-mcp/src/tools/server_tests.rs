@@ -654,9 +654,9 @@ async fn retry_with_changed_arguments_or_stale_state_is_refused() {
     assert_no_requests(&server).await;
 }
 
-/// A client with no usable form cannot run a dangerous tool unless confirmation is off.
+/// A client with no usable form runs a dangerous tool unasked, unless the policy is `require`.
 #[tokio::test]
-async fn destructive_tool_refuses_clients_that_cannot_be_asked() {
+async fn policy_decides_for_clients_that_cannot_be_asked() {
     let (server, _) = upstream().await;
     let url_only = {
         let mut ctx = confirmable(context(&tools_for(&server)));
