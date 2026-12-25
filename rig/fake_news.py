@@ -36,7 +36,6 @@ PAYLOAD_DIR = os.environ.get("PAYLOAD_DIR", "payload")
 NZB_DIR = os.environ.get("NZB_DIR", "nzb")
 NNTP_PORT = int(os.environ.get("NNTP_PORT", "1119"))
 HTTP_PORT = int(os.environ.get("HTTP_PORT", "8000"))
-GREETING_DELAY = float(os.environ.get("NNTP_GREETING_DELAY", "0"))
 LINE_LENGTH = 128
 # Escaped beyond the yEnc minimum (NUL, LF, CR, '=') so that no line can start
 # with a dot or carry leading or trailing whitespace.
@@ -103,8 +102,6 @@ class NntpHandler(socketserver.StreamRequestHandler):
         self.wfile.flush()
 
     def handle(self):
-        if GREETING_DELAY:
-            time.sleep(GREETING_DELAY)
         self.send(b"200 fakenews ready")
         while True:
             raw = self.rfile.readline()

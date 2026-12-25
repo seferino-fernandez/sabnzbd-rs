@@ -54,70 +54,15 @@ cleanup_live() {
 	exit "$((result != 0 ? result : cleanup_result))"
 }
 
+# The keys in this output belong to an instance that is about to be deleted.
 report_live_failure() {
-	python3 - "$RIG_STATE/initial-keys" "${compose[@]}" >&2 <<'PY'
-import os
-from pathlib import Path
-import re
-import subprocess
-import sys
-
-
-def read(*command, merge_stderr=False):
-    return subprocess.run(command, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT if merge_stderr else subprocess.PIPE)
-
-
-def keys_from(ini):
-    return dict(re.findall(rb"^(api_key|nzb_key) = ([^\r\n]+)", ini, re.M))
-
-
-initial_keys, *compose = sys.argv[1:]
-keys = set(keys_from(Path(initial_keys).read_bytes()).values())
-volume = [*compose, "run", "--rm", "-T", "--no-deps", "--user", f"{os.getuid()}:{os.getgid()}"]
-lookup = read(*compose, "ps", "--all", "--quiet", "sabnzbd")
-container = lookup.stdout.strip()
-if lookup.returncode or not container:
-    missing = lookup.stderr.strip() or b"Compose found no sabnzbd container"
-    state = output = subprocess.CompletedProcess(lookup.args, 1, b"", missing)
-else:
-    state = read("docker", "inspect", "--format",
-                 "status={{.State.Status}} exit_code={{.State.ExitCode}} started_at={{.State.StartedAt}}",
-                 container)
-    output = read("docker", "logs", "--tail", "80", container, merge_stderr=True)
-
-# Read the volume independently so it is available even after SABnzbd exits.
-ini = read(*volume, "--entrypoint", "cat", "sabnzbd", "/config/sabnzbd.ini")
-log = read(*volume, "--entrypoint", "tail", "sabnzbd", "-n", "80", "/config/logs/sabnzbd.log")
-current_keys = keys_from(ini.stdout) if ini.returncode == 0 else {}
-keys.update(current_keys.values())
-
-
-def emit(data):
-    for key in keys:
-        data = data.replace(key, b"<redacted>")
-    sys.stderr.buffer.write(data.rstrip(b"\n") + b"\n")
-
-
-def section(title, result, *, contains_logs=False):
-    emit(b"--- " + title + b" ---")
-    if result.returncode:
-        emit(b"Read failed: " + (result.stderr or result.stdout or b"no error text"))
-    elif contains_logs and len(current_keys) != 2:
-        emit(b"Log withheld because the current keys could not be read for redaction.")
-    elif result.stdout:
-        emit(result.stdout)
-
-
-emit(b"=== SABnzbd live suite failure ===")
-if ini.returncode:
-    emit(b"Could not read keys from sabnzbd.ini: " + ini.stderr)
-elif len(current_keys) != 2:
-    emit(b"Could not read both keys from sabnzbd.ini.")
-section(b"SABnzbd container state", state)
-section(b"SABnzbd container output (last 80 lines)", output, contains_logs=True)
-section(b"SABnzbd instance log (last 80 lines)", log, contains_logs=True)
-PY
+	{
+		echo "=== SABnzbd container ==="
+		"${compose[@]}" ps --all sabnzbd
+		"${compose[@]}" logs --no-log-prefix sabnzbd
+		echo "=== SABnzbd log ==="
+		"${compose[@]}" cp sabnzbd:/config/logs/sabnzbd.log - | tar -xOf -
+	} >&2
 }
 
 case "${1:-}" in
@@ -126,11 +71,7 @@ capture)
 	"$here/rig.sh" up
 	PYTHONDONTWRITEBYTECODE=1 python3 -u "$here/capture.py" fresh setup gates errors queue files history status config resets odd control locked silent exposed
 	;;
-integration | greeting-trial)
-	if [[ $1 == greeting-trial ]]; then
-		# Reserve stdout for the sample, including during EXIT cleanup.
-		exec 3>&1 >&2
-	fi
+integration)
 	# The capture project, its state, and the maintainer's port are independent.
 	RIG_STATE="$(mktemp -d "$here/.live-XXXXXXXX")"
 	export RIG_PORT=0
@@ -142,44 +83,35 @@ integration | greeting-trial)
 	trap 'exit 130' INT
 	trap 'exit 143' TERM
 	make_payload
-	if [[ $1 == integration ]]; then
-		"${compose[@]}" build suite
-	fi
+	"${compose[@]}" build suite
 	services=(sabnzbd fakenews api-port https-port)
 	"${compose[@]}" create "${services[@]}"
 	"${compose[@]}" cp "$here/scripts" sabnzbd:/scripts
 	"${compose[@]}" cp "$here/fake_news.py" fakenews:/fake_news.py
-	"${compose[@]}" cp "$RIG_STATE/payload" fakenews:/state/payload
-	"${compose[@]}" cp "$RIG_STATE/nzb/." fakenews:/state/nzb
+	"${compose[@]}" cp "$RIG_STATE/nzb/." sabnzbd:/nzb
 	"${compose[@]}" start "${services[@]}"
 
 	# A containerized caller has its own loopback. Probe inside the rig.
 	RIG_PORT=8080 wait_api "${compose[@]}" exec -T api-port
 	"${compose[@]}" stop sabnzbd
-	"${compose[@]}" run --rm -T --no-deps --user "$RIG_UID:$RIG_GID" --entrypoint python3 sabnzbd - > "$RIG_STATE/initial-keys" <<'PY'
+	"${compose[@]}" run --rm -T --no-deps --user "$RIG_UID:$RIG_GID" --entrypoint python3 sabnzbd - <<'PY'
 from configobj import ConfigObj
 
 config = ConfigObj("/config/sabnzbd.ini", encoding="utf-8")
 config["misc"]["enable_https"] = 1
 config["misc"]["https_port"] = 9090
-config["misc"]["auto_disconnect"] = 0
-# Resolve and bind the instance's live-network address in the connect worker,
-# giving the downloader time to store its socket before the worker registers it.
-config["misc"]["outgoing_nntp_ip"] = "live-nntp-source"
-# A fast connect can miss socket registration until the server timeout expires.
-# Use SABnzbd's minimum for this local server. The suite supplies the host and enables it.
-config["servers"] = {"fakenews": {"enable": 0, "timeout": 20}}
+config["misc"]["script_dir"] = "/scripts"
+config["misc"]["history_limit"] = 1
+# Both servers stay disabled, so the suite never downloads anything.
+server = {"host": "fakenews", "port": 1119, "enable": 0}
+config["servers"] = {
+    "fakenews": {"name": "fakenews", **server},
+    "saved-password": {"name": "saved-password", "username": "rig-user", "password": "wrong", **server},
+}
 config.write()
-# The suite can rotate both keys. Keep the starting values to scrub older log lines.
-for name in ("api_key", "nzb_key"):
-    print(f"{name} = {config['misc'][name]}")
 PY
 	"${compose[@]}" start sabnzbd
 	RIG_PORT=8080 wait_api "${compose[@]}" exec -T api-port
-	if [[ $1 == greeting-trial ]]; then
-		"${compose[@]}" exec -T sabnzbd python3 - --sample < "$here/check_greetings.py" >&3
-		exit
-	fi
 	marker="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 	# The shell inside the container expands the marker argument.
 	# shellcheck disable=SC2016

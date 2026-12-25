@@ -35,23 +35,15 @@ State lives in `rig/.state/` (ignored by git) unless `RIG_STATE` points elsewher
 
 ## Running the core live suite
 
-Run `just integration` from the workspace root with BuildKit and Docker Compose with `!override` support. Each run creates a separate Compose project with Docker-assigned loopback ports. The rig streams the generated archive back through Docker and copies the payload, NZBs and scripts into the project. A job container can run it with just the Docker socket and its own checkout.
+Run `just integration` from the workspace root with BuildKit and Docker Compose with `!override` support. CI does not run it. Each run creates a separate Compose project with Docker-assigned loopback ports and removes its containers, networks and state on exit. A job container can run it with just the Docker socket and its own checkout.
 
-Docker builds the Rust test binary using the version in `rust-toolchain.toml`. The suite reaches the HTTP and HTTPS relays on their shared loopback interface and reads the config and NZB volumes read-only. This lets the history tests observe downloads as SABnzbd creates and deletes them. Before sending the generated key, the suite checks that SABnzbd serves the random marker for this run. The HTTPS trust test uses SABnzbd's own listener and generated `server.cert`.
+Docker builds the Rust test binary using the version in `rust-toolchain.toml`. The suite reaches the HTTP and HTTPS relays on their shared loopback interface and reads the config and NZB volumes read-only. Before sending the generated key, it checks that SABnzbd serves the random marker for this run. The HTTPS trust test uses SABnzbd's own listener and generated `server.cert`.
 
-The suite enables the live rig's `fakenews` server when it seeds history and keeps the connections open between jobs. On a fast local connect, SABnzbd's worker can finish before the downloader stores the socket for registration. The connect worker resolves and binds the instance's own Compose alias `live-nntp-source` before connecting. That gives the downloader time to store the socket. The live fake server also waits 250 ms before sending its greeting. If registration is missed and work is waiting, SABnzbd can retry after 20 seconds, its minimum server timeout. The default is 60 seconds.
+Each call has one check: SABnzbd accepts the request that the client sends. SABnzbd refuses a mode it does not know, but it can ignore an argument it does not know. So a check for a call with arguments also reads back what the call changed. No check waits for SABnzbd to finish a download, a script or a scan. The news servers in the rig stay disabled, and history gets its jobs by stopping them in the queue.
 
-Extend the ordered call table in `crates/sabnzbd-core/tests/live.rs` when adding a client method. Put restart and shutdown in `RUN_LAST` when they land. An entry in `SKIPPED` needs a reason. The rig removes the live project's containers, networks and state on exit.
+The checks do not depend on each other. When adding a client method, add its check to `check_for` in `crates/sabnzbd-core/tests/live.rs`. An offline test fails while a call has none. Calls that end the SABnzbd process belong in `LAST`.
 
-When the suite fails, the rig prints the SABnzbd container's state, exit code and start time to stderr before teardown. It also prints the last 80 lines of the container's output and the last 80 lines of `/config/logs/sabnzbd.log` from the config volume. The report masks the rig's API and NZB keys and shows errors for any unavailable source. The suite's exit code is preserved.
-
-## Checking the first NNTP greetings
-
-Run `python3 rig/check_greetings.py 30` to measure 30 independent cold starts. Each trial uses the live suite's Compose setup, enables the two connections to `fakenews`, adds `tiny-01.nzb` and `small.nzb`, and removes the project and its volumes on exit. It skips the Rust build and runs the sampler on SABnzbd's own loopback interface. The instance supplies the effective server timeout and both job IDs.
-
-The sampler checks the two jobs in history and samples the instance's TCP receive queues roughly every 250 ms. It counts a trial once if the same established connection to port 1119 has zero bytes to send and 20 bytes (the size of the greeting with CRLF) waiting to be read for at least one second. Each row gives the longest continuously observed duration for one socket and for both sockets together. These are lower bounds. It also gives the elapsed time for both jobs to reach completed history. A trial also follows a stranded greeting if the other connection finishes both jobs. Observation stops at 75 seconds and marks a greeting that is still unread. The summary counts affected trials and pairs that missed the suite's 45-second deadline.
-
-To repeat the timeout-only comparison in a disposable checkout, remove the `outgoing_nntp_ip` assignment from `rig/rig.sh` and `NNTP_GREETING_DELAY` from `rig/compose.live.yaml`, then rerun the same command. To measure the original default as well, remove the disabled `fakenews` entry from `rig/rig.sh` before rerunning. Each trial prints the timeout that SABnzbd actually applied (20 or 60 seconds).
+When the suite fails, the rig prints the state and output of the SABnzbd container and its `sabnzbd.log` to stderr before teardown. The suite's exit code is preserved.
 
 ## Regenerating the settings table
 
