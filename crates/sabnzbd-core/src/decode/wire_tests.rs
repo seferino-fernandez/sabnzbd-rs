@@ -1,4 +1,4 @@
-use super::{ReplyEnum, WireObject, WireValue};
+use super::{ReplyEnum, WireObject, WireValue, stored_size_bytes};
 use crate::{CategoryName, MASKED_VALUE};
 use jiff::{SignedDuration, Timestamp, civil::Date};
 use std::time::Duration;
@@ -189,6 +189,21 @@ fn age_is_signed_because_a_date_can_be_ahead_of_the_instance() {
 }
 
 #[test]
+fn stored_sizes_read_as_the_instance_reads_them() {
+    for (text, expected) in [
+        ("100G", 107_374_182_400),
+        ("up to 5 M", 5_242_880),
+        ("unlimited", 0),
+        ("", 0),
+        ("-1", 0),
+        ("99999999999999999999", u64::MAX),
+        ("99999999P", u64::MAX),
+    ] {
+        assert_eq!(stored_size_bytes(text), expected, "{text}");
+    }
+}
+
+#[test]
 fn only_a_signed_size_may_be_below_zero() {
     for (raw, signed, unsigned) in [
         (r#""2.5 GB""#, Some(2_684_354_560), Some(2_684_354_560)),
@@ -323,5 +338,5 @@ fn dynamic_map_helpers_keep_or_parse_keys() {
     assert_eq!(filters[0].0, 0);
     assert_eq!(filters[1].0, 2);
 
-    assert_eq!(obj.truncated_size_bytes("min_size"), Ok(1_572_864));
+    assert_eq!(obj.stored_size_bytes("min_size"), Ok(1_572_864));
 }

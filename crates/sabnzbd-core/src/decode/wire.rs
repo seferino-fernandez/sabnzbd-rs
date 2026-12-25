@@ -195,10 +195,6 @@ impl<'a> WireValue<'a> {
             .filter(|value| value.is_finite())
     }
 
-    pub(crate) fn truncated_size_bytes(&self) -> Option<u64> {
-        parse_truncated_bytes(&self.raw_scalar()?)
-    }
-
     /// A position such as `03/12`, or a bare `3` when the total is not known.
     pub(crate) fn position(&self) -> Option<(u32, Option<u32>)> {
         let text = self.raw_str()?;
@@ -440,8 +436,9 @@ impl<'a> WireObject<'a> {
         self.field(key)?.size_bytes().ok_or(key)
     }
 
-    pub(crate) fn truncated_size_bytes(&self, key: &'static str) -> Decoded<u64> {
-        self.field(key)?.truncated_size_bytes().ok_or(key)
+    pub(crate) fn stored_size_bytes(&self, key: &'static str) -> Decoded<u64> {
+        let text = self.field(key)?.raw_scalar().ok_or(key)?;
+        Ok(stored_size_bytes(&text))
     }
 
     pub(crate) fn time_left(&self, key: &'static str) -> Decoded<Duration> {
@@ -557,6 +554,17 @@ fn category_name(text: Cow<'_, str>) -> CategoryName {
 
 fn reply_enum<E: ReplyEnum>(text: Cow<'_, str>) -> E {
     E::known(&text).unwrap_or_else(|| E::unrecognized(text.into_owned()))
+}
+
+/// Reads a size from the instance's configuration the way the instance does: the first number in the
+/// text, or zero when there is none. An amount beyond `u64` reads as `u64::MAX`.
+pub(crate) fn stored_size_bytes(text: &str) -> u64 {
+    let amount = text.trim_start_matches(|c: char| !c.is_ascii_digit());
+    // `-1` is the one negative number the instance reads as such.
+    if amount.is_empty() || text.trim() == "-1" {
+        return 0;
+    }
+    parse_truncated_bytes(amount).unwrap_or(u64::MAX)
 }
 
 pub(crate) fn parse_truncated_bytes(text: &str) -> Option<u64> {

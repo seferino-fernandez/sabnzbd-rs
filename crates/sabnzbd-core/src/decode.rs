@@ -5,7 +5,7 @@ mod wire;
 #[cfg(test)]
 mod wire_tests;
 
-pub(crate) use wire::{WireObject, WireValue, parse_truncated_bytes};
+pub(crate) use wire::{WireObject, WireValue, parse_truncated_bytes, stored_size_bytes};
 
 use crate::{Outcome, transport::DecodeError};
 use std::time::Duration;

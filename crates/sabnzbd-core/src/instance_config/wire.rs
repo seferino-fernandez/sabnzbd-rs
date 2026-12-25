@@ -132,11 +132,7 @@ fn decode_list<T>(
 }
 
 pub(super) fn decode_server(server: &WireObject<'_>) -> Decoded<Server> {
-    let quota = server
-        .optional_text("quota")?
-        .map(ServerQuota::new)
-        .transpose()
-        .map_err(|_invalid| "quota")?;
+    let quota = server.optional_text("quota")?.map(ServerQuota::stored);
     let quota_counted_from_bytes = quota
         .as_ref()
         .map(|_| server.unsigned("usage_at_start"))
@@ -215,7 +211,7 @@ pub(super) fn decode_sorter(sorter: &WireObject<'_>) -> Decoded<Sorter> {
     Ok(Sorter {
         name: sorter.text("name")?,
         order: sorter.count("order")?,
-        min_size_bytes: sorter.truncated_size_bytes("min_size")?,
+        min_size_bytes: sorter.stored_size_bytes("min_size")?,
         multipart_label: sorter.optional_text("multipart_label")?,
         sort_string: sorter.text("sort_string")?,
         categories,
