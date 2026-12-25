@@ -641,7 +641,7 @@ async fn server_text_that_looks_like_an_empty_marker_is_kept() {
         ("username", "None"),
         ("notes", "-"),
         ("quota", "None"),
-        ("ssl_ciphers", "none"),
+        ("ssl_ciphers", "None"),
         ("expire_date", "-"),
     ] {
         reply["config"]["servers"][0][field] = text.into();
@@ -656,8 +656,37 @@ async fn server_text_that_looks_like_an_empty_marker_is_kept() {
     assert_eq!(server.username.as_deref(), Some("None"));
     assert_eq!(server.notes.as_deref(), Some("-"));
     assert_eq!(server.quota.as_ref().unwrap().as_str(), "None");
-    assert_eq!(server.tls_ciphers.as_deref(), Some("none"));
+    assert_eq!(server.tls_ciphers.as_deref(), Some("None"));
     assert_eq!(server.account_expiration_date.as_deref(), Some("-"));
+}
+
+#[tokio::test]
+async fn category_and_sorter_text_that_looks_like_an_empty_marker_is_kept() {
+    for (file, section, pointer, field, text) in [
+        (
+            "60-config/17-get-config-category-by-name.json",
+            Section::Categories,
+            "/config/categories/0/dir",
+            "/categories/0/folder",
+            "None",
+        ),
+        (
+            "67-odd-values/08-get-config-sorter-unreadable-min-size.json",
+            Section::Sorters,
+            "/config/sorters/0/multipart_label",
+            "/sorters/0/multipart_label",
+            "-",
+        ),
+    ] {
+        let mut reply = serde_json::from_slice::<Value>(&capture(file).unwrap()).unwrap();
+        *reply.pointer_mut(pointer).unwrap() = text.into();
+        let body = serde_json::to_vec(&reply).unwrap();
+        let config = read(&body, &InstanceConfigQuery::new().section(section))
+            .await
+            .unwrap();
+        let json = serde_json::to_value(&config).unwrap();
+        assert_eq!(json.pointer(field), Some(&text.into()), "{field}");
+    }
 }
 
 #[tokio::test]

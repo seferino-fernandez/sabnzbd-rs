@@ -441,6 +441,20 @@ async fn history_captured_jobs_round_trip() {
 }
 
 #[tokio::test]
+async fn a_password_or_script_line_that_looks_like_an_empty_marker_is_kept() {
+    let body = include_bytes!("../hand-written/history-encodings-and-credentials.json");
+    let mut reply = serde_json::from_slice::<serde_json::Value>(body).unwrap();
+    let slot = &mut reply["history"]["slots"][0];
+    slot["password"] = "None".into();
+    slot["script_line"] = "-".into();
+    let history = history_reply(serde_json::to_vec(&reply).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(history.jobs[0].password.as_deref(), Some("None"));
+    assert_eq!(history.jobs[0].script_last_line.as_deref(), Some("-"));
+}
+
+#[tokio::test]
 async fn history_decodes_encodings_and_returns_text_as_sent() {
     // Hand-written: captures have no history URL with query credentials, mixed-case status,
     // or exact size beyond the safe floating-point integer range.
