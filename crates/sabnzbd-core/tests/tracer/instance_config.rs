@@ -635,7 +635,13 @@ async fn server_text_that_looks_like_an_empty_marker_is_kept() {
         &capture("67-odd-values/06-get-config-server-unreadable-quota.json").unwrap(),
     )
     .unwrap();
-    for (field, text) in [("username", "None"), ("notes", "-"), ("quota", "None")] {
+    for (field, text) in [
+        ("username", "None"),
+        ("notes", "-"),
+        ("quota", "None"),
+        ("ssl_ciphers", "none"),
+        ("expire_date", "-"),
+    ] {
         reply["config"]["servers"][0][field] = text.into();
     }
     let config = read(
@@ -648,6 +654,8 @@ async fn server_text_that_looks_like_an_empty_marker_is_kept() {
     assert_eq!(server.username.as_deref(), Some("None"));
     assert_eq!(server.notes.as_deref(), Some("-"));
     assert_eq!(server.quota.as_ref().unwrap().as_str(), "None");
+    assert_eq!(server.tls_ciphers.as_deref(), Some("none"));
+    assert_eq!(server.account_expiration_date.as_deref(), Some("-"));
 }
 
 #[tokio::test]
