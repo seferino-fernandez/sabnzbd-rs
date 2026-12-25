@@ -630,6 +630,27 @@ async fn a_category_is_read_by_its_exact_name_before_the_lowercase_one() {
 }
 
 #[tokio::test]
+async fn server_text_that_looks_like_an_empty_marker_is_kept() {
+    let mut reply = serde_json::from_slice::<Value>(
+        &capture("67-odd-values/06-get-config-server-unreadable-quota.json").unwrap(),
+    )
+    .unwrap();
+    for (field, text) in [("username", "None"), ("notes", "-"), ("quota", "None")] {
+        reply["config"]["servers"][0][field] = text.into();
+    }
+    let config = read(
+        &serde_json::to_vec(&reply).unwrap(),
+        &InstanceConfigQuery::new().section(Section::Servers),
+    )
+    .await
+    .unwrap();
+    let server = &config.servers.unwrap()[0];
+    assert_eq!(server.username.as_deref(), Some("None"));
+    assert_eq!(server.notes.as_deref(), Some("-"));
+    assert_eq!(server.quota.as_ref().unwrap().as_str(), "None");
+}
+
+#[tokio::test]
 async fn stored_text_without_an_amount_reads_as_zero_bytes() {
     let config = read(
         &capture("67-odd-values/06-get-config-server-unreadable-quota.json").unwrap(),
