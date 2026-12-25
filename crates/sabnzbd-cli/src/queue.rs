@@ -168,13 +168,13 @@ pub(crate) enum QueueCommand {
     MoveFiles(MoveFilesArgs),
     /// Delete selected jobs or delete all jobs from the queue.
     #[command(
-        long_about = "Delete selected jobs from the queue. Use --delete-files to also remove their downloaded files. --all always deletes the jobs' files, so it cannot be combined with --delete-files. SABnzbd reports which jobs it deleted. Missing job IDs give exit 8, even if some jobs were deleted. Deleting all jobs that match no jobs succeeds with an empty result.",
+        long_about = "Delete selected jobs from the queue. Use --delete-files to also remove their downloaded files. --all always deletes the jobs' files, so it cannot be combined with --delete-files. SABnzbd reports which jobs it deleted. Missing job IDs give exit 1, even if some jobs were deleted. Deleting all jobs that match no jobs succeeds with an empty result.",
         after_help = "Examples:\n  sabnzbd queue delete 3cea1fcb-146a-46e4-a3db-0a8fa1b03213 --yes\n  sabnzbd queue delete --all --search golf --yes"
     )]
     Delete(DeleteArgs),
     /// Permanently delete selected files from a queue job.
     #[command(
-        long_about = "Permanently delete selected files from a queue job. SABnzbd reports which files it deleted. Missing file IDs give exit 8, even if some files were deleted.",
+        long_about = "Permanently delete selected files from a queue job. SABnzbd reports which files it deleted. Missing file IDs give exit 1, even if some files were deleted.",
         after_help = "Examples:\n  sabnzbd queue delete-files f9838c8a-1f92-4f4f-842e-732ceba7bf34 SABnzbd_nzf_dypa2z05 --yes"
     )]
     DeleteFiles {

@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Delete selected jobs from the queue. Use --delete-files to also remove their downloaded files. --all always deletes the jobs' files, so it cannot be combined with --delete-files. SABnzbd reports which jobs it deleted. Missing job IDs give exit 8, even if some jobs were deleted. Deleting all jobs that match no jobs succeeds with an empty result.
+Delete selected jobs from the queue. Use --delete-files to also remove their downloaded files. --all always deletes the jobs' files, so it cannot be combined with --delete-files. SABnzbd reports which jobs it deleted. Missing job IDs give exit 1, even if some jobs were deleted. Deleting all jobs that match no jobs succeeds with an empty result.
 
 Usage: sabnzbd queue delete [OPTIONS] <JOB|--all>
 
