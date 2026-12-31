@@ -250,6 +250,10 @@ async fn a_secret_file_is_sent_without_its_line_end() {
             "password",
         ),
         ("servers test --host news.test --password-file", "password"),
+        (
+            "instance-config save-indexer mine --yes --indexer-key-file",
+            "api_key",
+        ),
     ] {
         // Only the request matters here, so the reply fits none of the commands.
         let server = replying(200, r#"{"status":true}"#).await;
@@ -303,6 +307,7 @@ async fn instance_config_rejects_invalid_inputs_without_requests() {
         ("categories", "save-category"),
         ("rss", "save-rss-feed"),
         ("sorters", "save-sorter"),
+        ("indexers", "save-indexer"),
     ] {
         usage(
             &["set", section, "name", "value", "--yes"],
@@ -409,10 +414,12 @@ async fn named_instance_config_writes_reject_csv_unconfirmed_and_invalid_names()
         "save-category",
         "save-rss-feed",
         "save-sorter",
+        "save-indexer",
         "delete-server",
         "delete-category",
         "delete-rss-feed",
         "delete-sorter",
+        "delete-indexer",
     ] {
         let name = "entry";
         assert_usage_error(
@@ -456,6 +463,7 @@ async fn instance_config_saves_validate_settings_before_sending() {
         ("save-rss-feed", &["--script", "ok.sh", "--no-script"]),
         ("save-rss-feed", &["--enabled", "--no-enabled"]),
         ("save-sorter", &["--active", "--no-active"]),
+        ("save-indexer", &["--enabled", "--no-enabled"]),
     ] {
         let mut args = vec!["instance-config", command, "entry", "--yes"];
         args.extend_from_slice(options);

@@ -2,7 +2,10 @@
 
 use crate::{diagnostic::CliError, io::Io};
 use clap::builder::{PathBufValueParser, TypedValueParser, ValueParserFactory};
-use sabnzbd_core::{NzbUpload, Secret, input::ServerPassword};
+use sabnzbd_core::{
+    NzbUpload, Secret,
+    input::{IndexerApiKey, ServerPassword},
+};
 use std::{
     ffi::OsStr,
     fs,
@@ -94,6 +97,13 @@ pub(crate) fn read_password_file(path: &Path, io: &Io) -> Result<ServerPassword,
     read_secret_file("--password-file", path, io)?
         .try_into()
         .map_err(|error| CliError::usage(format!("--password-file: {error}")))
+}
+
+/// Reads and validates an indexer's API key from `--indexer-key-file`.
+pub(crate) fn read_indexer_key_file(path: &Path, io: &Io) -> Result<IndexerApiKey, CliError> {
+    read_secret_file("--indexer-key-file", path, io)?
+        .try_into()
+        .map_err(|error| CliError::usage(format!("--indexer-key-file: {error}")))
 }
 
 #[cfg(test)]

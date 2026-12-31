@@ -15,7 +15,9 @@ use sabnzbd_core::{
 };
 use serde_json::{Map, Value};
 
-use self::changes::{NamedEntry, QUOTA_CAVEAT, SaveCategory, SaveRssFeed, SaveServer, SaveSorter};
+use self::changes::{
+    NamedEntry, QUOTA_CAVEAT, SaveCategory, SaveIndexer, SaveRssFeed, SaveServer, SaveSorter,
+};
 use self::named::{PreparedNamedConfig, named_confirmation};
 use crate::{
     commands::{CommandOutcome, Confirmation, ConfirmationRequirement, quoted_list},
@@ -87,6 +89,12 @@ pub(crate) enum InstanceConfigCommand {
     )]
     SaveSorter(SaveSorter),
     #[command(
+        about = "Save an indexer in the instance configuration.",
+        long_about = "Save an indexer and replace any supplied settings. Needs SABnzbd 5.2 or later. A mistyped name creates a second indexer. The returned result is the only tell. A newly created indexer has an empty URL unless you set one.",
+        after_help = "Examples:\n  sabnzbd instance-config save-indexer my-indexer --url https://api.example.com --indexer-key-file ./indexer-key --yes"
+    )]
+    SaveIndexer(SaveIndexer),
+    #[command(
         about = "Delete a server and its settings.",
         long_about = format!("Delete a server and its settings. {ACCEPTANCE}"),
         after_help = "Examples:\n  sabnzbd instance-config delete-server new-server --yes"
@@ -110,6 +118,12 @@ pub(crate) enum InstanceConfigCommand {
         after_help = "Examples:\n  sabnzbd instance-config delete-sorter my-sorter --yes"
     )]
     DeleteSorter(NamedEntry),
+    #[command(
+        about = "Delete an indexer and its settings.",
+        long_about = format!("Delete an indexer and its settings. Needs SABnzbd 5.2 or later. {ACCEPTANCE}"),
+        after_help = "Examples:\n  sabnzbd instance-config delete-indexer my-indexer --yes"
+    )]
+    DeleteIndexer(NamedEntry),
     #[command(
         about = "Replace an instance credential or the HTTPS certificates.",
         long_about = "Replace an instance credential or the HTTPS certificates. Regenerating the API key makes the key the CLI is configured with stop working at once. Key output is a secret.",
@@ -279,10 +293,12 @@ impl InstanceConfigCommand {
             Self::SaveCategory(_) => &[Call::InstanceConfigSaveCategory],
             Self::SaveRssFeed(_) => &[Call::InstanceConfigSaveRssFeed],
             Self::SaveSorter(_) => &[Call::InstanceConfigSaveSorter],
+            Self::SaveIndexer(_) => &[Call::InstanceConfigSaveIndexer],
             Self::DeleteServer(_) => &[Call::InstanceConfigDeleteServer],
             Self::DeleteCategory(_) => &[Call::InstanceConfigDeleteCategory],
             Self::DeleteRssFeed(_) => &[Call::InstanceConfigDeleteRssFeed],
             Self::DeleteSorter(_) => &[Call::InstanceConfigDeleteSorter],
+            Self::DeleteIndexer(_) => &[Call::InstanceConfigDeleteIndexer],
             Self::Regenerate { .. } => &[
                 Call::InstanceConfigRegenerateApiKey,
                 Call::InstanceConfigRegenerateNzbKey,
@@ -321,10 +337,12 @@ impl InstanceConfigCommand {
             Self::SaveCategory(args) => Some(named_confirmation(&args.entry, "save", "category")),
             Self::SaveRssFeed(args) => Some(named_confirmation(&args.entry, "save", "RSS feed")),
             Self::SaveSorter(args) => Some(named_confirmation(&args.entry, "save", "sorter")),
+            Self::SaveIndexer(args) => Some(named_confirmation(&args.entry, "save", "indexer")),
             Self::DeleteServer(entry) => Some(named_confirmation(entry, "delete", "server")),
             Self::DeleteCategory(entry) => Some(named_confirmation(entry, "delete", "category")),
             Self::DeleteRssFeed(entry) => Some(named_confirmation(entry, "delete", "RSS feed")),
             Self::DeleteSorter(entry) => Some(named_confirmation(entry, "delete", "sorter")),
+            Self::DeleteIndexer(entry) => Some(named_confirmation(entry, "delete", "indexer")),
             Self::Regenerate {
                 target,
                 confirmation,
@@ -378,6 +396,12 @@ impl InstanceConfigCommand {
                     PreparedNamedConfig::SaveSorter(name, changes),
                 )))
             }
+            Self::SaveIndexer(args) => {
+                let (name, changes) = args.prepare(io)?;
+                Ok(PreparedInstanceConfig::Named(Box::new(
+                    PreparedNamedConfig::SaveIndexer(name, changes),
+                )))
+            }
             Self::DeleteServer(entry) => Ok(PreparedInstanceConfig::Named(Box::new(
                 PreparedNamedConfig::DeleteServer(entry.name),
             ))),
@@ -395,6 +419,9 @@ impl InstanceConfigCommand {
             ))),
             Self::DeleteSorter(entry) => Ok(PreparedInstanceConfig::Named(Box::new(
                 PreparedNamedConfig::DeleteSorter(entry.name),
+            ))),
+            Self::DeleteIndexer(entry) => Ok(PreparedInstanceConfig::Named(Box::new(
+                PreparedNamedConfig::DeleteIndexer(entry.name),
             ))),
             Self::Regenerate { target, .. } => Ok(PreparedInstanceConfig::Regenerate(target)),
             Self::CreateBackup => Ok(PreparedInstanceConfig::CreateBackup),

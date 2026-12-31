@@ -208,6 +208,10 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
             Status::Failure,
             Some("script logs need SABnzbd 5.2 or later"),
         ),
+        Error::Unsupported {
+            call: Call::InstanceConfigSaveIndexer | Call::InstanceConfigDeleteIndexer,
+            ..
+        } => (Status::Failure, Some("indexers need SABnzbd 5.2 or later")),
         Error::InstanceFailure(_)
         | Error::Unsupported { .. }
         | Error::InstanceConfigLocked

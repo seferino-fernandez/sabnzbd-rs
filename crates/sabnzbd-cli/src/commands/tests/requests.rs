@@ -63,7 +63,8 @@ const HISTORY: &str = r#"{"history":{
 }}"#;
 const CONFIG: &str = r#"{"config":{
     "misc":{},"logging":{},"ncenter":{},"acenter":{},"ntfosd":{},"prowl":{},"pushover":{},
-    "pushbullet":{},"apprise":{},"nscript":{},"servers":[],"categories":[],"sorters":[],"rss":[]
+    "pushbullet":{},"apprise":{},"nscript":{},"servers":[],"categories":[],"sorters":[],"rss":[],
+    "indexers":[]
 }}"#;
 const SAVED_SERVER: &str = r#"{"config":{"servers":[{
     "name":"news","displayname":"News","host":"news.test","port":563,"timeout":60,
@@ -78,6 +79,10 @@ const SAVED_CATEGORY: &str = r#"{"config":{"categories":[{
 const SAVED_FEED: &str = r#"{"config":{"rss":[{
     "name":"feed","uri":[],"cat":"","pp":"","script":"","enable":0,"priority":-100,
     "fetch_duplicates":0
+}]}}"#;
+const SAVED_INDEXER: &str = r#"{"config":{"indexers":[{
+    "name":"mine","host":"https://api.indexer.test","api_key":"","api_path":"/api","enable":1,
+    "notes":""
 }]}}"#;
 const SAVED_SORTER: &str = r#"{"config":{"sorters":[{
     "name":"shows","order":0,"min_size":"50M","multipart_label":"","sort_string":"%sn",
@@ -576,6 +581,20 @@ const ROWS: &[Row] = &[
         Table,
     ),
     row(
+        Call::InstanceConfigSaveIndexer,
+        "instance-config save-indexer mine --url https://api.indexer.test --api-path /newznab --enabled --notes paid --yes",
+        "mode=set_config&section=indexers&name=mine&host=https%3A%2F%2Fapi.indexer.test&api_path=%2Fnewznab&enable=1&notes=paid",
+        SAVED_INDEXER,
+        Table,
+    ),
+    row(
+        Call::InstanceConfigSaveIndexer,
+        "instance-config save-indexer mine --no-enabled --yes",
+        "mode=set_config&section=indexers&name=mine&enable=0",
+        SAVED_INDEXER,
+        Table,
+    ),
+    row(
         Call::InstanceConfigDeleteServer,
         "instance-config delete-server news --yes",
         "mode=del_config&section=servers&keyword=news",
@@ -602,6 +621,13 @@ const ROWS: &[Row] = &[
         "mode=del_config&section=sorters&keyword=shows",
         ACCEPTED,
         Accepted("Requested deletion of the sorter."),
+    ),
+    row(
+        Call::InstanceConfigDeleteIndexer,
+        "instance-config delete-indexer mine --yes",
+        "mode=del_config&section=indexers&keyword=mine",
+        ACCEPTED,
+        Accepted("Requested deletion of the indexer."),
     ),
     row(
         Call::InstanceConfigRegenerateApiKey,

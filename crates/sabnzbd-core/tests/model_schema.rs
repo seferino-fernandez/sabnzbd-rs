@@ -90,6 +90,7 @@ fn config_objects_are_closed_and_only_optional_fields_may_be_absent() -> Result<
         "categories",
         "rss",
         "sorters",
+        "indexers",
     ])?;
     object::<models::Server>(&[
         "username",
@@ -112,6 +113,7 @@ fn config_objects_are_closed_and_only_optional_fields_may_be_absent() -> Result<
     ])?;
     object::<models::RssFilter>(&["category", "post_processing_level", "script", "priority"])?;
     object::<models::Sorter>(&["multipart_label"])?;
+    object::<models::Indexer>(&["api_key", "notes"])?;
     Ok(())
 }
 
@@ -319,6 +321,7 @@ fn config_sections_have_typed_values_and_items() {
             ("categories", "Category"),
             ("rss", "RssFeed"),
             ("sorters", "Sorter"),
+            ("indexers", "Indexer"),
         ] {
             assert_eq!(fields[section]["type"], "array");
             assert_eq!(fields[section]["items"]["$ref"], format!("#/$defs/{item}"));

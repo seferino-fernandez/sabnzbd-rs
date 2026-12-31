@@ -7,8 +7,8 @@ use crate::support::KEY;
 use sabnzbd_core::input::{self, ConfigEntryName, NonBlank, NonEmpty};
 use sabnzbd_core::{
     AddOptions, Call, CategoryChanges, Credential, DeleteOptions, Error, FileMove,
-    HistoryBulkFilter, HistoryQuery, InstanceConfigQuery, JobFileId, JobId, MiscSettings,
-    NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, RetryOptions,
+    HistoryBulkFilter, HistoryQuery, IndexerChanges, InstanceConfigQuery, JobFileId, JobId,
+    MiscSettings, NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, RetryOptions,
     RssFeedChanges, SabnzbdClient, Section, ServerChanges, ServerTest, SortDirection,
     SorterChanges, StatusOptions, WritableSetting,
 };
@@ -62,6 +62,9 @@ pub(super) const SAVED_FEED: &str = r#"{"config":{"rss":[{
 pub(super) const SAVED_SORTER: &str = r#"{"config":{"sorters":[{
     "name":"sort","order":0,"min_size":"50M","multipart_label":"","sort_string":"%sn",
     "sort_cats":["tv"],"sort_type":[1],"is_active":1
+}]}}"#;
+pub(super) const SAVED_INDEXER: &str = r#"{"config":{"indexers":[{
+    "name":"indexer","host":"","api_key":"","api_path":"/api","enable":1,"notes":""
 }]}}"#;
 const EMPTY_QUEUE: &str = r#"{"queue":{
     "version":"5.1.3","status":"Idle","paused":false,"paused_all":false,"pause_int":"0",
@@ -515,6 +518,16 @@ pub(super) const ROWS: &[Row] = &[
         )
     ),
     row!(
+        InstanceConfigSaveIndexer,
+        "set_config",
+        "&section=indexers&name=a&enable=1",
+        SAVED_INDEXER,
+        instance_config.save_indexer(
+            &ConfigEntryName::new("a")?,
+            &IndexerChanges::new().enabled(true)
+        )
+    ),
+    row!(
         InstanceConfigDeleteServer,
         "del_config",
         "&section=servers&keyword=a",
@@ -541,6 +554,13 @@ pub(super) const ROWS: &[Row] = &[
         "&section=sorters&keyword=a",
         ACCEPTED,
         instance_config.delete_sorter(&ConfigEntryName::new("a")?)
+    ),
+    row!(
+        InstanceConfigDeleteIndexer,
+        "del_config",
+        "&section=indexers&keyword=a",
+        ACCEPTED,
+        instance_config.delete_indexer(&ConfigEntryName::new("a")?)
     ),
     row!(
         InstanceConfigRegenerateApiKey,

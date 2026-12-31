@@ -46,9 +46,8 @@ fn commands() -> Vec<(String, clap::Command, super::Command)> {
                 "reset-to-default" => &["history_limit"],
                 "regenerate" => &["api-key"],
                 "save-server" | "save-category" | "save-rss-feed" | "save-sorter"
-                | "delete-server" | "delete-category" | "delete-rss-feed" | "delete-sorter" => {
-                    &["entry"]
-                }
+                | "save-indexer" | "delete-server" | "delete-category" | "delete-rss-feed"
+                | "delete-sorter" | "delete-indexer" => &["entry"],
                 "completions" => &["zsh"],
                 "man" => &["."],
                 "files"

@@ -2,8 +2,9 @@ use std::num::NonZeroU32;
 
 use crate::JobId;
 use crate::input::{
-    CategoryFilter, CategoryName, CertificateVerification, NonBlank, NonEmpty, OnFinishAction,
-    PauseMinutes, PostProcessingLevel, Priority, ScriptChoice, ServerPassword, SpeedLimit,
+    CategoryFilter, CategoryName, CertificateVerification, IndexerApiKey, NonBlank, NonEmpty,
+    OnFinishAction, PauseMinutes, PostProcessingLevel, Priority, ScriptChoice, ServerPassword,
+    SpeedLimit,
 };
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -145,6 +146,7 @@ scalar_form_values! {
     JobId, |value| value.as_str().to_owned();
     CategoryName, |value| value.as_str().to_owned();
     ServerPassword, |value| value.credential_value().to_owned();
+    IndexerApiKey, |value| value.credential_value().to_owned();
     CertificateVerification, |value| value.wire_value().to_owned();
     PostProcessingLevel, |value| value.wire_value().to_owned();
     ScriptChoice, |value| value.wire_value().to_owned();

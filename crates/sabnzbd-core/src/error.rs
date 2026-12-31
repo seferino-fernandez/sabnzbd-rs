@@ -373,6 +373,8 @@ pub enum NotFoundKind {
     RssFeed,
     /// A sorter.
     Sorter,
+    /// A configured indexer.
+    Indexer,
 }
 impl fmt::Display for NotFoundKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -384,6 +386,7 @@ impl fmt::Display for NotFoundKind {
             Self::Category => "category",
             Self::RssFeed => "rss feed",
             Self::Sorter => "sorter",
+            Self::Indexer => "indexer",
         })
     }
 }
