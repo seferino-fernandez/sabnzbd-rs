@@ -1,12 +1,11 @@
 //! Confirmation exchanges through the real stdio binary.
-use super::{handshake, request};
+use super::{handshake, instance, received, request};
 use anyhow::{Context as _, ensure};
 use serde_json::{Map, Value, json};
 use std::{process::Stdio, time::Duration};
 use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
-use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer};
+use wiremock::MockServer;
 
 const MODERN: &str = "2026-07-28";
 const JOB: &str = "8a2c60ee-c893-4beb-9b6b-551263b03c90";
@@ -21,13 +20,8 @@ struct Session {
 
 impl Session {
     async fn start(version: &str, capabilities: Value, confirm: &str) -> anyhow::Result<Self> {
-        let upstream = MockServer::start().await;
-        let capture = sabnzbd_test_support::json_reply("30-queue/92-delete-mixed.json")?;
-        Mock::given(method("POST"))
-            .and(path("/api"))
-            .respond_with(capture)
-            .mount(&upstream)
-            .await;
+        let deleted = json!({"status": true, "nzo_ids": [JOB]});
+        let upstream = instance(200, deleted.to_string()).await;
         let config = tempfile::NamedTempFile::new()?;
         let mut child = Command::new(env!("CARGO_BIN_EXE_sabnzbd-mcp"))
             .env_clear()
@@ -74,12 +68,7 @@ impl Session {
     }
 
     async fn count(&self) -> anyhow::Result<usize> {
-        Ok(self
-            .upstream
-            .received_requests()
-            .await
-            .context("request recording is enabled")?
-            .len())
+        Ok(received(&self.upstream).await?.len())
     }
 
     async fn finish(mut self) -> anyhow::Result<()> {
@@ -330,13 +319,7 @@ async fn cancelled_call_does_not_run_when_the_answer_arrives_late() -> anyhow::R
         session.params.insert("arguments".into(), json!({}));
         let next = session.call(3).await?;
         ensure!(next.get("id") == Some(&json!(3)), "{next}");
-        for sent in session
-            .upstream
-            .received_requests()
-            .await
-            .context("request recording is enabled")?
-        {
-            let body = String::from_utf8(sent.body)?;
+        for body in received(&session.upstream).await? {
             ensure!(body.contains("mode=version"), "{body}");
         }
         session.finish().await

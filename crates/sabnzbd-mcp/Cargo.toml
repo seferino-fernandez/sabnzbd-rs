@@ -54,7 +54,6 @@ schemars.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-sabnzbd-test-support = { path = "../sabnzbd-test-support" }
 insta.workspace = true
 tokio = { workspace = true, features = ["process", "io-util", "test-util"] }
 base64.workspace = true

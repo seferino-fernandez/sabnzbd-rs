@@ -1,15 +1,11 @@
 use rmcp::ServerHandler as _;
-use sabnzbd_core::{
-    Credential, DeleteOptions, JobId, Priority, QueueQuery, QueueSortKey, SortDirection, input,
-};
-use sabnzbd_test_support::{capture_instance, core_call, json_reply};
+use sabnzbd_core::{Call, Priority, input};
 use serde_json::{Value, json};
-use wiremock::matchers::method;
-use wiremock::{Mock, MockServer};
+use wiremock::MockServer;
 
 use super::test_support::{
-    TEST_API_KEY, assert_no_requests, assert_succeeded, call_error, call_tool, confirmable_error,
-    confirmation_prompt, mount_capture, request_count, structured, tools_for, untouched_upstream,
+    assert_no_requests, assert_succeeded, call_error, call_tool, confirmable_error,
+    confirmation_prompt, replying, run_tool, tool_case, tools_for, untouched_upstream,
 };
 
 const DELETED: &str = "8a2c60ee-c893-4beb-9b6b-551263b03c90";
@@ -45,86 +41,60 @@ async fn empty_queue_listing_filters_are_refused_locally() {
 }
 
 #[tokio::test]
-async fn list_queue_sends_all_filters_and_paging() {
-    let server = capture_instance(
-        Credential::api_key(TEST_API_KEY),
-        "30-queue/21-queue-search.json",
-        1,
-        core_call!(
-            c,
-            c.queue().list(
-                &QueueQuery::new()
-                    .search("Show")
-                    .categories(input::NonEmpty::new([
-                        input::CategoryFilter::new("tv")?,
-                        input::CategoryFilter::new("*")?
-                    ])?)
-                    .priorities(input::NonEmpty::new([
-                        input::Priority::Low,
-                        input::Priority::Normal,
-                        input::Priority::High,
-                        input::Priority::Force
-                    ])?)
-                    .job_ids(input::NonEmpty::new([
-                        JobId::new("one")?,
-                        JobId::new("two")?
-                    ])?)
-                    .start(2)
-                    .limit(input::list_limit(4)?)
-            )
+async fn other_arguments_become_form_fields() {
+    const ACCEPTED: &str = r#"{"status":true}"#;
+    for (name, args, reply, expected) in [
+        (
+            "sabnzbd_list_queue",
+            json!({
+                "search": "Show", "categories": ["tv", "*"],
+                "priorities": ["low", "normal", "high", "force"], "job_ids": ["one", "two"],
+                "start": 2, "limit": 4
+            }),
+            tool_case(Call::QueueList).reply,
+            "&search=Show&cat=tv%2C*&priority=-1%2C0%2C1%2C2&nzo_ids=one%2Ctwo&start=2&limit=4",
         ),
-    )
-    .await
-    .unwrap();
-    let result = call_tool(
-        &tools_for(&server),
-        "sabnzbd_list_queue",
-        json!({
-            "search":"Show", "categories":["tv", "*"], "priorities":["low","normal","high","force"],
-            "job_ids":["one","two"], "start":2, "limit":4
-        }),
-    )
-    .await;
-    assert!(structured(result)["jobs"].is_array());
-}
-
-#[tokio::test]
-async fn delete_files_is_sent_only_when_requested() {
-    let server = capture_instance(
-        Credential::api_key(TEST_API_KEY),
-        "20-errors/39-queue-delete-unknown.json",
-        1,
-        core_call!(
-            c,
-            c.queue().delete(
-                &input::NonEmpty::new([JobId::new("SABnzbd_nzo_doesnotexist")?])?,
-                &DeleteOptions::new().delete_files()
-            )
+        (
+            "sabnzbd_delete_queue_jobs",
+            json!({"job_ids": ["one"], "delete_files": true}),
+            r#"{"status":true,"nzo_ids":[]}"#,
+            "&name=delete&value=one&del_files=1",
         ),
-    )
-    .await
-    .unwrap();
-    let result = call_tool(
-        &tools_for(&server).with_confirm_destructive(crate::config::ConfirmDestructive::Off),
-        "sabnzbd_delete_queue_jobs",
-        json!({
-            "job_ids":["SABnzbd_nzo_doesnotexist"], "delete_files":true
-        }),
-    )
-    .await;
-    assert_eq!(
-        structured(result),
-        json!({"deleted_job_count":0,"deleted_job_ids":[],"not_found_job_count":1,"not_found_job_ids":["SABnzbd_nzo_doesnotexist"]})
-    );
+        (
+            "sabnzbd_sort_queue",
+            json!({"key": "name", "descending": true}),
+            ACCEPTED,
+            "&name=sort&sort=name&dir=desc",
+        ),
+        (
+            "sabnzbd_set_job_category",
+            json!({"job_id": "one", "default_category": true}),
+            ACCEPTED,
+            "&value=one&value2=*",
+        ),
+        (
+            "sabnzbd_set_job_category",
+            json!({"job_id": "one", "category": "*"}),
+            ACCEPTED,
+            "&value=one&value2=*",
+        ),
+        (
+            "sabnzbd_set_job_script",
+            json!({"job_id": "one", "no_script": true}),
+            ACCEPTED,
+            "&value=one&value2=None",
+        ),
+    ] {
+        let (form, result) = run_tool(name, args, reply).await;
+        assert_succeeded(&result, name);
+        let fields = form.split_once("&apikey=test-key").unwrap().1;
+        assert_eq!(fields, expected, "{name}");
+    }
 }
 
 #[tokio::test]
 async fn priority_choices_match_the_values_core_accepts() {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .respond_with(json_reply("00-fresh/03-queue-empty.json").unwrap())
-        .mount(&server)
-        .await;
+    let server = replying(tool_case(Call::QueueList).reply).await;
     let tools = tools_for(&server);
     let tool = tools.get_tool("sabnzbd_list_queue").unwrap();
     let schema = Value::Object((*tool.input_schema).clone());
@@ -174,67 +144,6 @@ async fn queue_write_exactly_one_of_refuses_both_or_neither_without_sending() {
             );
             assert_no_requests(&server).await;
         }
-    }
-}
-
-#[tokio::test]
-async fn queue_write_flags_select_descending_default_category_and_no_script() {
-    const JOB: &str = "3061944e-0660-481b-8bfe-984569d9b86b";
-    for (name, args, invoke, file) in [
-        (
-            "sabnzbd_sort_queue",
-            json!({"key": "name", "descending": true}),
-            core_call!(
-                c,
-                c.queue()
-                    .sort(QueueSortKey::Name, SortDirection::Descending)
-            ),
-            "30-queue/75-sort-name-desc.json",
-        ),
-        (
-            "sabnzbd_set_job_category",
-            json!({"job_id": JOB, "default_category": true}),
-            core_call!(
-                c,
-                c.queue().set_category(
-                    &JobId::new("3061944e-0660-481b-8bfe-984569d9b86b")?,
-                    &input::CategoryName::DEFAULT
-                )
-            ),
-            "30-queue/59-change-cat.json",
-        ),
-        (
-            "sabnzbd_set_job_category",
-            json!({"job_id": JOB, "category": "*"}),
-            core_call!(
-                c,
-                c.queue().set_category(
-                    &JobId::new("3061944e-0660-481b-8bfe-984569d9b86b")?,
-                    &input::CategoryName::DEFAULT
-                )
-            ),
-            "30-queue/59-change-cat.json",
-        ),
-        (
-            "sabnzbd_set_job_script",
-            json!({"job_id": JOB, "no_script": true}),
-            core_call!(
-                c,
-                c.queue().set_script(
-                    &JobId::new("3061944e-0660-481b-8bfe-984569d9b86b")?,
-                    &input::ScriptChoice::NoScript
-                )
-            ),
-            "30-queue/62-change-script.json",
-        ),
-    ] {
-        let server = MockServer::start().await;
-        mount_capture(&server, invoke, file, 1).await;
-        let result = call_tool(&tools_for(&server), name, args).await;
-        assert_succeeded(&result, name);
-        assert_eq!(structured(result), json!({}), "{name}");
-        // One reference request and one tool call.
-        assert_eq!(request_count(&server).await, 2, "{name}");
     }
 }
 

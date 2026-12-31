@@ -167,8 +167,8 @@ mod tests {
     use serde_json::json;
 
     use crate::tools::test_support::{
-        assert_no_requests, call_error, call_tool, confirmable_error, confirmation_prompt,
-        request_count, tools_for, untouched_upstream, upstream, valid_arguments,
+        assert_no_requests, call_error, confirmable_error, confirmation_prompt, run_tool,
+        structured, tool_case, tools_for, untouched_upstream,
     };
 
     const FILE_JOB: &str = "f9838c8a-1f92-4f4f-842e-732ceba7bf34";
@@ -176,20 +176,17 @@ mod tests {
 
     #[tokio::test]
     async fn job_file_pages_keep_the_total() {
-        let (server, _) = upstream().await;
-        let name = "sabnzbd_list_job_files";
-        let tools = tools_for(&server);
-        let job = valid_arguments(Call::QueueFiles)["job_id"].clone();
-        let page = crate::tools::test_support::structured(
-            call_tool(&tools, name, json!({"job_id": job})).await,
-        );
-        assert_eq!(page["total"], 4);
-        assert_eq!(page["job_files"].as_array().unwrap().len(), 4);
-        let past_end = crate::tools::test_support::structured(
-            call_tool(&tools, name, json!({"job_id": job, "start": 4})).await,
-        );
-        assert_eq!(past_end, json!({"job_files": [], "total": 4}));
-        assert_eq!(request_count(&server).await, 2);
+        for (start, listed) in [(0, 3), (2, 1), (3, 0)] {
+            let (_, result) = run_tool(
+                "sabnzbd_list_job_files",
+                json!({"job_id": FILE_JOB, "start": start}),
+                tool_case(Call::QueueFiles).reply,
+            )
+            .await;
+            let page = structured(result);
+            assert_eq!(page["total"], 3);
+            assert_eq!(page["job_files"].as_array().unwrap().len(), listed);
+        }
     }
 
     #[tokio::test]

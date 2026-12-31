@@ -1,14 +1,10 @@
 //! The response budget through the real stdio tool handler.
 
-use super::call_once;
-
-use sabnzbd_core::{Credential, HistoryQuery, QueueQuery, input};
-use sabnzbd_test_support::{capture, mock_for};
+use super::{call_once, instance, received};
 
 use anyhow::{Context as _, ensure};
 use serde_json::{Value, json};
-use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::MockServer;
 
 const QUEUE: &str = "sabnzbd_list_queue";
 const HISTORY: &str = "sabnzbd_list_history";
@@ -24,8 +20,7 @@ const OPERATOR_HINT: &str =
 #[tokio::test]
 async fn default_queue_page_fits_in_25000_text_bytes() -> anyhow::Result<()> {
     let name = "é".repeat(200);
-    let server = MockServer::start().await;
-    mount_queue(&server, 20, &name, 1).await?;
+    let server = queue_instance(20, &name).await;
 
     let response = call(&server, None, QUEUE, json!({})).await?;
     let result = successful_result(&response)?;
@@ -48,35 +43,24 @@ async fn default_queue_page_fits_in_25000_text_bytes() -> anyhow::Result<()> {
 async fn default_history_page_fits_in_25000_text_bytes_and_has_budget_guidance()
 -> anyhow::Result<()> {
     let name = "x".repeat(200);
-    let server = MockServer::start().await;
-    let mut body: Value = serde_json::from_slice(&capture("40-history/04-history-page.json")?)?;
-    let history = body["history"]
-        .as_object_mut()
-        .context("missing captured history")?;
-    let mut captured_job = history["slots"]
-        .as_array()
-        .and_then(|slots| slots.first())
-        .context("missing captured history job")?
-        .clone();
-    captured_job["name"] = json!(name);
-    captured_job["nzb_name"] = json!(name);
-    history.insert("slots".into(), json!(vec![captured_job; 20]));
-    history.insert("noofslots".into(), json!(20));
-    mock_for(
-        &server,
-        Credential::api_key(KEY),
-        ResponseTemplate::new(200).set_body_json(body),
-        |c| async move {
-            c.history()
-                .list(&HistoryQuery::new().limit(input::list_limit(20)?))
-                .await
-                .map(|_| ())
-        },
-    )
-    .await?
-    .expect(2)
-    .mount(&server)
-    .await;
+    let slot = json!({
+        "nzo_id": "ce9603e3-b881-47d8-89c2-9e068a7ca602", "name": name, "nzb_name": name,
+        "status": "Completed", "category": "movies", "pp": "D", "script": "sleep.sh",
+        "url": "https://indexer.test/api?t=get&id=0123456789abcdef", "url_info": "", "report": "",
+        "storage": "/config/Downloads/complete/Show/Show.mkv",
+        "path": "/config/Downloads/incomplete/Show", "bytes": 1_073_741_824, "completed": 1_795_384_977,
+        "time_added": 1_795_384_971, "download_time": 60, "postproc_time": 10,
+        "duplicate_key": "show/1/1", "md5sum": "c3bed20f7d1c9692548a1a9ef9dc61ad", "series": "",
+        "password": "", "fail_message": "", "script_line": "", "action_line": "", "loaded": false,
+        "archive": false, "retry": 0,
+        "stage_log": [{"name": "Unpack", "actions": ["x".repeat(2_000)]}]
+    });
+    let reply = json!({"history": {
+        "slots": vec![slot; 20], "noofslots": 20, "ppslots": 0, "last_history_update": 164,
+        "day_size": "1 GB", "week_size": "1 GB", "month_size": "1 GB", "total_size": "1 GB",
+        "version": "5.1.3"
+    }});
+    let server = instance(200, reply.to_string()).await;
 
     let response = call(&server, None, HISTORY, json!({})).await?;
     let result = successful_result(&response)?;
@@ -100,8 +84,7 @@ async fn default_history_page_fits_in_25000_text_bytes_and_has_budget_guidance()
 async fn oversized_queue_fails_at_default_budget_and_a_higher_budget_allows_it()
 -> anyhow::Result<()> {
     let name = "é".repeat(200);
-    let server = MockServer::start().await;
-    mount_queue(&server, 160, &name, 2).await?;
+    let server = queue_instance(160, &name).await;
     let args = json!({"limit":160});
 
     let full = call(&server, Some(200_000), QUEUE, args.clone()).await?;
@@ -118,8 +101,7 @@ async fn oversized_queue_fails_at_default_budget_and_a_higher_budget_allows_it()
 #[tokio::test]
 async fn budget_boundary_counts_utf8_text_bytes() -> anyhow::Result<()> {
     let name = "é".repeat(140);
-    let server = MockServer::start().await;
-    mount_queue(&server, 1, &name, 3).await?;
+    let server = queue_instance(1, &name).await;
     let args = json!({"limit":1});
 
     let baseline = call(&server, None, QUEUE, args.clone()).await?;
@@ -159,12 +141,8 @@ async fn oversized_tool_error_is_replaced_with_operator_guidance() -> anyhow::Re
 
     let response = call(&server, Some(256), VERSION, args).await?;
     check_overflow(&response, text.len(), 256, OPERATOR_HINT)?;
-    let upstream_requests = server
-        .received_requests()
-        .await
-        .context("request recording is enabled")?;
     ensure!(
-        upstream_requests.is_empty(),
+        received(&server).await?.is_empty(),
         "the refused call reached SABnzbd"
     );
     Ok(())
@@ -265,47 +243,25 @@ fn result_text(result: &Value) -> anyhow::Result<&str> {
     block["text"].as_str().context("missing text")
 }
 
-async fn mount_queue(
-    server: &MockServer,
-    page_size: usize,
-    name: &str,
-    requests: u64,
-) -> anyhow::Result<()> {
-    let capture = capture("30-queue/19-queue.json")?;
-    let mut body: Value = serde_json::from_slice(&capture)?;
-    let queue = body
-        .get_mut("queue")
-        .and_then(Value::as_object_mut)
-        .context("missing captured queue")?;
-    let mut job = queue
-        .get("slots")
-        .and_then(Value::as_array)
-        .and_then(|slots| slots.first())
-        .and_then(Value::as_object)
-        .context("missing captured queue job")?
-        .clone();
-    job.insert("filename".into(), json!(name));
-    queue.insert("slots".into(), json!(vec![job; page_size]));
-    for field in ["limit", "finish", "noofslots", "noofslots_total"] {
-        queue.insert(field.into(), json!(page_size));
-    }
-    let limit = input::list_limit(u32::try_from(page_size)?)?;
-    mock_for(
-        server,
-        Credential::api_key(KEY),
-        ResponseTemplate::new(200).set_body_json(body),
-        |c| async move {
-            c.queue()
-                .list(&QueueQuery::new().limit(limit))
-                .await
-                .map(|_| ())
-        },
-    )
-    .await?
-    .expect(requests)
-    .mount(server)
-    .await;
-    Ok(())
+/// An instance with `page_size` queue jobs named `name`.
+async fn queue_instance(page_size: usize, name: &str) -> MockServer {
+    let job = json!({
+        "nzo_id": "d2f0ceca-dfb6-4247-ae12-a837fa6ea7ed", "index": 0, "filename": name,
+        "status": "Downloading", "priority": "Normal", "unpackopts": "3", "cat": "movies",
+        "script": "sleep.sh", "password": "", "labels": [], "mb": "1024.00", "mbleft": "512.00",
+        "mbmissing": "0.00", "percentage": "50", "direct_unpack": null, "timeleft": "0:10:00",
+        "avg_age": "1103d", "time_added": 1_795_384_950
+    });
+    let reply = json!({"queue": {
+        "slots": vec![job; page_size], "noofslots": page_size, "noofslots_total": page_size,
+        "version": "5.1.3", "status": "Downloading", "paused": false, "paused_all": false,
+        "pause_int": "0", "kbpersec": "1024.00", "speedlimit_abs": "", "mb": "1024.00",
+        "mbleft": "512.00", "timeleft": "0:10:00", "diskspace1": "1200.00", "diskspace2": "1200.00",
+        "diskspacetotal1": "1861.00", "diskspacetotal2": "1861.00", "have_quota": false,
+        "quota": "", "left_quota": "", "cache_art": "4", "cache_size": "128 KB",
+        "have_warnings": "0", "finishaction": null
+    }});
+    instance(200, reply.to_string()).await
 }
 
 async fn call(
@@ -320,7 +276,6 @@ async fn call(
     call_once(server, &config, KEY, tool, arguments).await
 }
 
-// Hand-written large reply: the recorded replies contain only small ID lists.
 fn large_job_ids() -> Vec<String> {
     (0..2_000)
         .map(|index| format!("00000000-0000-4000-8000-{index:012}"))
@@ -406,15 +361,9 @@ async fn delete_by_id_counts_deleted_and_missing_ids_before_capping_either_list(
     Ok(())
 }
 
-// Hand-written large replies exercise the recorded wire shapes at a larger scale.
+/// The result of one unconfirmed write.
 async fn large_write(tool: &str, arguments: Value, reply: Value) -> anyhow::Result<Value> {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .and(path("/api"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(reply))
-        .expect(1)
-        .mount(&server)
-        .await;
+    let server = instance(200, reply.to_string()).await;
     let response = call_once(
         &server,
         "[mcp]\nconfirm_destructive = \"off\"",

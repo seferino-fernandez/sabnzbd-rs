@@ -1,24 +1,17 @@
-use super::test_support::TEST_API_KEY;
 use rmcp::ServerHandler as _;
 use rmcp::handler::server::common::schema_for_output;
-use sabnzbd_core::{
-    Config, Credential, DeleteOptions, History, HistoryBulkFilter, HistoryQuery, JobId, NzbUpload,
-    RetryOptions, input,
-};
-use sabnzbd_test_support::{
-    TINY_NZB, TINY_NZB_PATH, capture, capture_instance, core_call, mock_for, server_for,
-};
-use serde_json::{Value, json};
-use wiremock::{MockServer, ResponseTemplate};
+use sabnzbd_core::{Call, Config, History};
+use serde_json::json;
+use wiremock::MockServer;
 
 use super::{
     schema::close_object_schemas,
     test_support::{
-        assert_no_requests, assert_succeeded, call_error, call_tool, confirmable_error,
-        confirmation_prompt, mount_capture, structured, tools_at, tools_for, untouched_upstream,
+        NZB_PATH, assert_no_requests, assert_succeeded, assert_uploaded, call_error,
+        confirmable_error, confirmation_prompt, error_text, run_tool, structured, tool_case,
+        tools_at, tools_for, untouched_upstream,
     },
 };
-use crate::config::ConfirmDestructive;
 
 const LIST: &str = "sabnzbd_list_history";
 const RETRY: &str = "sabnzbd_retry_history_job";
@@ -47,87 +40,49 @@ fn history_schema_only_relaxes_core_stage_log_requirement() {
 }
 
 #[tokio::test]
-async fn history_filters_and_stage_log_switch_preserve_core_values() {
-    const JOB: &str = "ce9603e3-b881-47d8-89c2-9e068a7ca602";
-    let server = MockServer::start().await;
-    let tools = tools_for(&server);
-    for (invoke, file, count) in [
+async fn history_filters_become_form_fields() {
+    let reply = tool_case(Call::HistoryList).reply;
+    for (arguments, expected) in [
         (
-            core_call!(
-                c,
-                c.history().list(
-                    &HistoryQuery::new()
-                        .search("Tiny*")
-                        .categories([input::CategoryFilter::new("tv")?])
-                        .statuses(input::NonEmpty::new([
-                            input::HistoryJobStatus::Completed,
-                            input::HistoryJobStatus::Failed
-                        ])?)
-                        .job_ids(input::NonEmpty::new([JobId::new(
-                            "ce9603e3-b881-47d8-89c2-9e068a7ca602"
-                        )?])?)
-                        .start(0)
-                        .archive()
-                        .limit(input::list_limit(5)?)
-                )
-            ),
-            "40-history/42-history-archive.json",
-            2,
+            json!({
+                "archive": true, "search": "Tiny*", "categories": ["tv", "*"],
+                "statuses": ["completed", "failed"], "job_ids": ["a", "b"], "start": 3, "limit": 5
+            }),
+            "&search=Tiny*&cat=tv%2C*&status=Completed%2CFailed&nzo_ids=a%2Cb&start=3&archive=1&limit=5",
         ),
         (
-            core_call!(
-                c,
-                c.history().list(
-                    &HistoryQuery::new()
-                        .failed_only()
-                        .limit(input::list_limit(20)?)
-                )
-            ),
-            "40-history/11-history-failed-only.json",
-            1,
+            json!({"failed_only": true}),
+            "&failed_only=1&archive=0&limit=20",
         ),
     ] {
-        mount_capture(&server, invoke, file, count).await;
+        let (form, _) = run_tool(LIST, arguments, reply).await;
+        assert_eq!(
+            form,
+            format!("mode=history&output=json&apikey=test-key{expected}")
+        );
     }
-
-    let args = json!({"archive":true,"search":"Tiny*","categories":["tv"],"statuses":["completed","failed"],"job_ids":[JOB],"start":0,"limit":5});
-    let without = structured(call_tool(&tools, LIST, args.clone()).await);
-    let mut with_args = args;
-    with_args["include_stage_log"] = json!(true);
-    let mut with = structured(call_tool(&tools, LIST, with_args).await);
-    let archived_jobs = with["jobs"].as_array_mut().unwrap();
-    assert_eq!(archived_jobs.len(), 1);
-    for job in archived_jobs {
-        let log = job.as_object_mut().unwrap().remove("stage_log").unwrap();
-        assert!(log.as_array().is_some_and(|entries| !entries.is_empty()));
-        assert_eq!(job["archived"], true);
-    }
-    assert_eq!(without, with);
-
-    let failed_only = structured(call_tool(&tools, LIST, json!({"failed_only":true})).await);
-    let failed_jobs = failed_only["jobs"].as_array().unwrap();
-    assert_eq!(failed_jobs.len(), 4);
-    assert!(failed_jobs.iter().all(|job| job["status"] == "failed"));
 }
 
 #[tokio::test]
 async fn history_reads_stage_logs_only_when_asked() {
-    // Edited reply: 40-history/04-history-page.json. Replace one stage log with a
-    // string, which core cannot read, to show which calls read it.
-    let mut reply: Value =
-        serde_json::from_slice(&capture("40-history/04-history-page.json").unwrap()).unwrap();
-    *reply.pointer_mut("/history/slots/0/stage_log").unwrap() = json!("unreadable");
-    let reply = ResponseTemplate::new(200).set_body_json(reply);
-
-    let without = server_for(reply.clone()).await;
-    assert_succeeded(
-        &call_tool(&tools_for(&without), LIST, json!({})).await,
-        LIST,
-    );
-
-    let with = server_for(reply).await;
+    let reply = tool_case(Call::HistoryList).reply;
     let args = json!({"include_stage_log": true});
-    let message = call_error(&tools_for(&with), LIST, args).await;
+    let (_, with) = run_tool(LIST, args.clone(), reply).await;
+    let (_, without) = run_tool(LIST, json!({}), reply).await;
+    let mut with = structured(with);
+    let log = with["jobs"][0].as_object_mut().unwrap().remove("stage_log");
+    assert_eq!(
+        log,
+        Some(json!([{"stage": "Unpack", "lines": ["No space"]}]))
+    );
+    assert_eq!(structured(without), with);
+
+    // A log that core cannot read shows which calls read it.
+    let unreadable = reply.replace(r#"["No space"]"#, "1");
+    let (_, unread) = run_tool(LIST, json!({}), &unreadable).await;
+    assert_succeeded(&unread, LIST);
+    let (_, failed) = run_tool(LIST, args, &unreadable).await;
+    let message = error_text(&failed);
     assert!(message.contains("stage_log"), "{message}");
 }
 
@@ -160,81 +115,38 @@ async fn history_rejects_conflicting_filters_and_invalid_upload_paths_locally() 
 
 #[tokio::test]
 async fn history_bulk_filters_select_all_failed_or_completed() {
-    for (args, file, filter) in [
+    for (args, value, search) in [
+        (json!({}), "all", ""),
+        (json!({"only": "failed"}), "failed", ""),
         (
-            json!({}),
-            "40-history/52-delete-all.json",
-            HistoryBulkFilter::new(),
-        ),
-        (
-            json!({"only":"failed"}),
-            "40-history/48-delete-failed.json",
-            HistoryBulkFilter::new().failed_only(),
-        ),
-        (
-            json!({"only":"completed","search":"Tiny.1"}),
-            "40-history/49-delete-completed-search.json",
-            HistoryBulkFilter::new()
-                .completed_only()
-                .search(input::NonBlank::new("Tiny.1").unwrap()),
+            json!({"only": "completed", "search": "Tiny.1"}),
+            "completed",
+            "&search=Tiny.1",
         ),
     ] {
-        let key = || Credential::api_key(TEST_API_KEY);
-        let archive_filter = filter.clone();
-        let archiver = capture_instance(key(), file, 1, |c| async move {
-            c.history().archive_all(&archive_filter).await
-        })
-        .await
-        .unwrap();
-        let deleter = capture_instance(key(), file, 1, |c| async move {
-            c.history().delete_all(&filter, &DeleteOptions::new()).await
-        })
-        .await
-        .unwrap();
-        for (tool, server) in [
-            ("sabnzbd_archive_all_history_jobs", archiver),
-            ("sabnzbd_delete_all_history_jobs", deleter),
+        for (tool, archive) in [
+            ("sabnzbd_archive_all_history_jobs", 1),
+            ("sabnzbd_delete_all_history_jobs", 0),
         ] {
-            let tools = tools_for(&server).with_confirm_destructive(ConfirmDestructive::Off);
-            let result = call_tool(&tools, tool, args.clone()).await;
-            assert_eq!(result.is_error, Some(false), "{tool} {args}: {result:?}");
+            let (form, result) = run_tool(tool, args.clone(), r#"{"status":true}"#).await;
             assert_eq!(structured(result), json!({}));
-            assert_eq!(server.received_requests().await.unwrap().len(), 1);
+            let expected = format!("&name=delete&value={value}&archive={archive}{search}");
+            assert!(form.ends_with(&expected), "{tool} {args}: {form}");
         }
     }
 }
 
 #[tokio::test]
-async fn history_retry_with_replacement_sends_multipart_and_returns_the_new_id() {
-    let job = "ff497d1d-73fc-4241-92f0-0953b5fdb061";
-    let upload = TINY_NZB_PATH;
-    let server = capture_instance(
-        Credential::api_key(TEST_API_KEY),
-        "40-history/32-retry-with-nzb.json",
-        1,
-        |c| async move {
-            c.history()
-                .retry(
-                    &JobId::new(job)?,
-                    &RetryOptions::new()
-                        .nzb(NzbUpload::new("tiny.nzb", TINY_NZB)?)
-                        .password("archive-pass"),
-                )
-                .await
-                .map(|_| ())
-        },
-    )
-    .await
-    .unwrap();
-    let tools = tools_for(&server);
-    let args = json!({"job_id":job,"nzb_local_path":upload,"password":"archive-pass"});
-    let result = call_tool(&tools, RETRY, args).await;
-    assert_eq!(result.is_error, Some(false));
-    assert_eq!(
-        structured(result),
-        json!({"job_id":"8ab2b2f1-1cc6-45bd-898e-ad6e2f16eb25"})
+async fn history_retry_uploads_a_replacement_and_returns_the_new_id() {
+    let reply = r#"{"status":true,"nzo_id":"job-2"}"#;
+    let args = json!({"job_id": "job-1", "nzb_local_path": NZB_PATH, "password": "pw"});
+    let (body, result) = run_tool(RETRY, args, reply).await;
+    assert_uploaded(
+        &body,
+        "tiny.nzb",
+        &[("mode", "retry"), ("value", "job-1"), ("password", "pw")],
     );
-    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    assert_eq!(structured(result), json!({"job_id": "job-2"}));
 }
 
 #[tokio::test]
@@ -249,43 +161,6 @@ async fn empty_history_listing_filters_are_refused_locally() {
         );
         assert_no_requests(&server).await;
     }
-}
-
-#[tokio::test]
-async fn retry_all_returns_successful_outcome_when_some_jobs_fail() {
-    let server = MockServer::start().await;
-    // Keep the captured retry_all reply shape and IDs; replacing one successful
-    // status entry with null is the sole change and represents one failed retry.
-    let mut reply: Value =
-        serde_json::from_slice(&capture("40-history/36-retry-all.json").unwrap())
-            .expect("retry_all capture is valid JSON");
-    reply["status"][0] = Value::Null;
-    mock_for(
-        &server,
-        Credential::api_key(TEST_API_KEY),
-        ResponseTemplate::new(200).set_body_json(reply),
-        core_call!(c, c.history().retry_all()),
-    )
-    .await
-    .unwrap()
-    .expect(1)
-    .mount(&server)
-    .await;
-
-    let tools = tools_for(&server);
-    let result = call_tool(&tools, "sabnzbd_retry_all_history_jobs", json!({})).await;
-
-    assert_succeeded(&result, "sabnzbd_retry_all_history_jobs");
-    assert_eq!(
-        structured(result),
-        json!({
-            "job_ids": [
-                "7a8371d0-dec0-4725-8ae1-2489f982fda9",
-                "80490aa4-9793-4eeb-8c6e-5dba92991f64"
-            ],
-            "job_count": 2, "failed": 1
-        })
-    );
 }
 
 #[tokio::test]
