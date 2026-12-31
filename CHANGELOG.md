@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.3.0...v0.3.1) - 2026-12-31
+
+### Added
+
+- read and set fetch_duplicates on RSS feeds
+- read a history job's script log
+
+### Other
+
+- remove the shared test crate
+- *(cli)* test commands with written-out forms and replies
+- *(core)* test instance calls and shared errors without recorded replies
+- *(core)* test servers and orphaned jobs as plain functions
+- *(core)* test instance config as plain functions
+- *(core)* test history replies and forms as plain functions
+- *(core)* test queue replies and forms as plain functions
+- *(mcp)* test tools with written-out forms and results
+
 ## [0.3.0](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.2.1...v0.3.0) - 2026-12-31
 
 ### Added
