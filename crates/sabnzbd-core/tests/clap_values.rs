@@ -90,6 +90,7 @@ fn clap_offers_config_sections_and_sorter_job_types() {
         ("categories", Section::Categories),
         ("rss", Section::Rss),
         ("sorters", Section::Sorters),
+        ("indexers", Section::Indexers),
     ]);
     check_values(&[
         ("all", SorterJobType::All),

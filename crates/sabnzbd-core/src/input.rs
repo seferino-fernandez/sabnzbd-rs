@@ -632,53 +632,67 @@ impl SpeedLimitPercent {
     }
 }
 
-/// An available server password that the instance can use verbatim.
-#[derive(Clone)]
-pub struct ServerPassword(secrecy::SecretString);
+macro_rules! available_secret {
+    ($(#[$doc:meta])* $name:ident, $masked:literal) => {
+        $(#[$doc])*
+        #[derive(Clone)]
+        pub struct $name(secrecy::SecretString);
 
-impl ServerPassword {
-    pub(crate) fn credential_value(&self) -> &str {
-        secrecy::ExposeSecret::expose_secret(&self.0)
-    }
-}
-
-impl std::fmt::Debug for ServerPassword {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(crate::MASKED_VALUE)
-    }
-}
-
-impl PartialEq for ServerPassword {
-    fn eq(&self, other: &Self) -> bool {
-        self.credential_value() == other.credential_value()
-    }
-}
-
-impl Eq for ServerPassword {}
-
-impl TryFrom<secrecy::SecretString> for ServerPassword {
-    type Error = crate::InvalidInput;
-
-    fn try_from(secret: secrecy::SecretString) -> Result<Self, Self::Error> {
-        if crate::instance_config::is_secret_mask(secrecy::ExposeSecret::expose_secret(&secret)) {
-            return Err(crate::InvalidInput::new(
-                "an all-asterisk password cannot be used",
-            ));
+        impl $name {
+            pub(crate) fn credential_value(&self) -> &str {
+                secrecy::ExposeSecret::expose_secret(&self.0)
+            }
         }
-        Ok(Self(secret))
-    }
+
+        impl std::fmt::Debug for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str(crate::MASKED_VALUE)
+            }
+        }
+
+        impl PartialEq for $name {
+            fn eq(&self, other: &Self) -> bool {
+                self.credential_value() == other.credential_value()
+            }
+        }
+
+        impl Eq for $name {}
+
+        impl TryFrom<secrecy::SecretString> for $name {
+            type Error = crate::InvalidInput;
+
+            fn try_from(secret: secrecy::SecretString) -> Result<Self, Self::Error> {
+                let text = secrecy::ExposeSecret::expose_secret(&secret);
+                if crate::instance_config::is_secret_mask(text) {
+                    return Err(crate::InvalidInput::new($masked));
+                }
+                Ok(Self(secret))
+            }
+        }
+
+        impl TryFrom<crate::Secret> for $name {
+            type Error = crate::InvalidInput;
+
+            fn try_from(secret: crate::Secret) -> Result<Self, Self::Error> {
+                let text = secret
+                    .expose()
+                    .ok_or_else(|| crate::InvalidInput::new("expected an available secret"))?;
+                Self::try_from(secrecy::SecretString::from(text))
+            }
+        }
+    };
 }
 
-impl TryFrom<crate::Secret> for ServerPassword {
-    type Error = crate::InvalidInput;
-
-    fn try_from(secret: crate::Secret) -> Result<Self, Self::Error> {
-        let text = secret
-            .expose()
-            .ok_or_else(|| crate::InvalidInput::new("expected an available secret"))?;
-        Self::try_from(secrecy::SecretString::from(text))
-    }
-}
+available_secret!(
+    /// An available server password that the instance can use verbatim.
+    ServerPassword,
+    "an all-asterisk password cannot be used"
+);
+available_secret!(
+    /// An available indexer API key that the instance can use verbatim.
+    IndexerApiKey,
+    "an all-asterisk key cannot be used"
+);
 
 #[cfg(test)]
 mod tests {

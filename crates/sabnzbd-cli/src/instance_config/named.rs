@@ -2,7 +2,8 @@
 
 use anyhow::Context as _;
 use sabnzbd_core::{
-    CategoryChanges, RssFeedChanges, SabnzbdClient, ServerChanges, SorterChanges, input,
+    CategoryChanges, IndexerChanges, RssFeedChanges, SabnzbdClient, ServerChanges, SorterChanges,
+    input,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -23,10 +24,12 @@ pub(crate) enum PreparedNamedConfig {
         sets_fetch_duplicates: bool,
     },
     SaveSorter(input::ConfigEntryName, SorterChanges),
+    SaveIndexer(input::ConfigEntryName, IndexerChanges),
     DeleteServer(input::ConfigEntryName),
     DeleteCategory(input::RemovableCategory),
     DeleteRssFeed(input::ConfigEntryName),
     DeleteSorter(input::ConfigEntryName),
+    DeleteIndexer(input::ConfigEntryName),
 }
 
 impl PreparedNamedConfig {
@@ -61,6 +64,10 @@ impl PreparedNamedConfig {
                 let stored = handle.save_sorter(&name, &changes).await?;
                 saved_reply("sorters", &stored)?
             }
+            Self::SaveIndexer(name, changes) => {
+                let stored = handle.save_indexer(&name, &changes).await?;
+                saved_reply("indexers", &stored)?
+            }
             Self::DeleteServer(name) => {
                 handle.delete_server(&name).await?;
                 Reply::accepted("Requested deletion of the server.")
@@ -76,6 +83,10 @@ impl PreparedNamedConfig {
             Self::DeleteSorter(name) => {
                 handle.delete_sorter(&name).await?;
                 Reply::accepted("Requested deletion of the sorter.")
+            }
+            Self::DeleteIndexer(name) => {
+                handle.delete_indexer(&name).await?;
+                Reply::accepted("Requested deletion of the indexer.")
             }
         };
         Ok(CommandOutcome::ok(reply).with_notice(warning))

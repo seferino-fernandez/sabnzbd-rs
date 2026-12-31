@@ -232,6 +232,8 @@ define_calls! {
     InstanceConfigSaveRssFeed => "set_config", Dangerous, ApiKey;
     /// Saves a sorter.
     InstanceConfigSaveSorter => "set_config", Dangerous, ApiKey;
+    /// Saves an indexer.
+    InstanceConfigSaveIndexer => "set_config", Dangerous, ApiKey;
     /// Deletes a server.
     InstanceConfigDeleteServer => "del_config", Dangerous, ApiKey;
     /// Deletes a category.
@@ -240,6 +242,8 @@ define_calls! {
     InstanceConfigDeleteRssFeed => "del_config", Dangerous, ApiKey;
     /// Deletes a sorter.
     InstanceConfigDeleteSorter => "del_config", Dangerous, ApiKey;
+    /// Deletes an indexer.
+    InstanceConfigDeleteIndexer => "del_config", Dangerous, ApiKey;
     /// Restores selected settings to their defaults.
     InstanceConfigResetToDefault => "set_config_default", Dangerous, ApiKey;
     /// Replaces the instance's API key.
@@ -423,10 +427,12 @@ mod tests {
             Call::InstanceConfigSaveCategory,
             Call::InstanceConfigSaveRssFeed,
             Call::InstanceConfigSaveSorter,
+            Call::InstanceConfigSaveIndexer,
             Call::InstanceConfigDeleteServer,
             Call::InstanceConfigDeleteCategory,
             Call::InstanceConfigDeleteRssFeed,
             Call::InstanceConfigDeleteSorter,
+            Call::InstanceConfigDeleteIndexer,
             Call::InstanceConfigResetToDefault,
             Call::InstanceConfigRegenerateApiKey,
             Call::InstanceConfigRegenerateNzbKey,

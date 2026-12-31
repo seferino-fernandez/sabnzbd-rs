@@ -3,7 +3,7 @@ use std::time::Duration;
 use clap::Args;
 use sabnzbd_core::input;
 use sabnzbd_core::{
-    CategoryChanges, RssFeedChanges, ServerChanges, ServerQuota, SorterChanges,
+    CategoryChanges, IndexerChanges, RssFeedChanges, ServerChanges, ServerQuota, SorterChanges,
     input::{CertificateVerification, PostProcessingLevel, Priority, SorterJobType},
 };
 
@@ -381,6 +381,55 @@ impl SaveSorter {
             changes = changes.active(value);
         }
         (self.entry.name, changes)
+    }
+}
+
+#[derive(Args)]
+pub(crate) struct SaveIndexer {
+    #[command(flatten)]
+    pub(super) entry: NamedEntry,
+    /// Indexer URL.
+    #[arg(long)]
+    url: Option<String>,
+    /// Read the indexer's API key from a local file, trimming trailing whitespace.
+    #[arg(long, value_name = "FILE")]
+    indexer_key_file: Option<LocalFilePath>,
+    /// Path of the API under the indexer URL. A new indexer has /api.
+    #[arg(long, value_name = "PATH")]
+    api_path: Option<String>,
+    /// Use the indexer in searches.
+    #[arg(long, conflicts_with = "no_enabled")]
+    enabled: bool,
+    /// Leave the indexer out of searches.
+    #[arg(long)]
+    no_enabled: bool,
+    /// Notes about the indexer.
+    #[arg(long, value_name = "TEXT")]
+    notes: Option<String>,
+}
+
+impl SaveIndexer {
+    pub(super) fn prepare(
+        self,
+        io: &Io,
+    ) -> Result<(input::ConfigEntryName, IndexerChanges), CliError> {
+        let mut changes = IndexerChanges::new();
+        if let Some(value) = self.url {
+            changes = changes.url(value);
+        }
+        if let Some(path) = self.indexer_key_file {
+            changes = changes.api_key(inputs::read_indexer_key_file(path.as_path(), io)?);
+        }
+        if let Some(value) = self.api_path {
+            changes = changes.api_path(value);
+        }
+        if let Some(value) = boolean_change(self.enabled, self.no_enabled) {
+            changes = changes.enabled(value);
+        }
+        if let Some(value) = self.notes {
+            changes = changes.notes(value);
+        }
+        Ok((self.entry.name, changes))
     }
 }
 

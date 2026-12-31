@@ -111,7 +111,7 @@ describes the action, exits 2 and sends no request. Supply `--yes` in scripts.
 | `history` | `delete`, `archive`, `mark-completed` |
 | `instance` | `shut-down`, `restart` |
 | `orphaned-jobs` | `delete` |
-| `instance-config` | `set`, `reset-to-default`, `save-server`, `save-category`, `save-rss-feed`, `save-sorter`, `delete-server`, `delete-category`, `delete-rss-feed`, `delete-sorter`, `regenerate` |
+| `instance-config` | `set`, `reset-to-default`, `save-server`, `save-category`, `save-rss-feed`, `save-sorter`, `save-indexer`, `delete-server`, `delete-category`, `delete-rss-feed`, `delete-sorter`, `delete-indexer`, `regenerate` |
 
 ## Output
 

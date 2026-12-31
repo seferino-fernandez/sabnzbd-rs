@@ -2,8 +2,8 @@ use super::calls::{SAVED_CATEGORY, SAVED_FEED, SAVED_SORTER};
 use crate::support::{self, KEY};
 use sabnzbd_core::input::{CategoryName, ConfigEntryName};
 use sabnzbd_core::{
-    Call, CategoryChanges, Credential, Error, InstanceConfigQuery, RssFeedChanges, SabnzbdClient,
-    Section, SorterChanges,
+    Call, CategoryChanges, Credential, Error, IndexerChanges, InstanceConfigQuery, RssFeedChanges,
+    SabnzbdClient, Section, SorterChanges,
 };
 use serde_json::json;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::body_string_contains};
@@ -76,6 +76,30 @@ async fn a_lone_list_entry_with_a_space_gets_a_comma_only_before_5_2() {
         ];
         assert_eq!(saved, expected, "{version}");
     }
+}
+
+#[tokio::test]
+async fn saving_an_indexer_before_5_2_is_unsupported() {
+    let server = MockServer::start().await;
+    let refused = r#"{"status":false,"error":"Config item does not exist"}"#;
+    answer(&server, "section=indexers", refused).await;
+    let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+        .build()
+        .unwrap();
+    let saved = client
+        .instance_config()
+        .save_indexer(
+            &ConfigEntryName::new("example").unwrap(),
+            &IndexerChanges::new(),
+        )
+        .await;
+    assert!(matches!(
+        saved,
+        Err(Error::Unsupported {
+            call: Call::InstanceConfigSaveIndexer,
+            ..
+        })
+    ));
 }
 
 #[tokio::test]

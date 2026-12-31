@@ -175,10 +175,10 @@ pub use history::{
 
 mod instance_config;
 pub use instance_config::{
-    Category, CategoryChanges, InstanceConfig, InstanceConfigHandle, InstanceConfigQuery,
-    MiscSettings, RssFeed, RssFeedChanges, RssFilter, RssFilterKind, Section, Server,
-    ServerChanges, ServerQuota, ServerRetention, ServerTimeout, SettingChange, SettingValue,
-    Settings, Sorter, SorterChanges, SorterJobType, WritableSetting,
+    Category, CategoryChanges, Indexer, IndexerChanges, InstanceConfig, InstanceConfigHandle,
+    InstanceConfigQuery, MiscSettings, RssFeed, RssFeedChanges, RssFilter, RssFilterKind, Section,
+    Server, ServerChanges, ServerQuota, ServerRetention, ServerTimeout, SettingChange,
+    SettingValue, Settings, Sorter, SorterChanges, SorterJobType, WritableSetting,
 };
 
 mod instance;
@@ -246,7 +246,7 @@ pub mod input;
 mod sabnzbd_client;
 mod transport;
 pub use field_values::{MASKED_VALUE, Secret};
-pub use input::ServerPassword;
+pub use input::{IndexerApiKey, ServerPassword};
 pub use secrecy::{ExposeSecret, SecretString};
 
 /// Result of a `SABnzbd` client operation.

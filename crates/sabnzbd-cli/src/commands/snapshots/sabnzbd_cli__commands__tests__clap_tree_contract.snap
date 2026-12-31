@@ -710,7 +710,7 @@ sabnzbd instance-config
   quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
   help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
 sabnzbd instance-config get
-  section long=None short=None position=Some(1) required=false choices=["misc", "logging", "ncenter", "acenter", "ntfosd", "prowl", "pushover", "pushbullet", "apprise", "nscript", "servers", "categories", "rss", "sorters"] default=[]
+  section long=None short=None position=Some(1) required=false choices=["misc", "logging", "ncenter", "acenter", "ntfosd", "prowl", "pushover", "pushbullet", "apprise", "nscript", "servers", "categories", "rss", "sorters", "indexers"] default=[]
   name long=None short=None position=Some(2) required=false choices=[] default=[]
   output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
   config long=Some("config") short=None position=None required=false choices=[] default=[]
@@ -721,7 +721,7 @@ sabnzbd instance-config get
   quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
   help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
 sabnzbd instance-config set
-  section long=None short=None position=Some(1) required=true choices=["misc", "logging", "ncenter", "acenter", "ntfosd", "prowl", "pushover", "pushbullet", "apprise", "nscript", "servers", "categories", "rss", "sorters"] default=[]
+  section long=None short=None position=Some(1) required=true choices=["misc", "logging", "ncenter", "acenter", "ntfosd", "prowl", "pushover", "pushbullet", "apprise", "nscript", "servers", "categories", "rss", "sorters", "indexers"] default=[]
   setting long=None short=None position=Some(2) required=true choices=[] default=[]
   value long=None short=None position=Some(3) required=false choices=[] default=[]
   value_file long=Some("value-file") short=None position=None required=false choices=[] default=[]
@@ -838,6 +838,23 @@ sabnzbd instance-config save-sorter
   verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
   quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
   help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config save-indexer
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  url long=Some("url") short=None position=None required=false choices=[] default=[]
+  indexer_key_file long=Some("indexer-key-file") short=None position=None required=false choices=[] default=[]
+  api_path long=Some("api-path") short=None position=None required=false choices=[] default=[]
+  enabled long=Some("enabled") short=None position=None required=false choices=[] default=["false"]
+  no_enabled long=Some("no-enabled") short=None position=None required=false choices=[] default=["false"]
+  notes long=Some("notes") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
 sabnzbd instance-config delete-server
   name long=None short=None position=Some(1) required=true choices=[] default=[]
   yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
@@ -872,6 +889,17 @@ sabnzbd instance-config delete-rss-feed
   quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
   help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
 sabnzbd instance-config delete-sorter
+  name long=None short=None position=Some(1) required=true choices=[] default=[]
+  yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd instance-config delete-indexer
   name long=None short=None position=Some(1) required=true choices=[] default=[]
   yes long=Some("yes") short=Some('y') position=None required=false choices=[] default=["false"]
   output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
@@ -919,10 +947,12 @@ sabnzbd instance-config help save-server
 sabnzbd instance-config help save-category
 sabnzbd instance-config help save-rss-feed
 sabnzbd instance-config help save-sorter
+sabnzbd instance-config help save-indexer
 sabnzbd instance-config help delete-server
 sabnzbd instance-config help delete-category
 sabnzbd instance-config help delete-rss-feed
 sabnzbd instance-config help delete-sorter
+sabnzbd instance-config help delete-indexer
 sabnzbd instance-config help regenerate
 sabnzbd instance-config help create-backup
 sabnzbd instance-config help delete-logs
@@ -1035,10 +1065,12 @@ sabnzbd help instance-config save-server
 sabnzbd help instance-config save-category
 sabnzbd help instance-config save-rss-feed
 sabnzbd help instance-config save-sorter
+sabnzbd help instance-config save-indexer
 sabnzbd help instance-config delete-server
 sabnzbd help instance-config delete-category
 sabnzbd help instance-config delete-rss-feed
 sabnzbd help instance-config delete-sorter
+sabnzbd help instance-config delete-indexer
 sabnzbd help instance-config regenerate
 sabnzbd help instance-config create-backup
 sabnzbd help instance-config delete-logs

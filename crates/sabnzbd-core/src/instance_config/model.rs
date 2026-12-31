@@ -97,6 +97,10 @@ pub struct InstanceConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "schema", schemars(with = "Vec<Sorter>"))]
     pub sorters: Option<Vec<Sorter>>,
+    /// The requested `indexers` section, which is always empty before `SABnzbd` 5.2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "schema", schemars(with = "Vec<Indexer>"))]
+    pub indexers: Option<Vec<Indexer>>,
 }
 
 /// A configured Server.
@@ -305,10 +309,37 @@ pub struct Sorter {
     pub active: bool,
 }
 
+/// A configured indexer, which the instance can search.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "schema",
+    derive(schemars::JsonSchema),
+    schemars(deny_unknown_fields)
+)]
+#[non_exhaustive]
+#[doc(alias = "newznab")]
+pub struct Indexer {
+    /// Indexer configuration name.
+    pub name: String,
+    /// Indexer URL.
+    #[doc(alias = "host")]
+    pub url: String,
+    /// The indexer's API key, masked in debug output. The instance withholds the value.
+    #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
+    pub api_key: Option<Secret>,
+    /// Path of the API under the indexer URL.
+    pub api_path: String,
+    /// Whether searches use this indexer.
+    pub enabled: bool,
+    /// User-supplied notes.
+    #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
+    pub notes: Option<String>,
+}
+
 #[cfg(all(test, feature = "schema"))]
 #[test]
 fn changes_cover_model_properties() {
-    use super::{CategoryChanges, RssFeedChanges, ServerChanges, SorterChanges};
+    use super::{CategoryChanges, IndexerChanges, RssFeedChanges, ServerChanges, SorterChanges};
     use std::collections::BTreeSet;
 
     // Compare writable fields against the independent public schema, accounting
@@ -356,6 +387,11 @@ fn changes_cover_model_properties() {
             "Sorter",
             SorterChanges::FIELDS,
             schemars::schema_for!(Sorter),
+        ),
+        (
+            "Indexer",
+            IndexerChanges::FIELDS,
+            schemars::schema_for!(Indexer),
         ),
     ] {
         let declared: BTreeSet<String> = fields.iter().map(|&name| String::from(name)).collect();

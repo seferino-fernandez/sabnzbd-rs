@@ -14,7 +14,7 @@ struct GetInstanceConfig {
     /// Section to read. Omitted, every section is returned.
     #[serde(default)]
     section: Option<Section>,
-    /// A setting name, or a server, category, RSS feed or sorter name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned. A blank name is refused.
+    /// A setting name, or a server, category, RSS feed, sorter or indexer name in the selected section. Reading that section with `sabnzbd_get_instance_config` lists its names. Omitted, the whole section is returned. A blank name is refused.
     #[serde(default)]
     name: Option<String>,
 }
@@ -73,7 +73,7 @@ mod tests {
         let choices = tool.input_schema["$defs"]["Section"]["enum"]
             .as_array()
             .unwrap();
-        assert_eq!(sections.len(), 14);
+        assert_eq!(sections.len(), 15);
         assert_eq!(sections.len(), choices.len());
         for choice in choices {
             assert!(sections.contains_key(choice.as_str().unwrap()));
@@ -102,12 +102,12 @@ mod tests {
             "misc":{"api_key":"the-key","nzb_key":"the-nzb-key","email_pwd":"****"},
             "logging":{},"ncenter":{},"acenter":{},"ntfosd":{},"prowl":{},"pushover":{},
             "pushbullet":{},"apprise":{},"nscript":{},"servers":[],"categories":[],"sorters":[],
-            "rss":[]
+            "rss":[],"indexers":[]
         }}"#;
         let (form, result) = run_tool(CONFIG, json!({}), reply).await;
         assert_eq!(form, "mode=get_config&output=json&apikey=test-key");
         let config = structured(result);
-        assert_eq!(config.as_object().unwrap().len(), 14);
+        assert_eq!(config.as_object().unwrap().len(), 15);
         assert_eq!(
             config["misc"],
             json!({"api_key": "the-key", "nzb_key": "the-nzb-key", "email_pwd": "****"})

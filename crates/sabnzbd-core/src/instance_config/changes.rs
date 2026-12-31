@@ -2,8 +2,8 @@ use super::ServerQuota;
 use crate::InvalidInput;
 use crate::form::{FormParams, FormValue};
 use crate::input::{
-    CategoryName, CertificateVerification, PostProcessingLevel, Priority, ScriptChoice,
-    ServerPassword, SorterJobType,
+    CategoryName, CertificateVerification, IndexerApiKey, PostProcessingLevel, Priority,
+    ScriptChoice, ServerPassword, SorterJobType,
 };
 use std::time::Duration;
 
@@ -248,6 +248,16 @@ change_builder! {
     }
 }
 
+change_builder! {
+    Indexer, IndexerChanges {
+        url: text(String) => "host",
+        api_key: owned(IndexerApiKey) => "api_key",
+        api_path: text(String) => "api_path",
+        enabled: const(bool) => "enable",
+        notes: text(String) => "notes",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -347,6 +357,36 @@ mod tests {
         assert_eq!(timeout.message(), "expected whole seconds");
         let retention = ServerRetention::try_from(Duration::from_secs(1)).unwrap_err();
         assert_eq!(retention.message(), "expected whole days");
+    }
+
+    #[test]
+    fn indexer_changes_send_only_what_was_set() {
+        let key = |text| IndexerApiKey::try_from(Secret::from(text));
+        let mut form = FormParams::new();
+        IndexerChanges::new().append(&mut form);
+        assert_eq!(form.text_pairs(), []);
+        IndexerChanges::new()
+            .url("https://api.indexer.test")
+            .api_key(key("k+1").unwrap())
+            .api_path("/newznab/api")
+            .enabled(true)
+            .notes("")
+            .append(&mut form);
+        assert_eq!(
+            form.text_pairs(),
+            [
+                ("host", "https://api.indexer.test"),
+                ("api_key", "k+1"),
+                ("api_path", "/newznab/api"),
+                ("enable", "1"),
+                ("notes", ""),
+            ]
+        );
+        // SABnzbd ignores a key made of asterisks and keeps the one it has.
+        assert_eq!(
+            key("***").unwrap_err().message(),
+            "an all-asterisk key cannot be used"
+        );
     }
 
     #[test]

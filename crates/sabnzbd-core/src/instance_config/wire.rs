@@ -1,6 +1,6 @@
 use super::{
-    Category, InstanceConfig, InstanceConfigQuery, RssFeed, RssFilter, Section, SectionKind,
-    Server, ServerQuota, SettingValue, Settings, Sorter, settings_table::Setting,
+    Category, Indexer, InstanceConfig, InstanceConfigQuery, RssFeed, RssFilter, Section,
+    SectionKind, Server, ServerQuota, SettingValue, Settings, Sorter, settings_table::Setting,
 };
 use crate::{
     CategoryName, CertificateVerification, Credential, NotFoundKind, Priority,
@@ -40,6 +40,7 @@ pub(super) fn decode_config(
         categories: decode_list(&config, requested, Section::Categories, decode_category)?,
         rss: decode_list(&config, requested, Section::Rss, decode_rss_feed)?,
         sorters: decode_list(&config, requested, Section::Sorters, decode_sorter)?,
+        indexers: decode_list(&config, requested, Section::Indexers, decode_indexer)?,
     })
 }
 
@@ -223,6 +224,17 @@ pub(super) fn decode_sorter(sorter: &WireObject<'_>) -> Decoded<Sorter> {
     })
 }
 
+pub(super) fn decode_indexer(indexer: &WireObject<'_>) -> Decoded<Indexer> {
+    Ok(Indexer {
+        name: indexer.text("name")?,
+        url: indexer.text("host")?,
+        api_key: indexer.optional_secret("api_key")?,
+        api_path: indexer.text("api_path")?,
+        enabled: indexer.boolean("enable")?,
+        notes: indexer.optional_free_text("notes")?,
+    })
+}
+
 fn decode_retention_days(server: &WireObject<'_>, key: &'static str) -> Decoded<Option<Duration>> {
     server
         .optional(key, WireValue::unsigned)?
@@ -339,6 +351,10 @@ mod tests {
         "sorters": [{
             "name": "TV 排序", "order": 0, "min_size": "50M", "multipart_label": "cd%1",
             "sort_string": "%sn", "sort_cats": ["tv"], "sort_type": [1, 4], "is_active": 1
+        }],
+        "indexers": [{
+            "name": "索引", "host": "https://api.indexer.test", "api_key": "**********",
+            "api_path": "/api", "enable": 1, "notes": "yearly"
         }]
     }}"#;
 
@@ -390,6 +406,10 @@ mod tests {
                     "name": "TV 排序", "order": 0, "min_size_bytes": 52428800,
                     "multipart_label": "cd%1", "sort_string": "%sn", "categories": ["tv"],
                     "job_types": ["tv", "unknown"], "active": true
+                }],
+                "indexers": [{
+                    "name": "索引", "url": "https://api.indexer.test", "api_key": "**********",
+                    "api_path": "/api", "enabled": true, "notes": "yearly"
                 }]
             }"#,
         )
@@ -418,6 +438,7 @@ mod tests {
             (Section::Misc, r#"{"config": {"misc": {}}}"#),
             // A list that is missing is empty.
             (Section::Rss, r#"{"config": {}}"#),
+            (Section::Indexers, r#"{"config": {}}"#),
         ] {
             let query = InstanceConfigQuery::new().section(section);
             let config = decode_config(&test_reply(reply), &query).unwrap();
@@ -434,6 +455,7 @@ mod tests {
             (Section::Categories, NotFoundKind::Category),
             (Section::Rss, NotFoundKind::RssFeed),
             (Section::Sorters, NotFoundKind::Sorter),
+            (Section::Indexers, NotFoundKind::Indexer),
             (Section::Misc, NotFoundKind::Setting),
         ] {
             let empty = if section == Section::Misc {

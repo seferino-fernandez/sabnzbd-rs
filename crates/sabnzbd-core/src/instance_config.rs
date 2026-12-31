@@ -1,7 +1,8 @@
 mod changes;
 mod model;
 pub use changes::{
-    CategoryChanges, RssFeedChanges, ServerChanges, ServerRetention, ServerTimeout, SorterChanges,
+    CategoryChanges, IndexerChanges, RssFeedChanges, ServerChanges, ServerRetention, ServerTimeout,
+    SorterChanges,
 };
 mod quota;
 mod settings;
@@ -11,7 +12,8 @@ mod table_tests;
 mod wire;
 
 pub use model::{
-    Category, InstanceConfig, RssFeed, RssFilter, RssFilterKind, Server, Sorter, SorterJobType,
+    Category, Indexer, InstanceConfig, RssFeed, RssFilter, RssFilterKind, Server, Sorter,
+    SorterJobType,
 };
 pub use quota::ServerQuota;
 pub(crate) use settings::is_secret_mask;
@@ -62,6 +64,8 @@ pub enum Section {
     Rss,
     /// The `sorters` section.
     Sorters,
+    /// The `indexers` section, which `SABnzbd` has from 5.2 on.
+    Indexers,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -79,14 +83,15 @@ impl Section {
         }
     }
 
-    /// Returns the method that saves this section's named objects, or `None` for a flat
-    /// section.
-    pub const fn save_method(self) -> Option<&'static str> {
+    /// The method that saves this section's named objects and the kind of a missing one, or
+    /// `None` for a flat section.
+    const fn named_objects(self) -> Option<(&'static str, NotFoundKind)> {
         match self {
-            Self::Servers => Some("save_server"),
-            Self::Categories => Some("save_category"),
-            Self::Rss => Some("save_rss_feed"),
-            Self::Sorters => Some("save_sorter"),
+            Self::Servers => Some(("save_server", NotFoundKind::Server)),
+            Self::Categories => Some(("save_category", NotFoundKind::Category)),
+            Self::Rss => Some(("save_rss_feed", NotFoundKind::RssFeed)),
+            Self::Sorters => Some(("save_sorter", NotFoundKind::Sorter)),
+            Self::Indexers => Some(("save_indexer", NotFoundKind::Indexer)),
             Self::Misc
             | Self::Logging
             | Self::Ncenter
@@ -97,6 +102,15 @@ impl Section {
             | Self::Pushbullet
             | Self::Apprise
             | Self::Nscript => None,
+        }
+    }
+
+    /// Returns the method that saves this section's named objects, or `None` for a flat
+    /// section.
+    pub const fn save_method(self) -> Option<&'static str> {
+        match self.named_objects() {
+            Some((method, _)) => Some(method),
+            None => None,
         }
     }
 
@@ -117,24 +131,14 @@ impl Section {
             Self::Categories => "categories",
             Self::Rss => "rss",
             Self::Sorters => "sorters",
+            Self::Indexers => "indexers",
         }
     }
+
     const fn target(self) -> NotFoundKind {
-        match self {
-            Self::Servers => NotFoundKind::Server,
-            Self::Categories => NotFoundKind::Category,
-            Self::Rss => NotFoundKind::RssFeed,
-            Self::Sorters => NotFoundKind::Sorter,
-            Self::Misc
-            | Self::Logging
-            | Self::Ncenter
-            | Self::Acenter
-            | Self::Ntfosd
-            | Self::Prowl
-            | Self::Pushover
-            | Self::Pushbullet
-            | Self::Apprise
-            | Self::Nscript => NotFoundKind::Setting,
+        match self.named_objects() {
+            Some((_, kind)) => kind,
+            None => NotFoundKind::Setting,
         }
     }
 }
@@ -674,6 +678,51 @@ impl InstanceConfigHandle<'_> {
             .await
     }
 
+    /// Saves the named indexer, creating it if needed, and returns it as stored.
+    ///
+    /// Sends `set_config`. A mistyped name creates a second indexer, and the returned indexer is
+    /// the only tell. It contains the supplied settings and new-indexer defaults such as an empty
+    /// URL, with nothing copied from the intended indexer.
+    ///
+    /// # Errors
+    /// Returns [`Error::Unsupported`] before `SABnzbd` 5.2, which has no indexers.
+    /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
+    /// Any [error common to every call](Error#errors-common-to-every-call) can also be
+    /// returned.
+    #[doc(alias = "set_config")]
+    pub async fn save_indexer(
+        &self,
+        name: &ConfigEntryName,
+        changes: &IndexerChanges,
+    ) -> Result<Indexer, Error> {
+        let call = Call::InstanceConfigSaveIndexer;
+        let mut form = named_form(Section::Indexers, "name", name);
+        changes.append(&mut form);
+        let saved = self
+            .save_named(call, Section::Indexers, &form, wire::decode_indexer)
+            .await;
+        // An instance without this section looks for a setting instead and does not find one.
+        if matches!(saved, Err(Error::NotFound { .. })) {
+            return Err(Error::Unsupported { call });
+        }
+        saved
+    }
+
+    /// Deletes the named indexer.
+    ///
+    /// Sends `del_config`. Success means the instance accepted the call.
+    ///
+    /// # Errors
+    /// Returns [`Error::Unsupported`] before `SABnzbd` 5.2, which has no indexers.
+    /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
+    /// Any [error common to every call](Error#errors-common-to-every-call) can also be
+    /// returned.
+    #[doc(alias = "del_config")]
+    pub async fn delete_indexer(&self, name: &ConfigEntryName) -> Result<(), Error> {
+        self.delete_named(Call::InstanceConfigDeleteIndexer, Section::Indexers, name)
+            .await
+    }
+
     /// Replaces the instance's API key, and returns the new credential.
     ///
     /// Sends `config/set_apikey`. The API key held by this client stops working immediately.
@@ -870,6 +919,7 @@ mod tests {
             (Section::Categories, "save_category"),
             (Section::Rss, "save_rss_feed"),
             (Section::Sorters, "save_sorter"),
+            (Section::Indexers, "save_indexer"),
         ] {
             assert!(matches!(
                 WritableSetting::new(section, "item"),

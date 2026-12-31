@@ -158,10 +158,12 @@ const NOT_OFFERED: &[(Call, &str)] = &[
     (Call::InstanceConfigSaveCategory, INSTANCE_ADMINISTRATION),
     (Call::InstanceConfigSaveRssFeed, INSTANCE_ADMINISTRATION),
     (Call::InstanceConfigSaveSorter, INSTANCE_ADMINISTRATION),
+    (Call::InstanceConfigSaveIndexer, INSTANCE_ADMINISTRATION),
     (Call::InstanceConfigDeleteServer, INSTANCE_ADMINISTRATION),
     (Call::InstanceConfigDeleteCategory, INSTANCE_ADMINISTRATION),
     (Call::InstanceConfigDeleteRssFeed, INSTANCE_ADMINISTRATION),
     (Call::InstanceConfigDeleteSorter, INSTANCE_ADMINISTRATION),
+    (Call::InstanceConfigDeleteIndexer, INSTANCE_ADMINISTRATION),
     (
         Call::InstanceConfigRegenerateApiKey,
         INSTANCE_ADMINISTRATION,
