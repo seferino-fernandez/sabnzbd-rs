@@ -16,10 +16,11 @@ client you can use on its own.
 
 ![sabnzbd adding two NZBs, piping the queue into jq, pausing and resuming, then listing history and server totals](assets/demo.gif)
 
-**Scope.** Written for and tested against SABnzbd 5.1. Other versions may work
-but are not tested. The MCP server covers download jobs, status and a few
-instance controls such as pausing post-processing; changing settings, restarting
-and shutting down stay with the CLI and the library. It speaks stdio only.
+**Scope.** Written for and tested against SABnzbd 5.1 and 5.2. Other versions
+may work but are not tested. The MCP server covers download jobs, status and a
+few instance controls such as pausing post-processing; changing settings,
+restarting and shutting down stay with the CLI and the library. It speaks stdio
+only.
 
 sabnzbd-rs is an unofficial project, not affiliated with or endorsed by the
 SABnzbd team.

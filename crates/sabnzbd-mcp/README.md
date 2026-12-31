@@ -1,6 +1,6 @@
 # sabnzbd-mcp
 
-`sabnzbd-mcp` is an unofficial Model Context Protocol server for SABnzbd 5.1. It is independent of the SABnzbd project. A model can observe the instance and work with download jobs. Instance administration, including changing settings and restarting the instance, stays with the operator.
+`sabnzbd-mcp` is an unofficial Model Context Protocol server for SABnzbd 5.1 and 5.2. It is independent of the SABnzbd project. A model can observe the instance and work with download jobs. Instance administration, including changing settings and restarting the instance, stays with the operator.
 
 ## Install
 

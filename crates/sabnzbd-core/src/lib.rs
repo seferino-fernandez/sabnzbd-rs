@@ -1,4 +1,4 @@
-//! An unofficial async client for `SABnzbd` 5.1, independent of the `SABnzbd` project.
+//! An unofficial async client for `SABnzbd` 5.1 and 5.2, independent of the `SABnzbd` project.
 //!
 //! Use it to add, watch and manage downloads on an instance that you run. Start with
 //! [`SabnzbdClient::builder`].
