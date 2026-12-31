@@ -196,3 +196,92 @@ impl RetryOptions {
         self
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::num::NonZeroU32;
+
+    #[test]
+    fn a_history_query_always_sends_archive_and_limit() {
+        // Without a limit SABnzbd returns only the first few jobs.
+        assert_eq!(
+            HistoryQuery::new().form().text_pairs(),
+            [("archive", "0"), ("limit", "4294967295")]
+        );
+    }
+
+    #[test]
+    fn a_history_query_sends_every_filter_that_is_set() {
+        let query = HistoryQuery::new()
+            .search("Rig*Pack")
+            .categories([CategoryFilter::new("*").unwrap()])
+            .statuses(NonEmpty::new([HistoryJobStatus::Waiting, HistoryJobStatus::Failed]).unwrap())
+            .job_ids(NonEmpty::new([JobId::new("a").unwrap(), JobId::new("b").unwrap()]).unwrap())
+            .archive()
+            .start(2)
+            .limit(NonZeroU32::MIN);
+        assert_eq!(
+            query.form().text_pairs(),
+            [
+                ("search", "Rig*Pack"),
+                ("cat", "*"),
+                ("status", "Queued,Failed"),
+                ("nzo_ids", "a,b"),
+                ("start", "2"),
+                ("archive", "1"),
+                ("limit", "1"),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_last_of_statuses_and_failed_only_wins() {
+        let failed_only = HistoryQuery::new()
+            .statuses([HistoryJobStatus::Completed])
+            .failed_only();
+        assert_eq!(failed_only.form().text_pairs()[0], ("failed_only", "1"));
+        let completed = HistoryQuery::new()
+            .failed_only()
+            .statuses([HistoryJobStatus::Completed]);
+        let form = completed.form();
+        assert_eq!(form.text_pairs()[0], ("status", "Completed"));
+        assert!(!form.text_pairs().contains(&("failed_only", "1")));
+    }
+
+    #[test]
+    fn leaving_out_stage_logs_does_not_change_the_request() {
+        let query = HistoryQuery::new();
+        assert_eq!(query.clone().without_stage_logs().form(), query.form());
+    }
+
+    #[test]
+    fn a_bulk_filter_selects_all_jobs_unless_narrowed() {
+        assert_eq!(
+            HistoryBulkFilter::new().form(false, false).text_pairs(),
+            [("value", "all"), ("archive", "0")]
+        );
+        let failed = HistoryBulkFilter::new().completed_only().failed_only();
+        assert_eq!(
+            failed.form(true, false).text_pairs(),
+            [("value", "failed"), ("archive", "1")]
+        );
+        let completed = HistoryBulkFilter::new()
+            .failed_only()
+            .completed_only()
+            .search(NonBlank::new("Tiny *&").unwrap());
+        assert_eq!(
+            completed.form(false, true).text_pairs(),
+            [
+                ("value", "completed"),
+                ("archive", "0"),
+                ("search", "Tiny *&"),
+                ("del_files", "1"),
+            ]
+        );
+        assert_eq!(
+            completed.only(None).form(false, false).text_pairs()[0],
+            ("value", "all")
+        );
+    }
+}

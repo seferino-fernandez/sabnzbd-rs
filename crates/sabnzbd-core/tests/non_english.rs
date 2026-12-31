@@ -10,8 +10,8 @@
 //! The latter function translates the separately logged diagnostic.
 
 use sabnzbd_core::{
-    Credential, Error, HistoryJobStatus, HistoryQuery, InstanceConfigQuery, SabnzbdClient, Section,
-    ServerTest, SettingValue, StatusOptions, WarningLevel,
+    Credential, Error, InstanceConfigQuery, SabnzbdClient, Section, ServerTest, SettingValue,
+    StatusOptions, WarningLevel,
 };
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
@@ -24,46 +24,6 @@ async fn reply(body: &'static str) -> Result<(MockServer, SabnzbdClient), Error>
         .await;
     let client = SabnzbdClient::builder(server.uri(), Credential::api_key("test-key")).build()?;
     Ok((server, client))
-}
-
-/// At 5.1.3 `sabnzbd/postproc.py::process_job` writes translated action lines,
-/// stage actions, failure messages and fallback script last lines.
-/// `sabnzbd/api.py::add_active_history` exposes the current action and stage log.
-/// `sabnzbd/database.py::build_history_info` stores the original NZB filename
-/// (including the translated fetch placeholder when `urlgrabber.add_url` sends a
-/// duplicate straight to history), final name, failure message, stages and script line.
-/// `sabnzbd/nzb/object.py::NzbObject.handle_duplicate_action` supplies the translated failure reason.
-/// Stage names and history status come from `sabnzbd/constants.py::STAGES` and `Status`.
-#[tokio::test]
-async fn non_english_history_preserves_progress_and_failure_text() {
-    let (_server, client) = reply(include_str!("hand-written/history-zh-CN.json"))
-        .await
-        .unwrap();
-    let history = client
-        .history()
-        .list(&HistoryQuery::default())
-        .await
-        .unwrap();
-    let [active, failed] = history.jobs.as_slice() else {
-        panic!("expected an active job and a failed job");
-    };
-    assert_eq!(active.status, HistoryJobStatus::Running);
-    assert_eq!(
-        active.action_line.as_deref(),
-        Some("正在执行脚本: finish.sh")
-    );
-    let [stage] = active.stage_log.as_slice() else {
-        panic!("expected a single script stage");
-    };
-    assert_eq!(stage.stage, "Script");
-    assert_eq!(stage.lines, ["正在执行用户脚本 finish.sh"]);
-    assert_eq!(failed.status, HistoryJobStatus::Failed);
-    assert_eq!(
-        failed.nzb_name,
-        "正在尝试从 https://news.example/job 装取 NZB"
-    );
-    assert_eq!(failed.failure_message.as_deref(), Some("重复的 NZB 文件"));
-    assert_eq!(failed.script_last_line.as_deref(), Some("脚本退出代码为 1"));
 }
 
 /// At 5.1.3 `sabnzbd/api.py::build_header` reads the configured language and

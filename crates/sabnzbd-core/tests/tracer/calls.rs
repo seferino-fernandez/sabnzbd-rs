@@ -6,8 +6,9 @@
 use crate::support::KEY;
 use sabnzbd_core::input::{self, NonBlank, NonEmpty};
 use sabnzbd_core::{
-    AddOptions, Call, Credential, DeleteOptions, Error, FileMove, JobFileId, JobId, NotFoundKind,
-    NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, SabnzbdClient, SortDirection,
+    AddOptions, Call, Credential, DeleteOptions, Error, FileMove, HistoryBulkFilter, HistoryQuery,
+    JobFileId, JobId, NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey,
+    RetryOptions, SabnzbdClient, SortDirection,
 };
 use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
@@ -39,6 +40,11 @@ macro_rules! row {
 const ACCEPTED: &str = r#"{"status":true}"#;
 const JOB_IDS: &str = r#"{"status":true,"nzo_ids":["a"]}"#;
 const FILE_IDS: &str = r#"{"status":true,"nzf_ids":["f"]}"#;
+const EMPTY_HISTORY: &str = r#"{"history":{
+    "version":"5.1.3","total_size":"0","month_size":"0","week_size":"0","day_size":"0",
+    "noofslots":0,"ppslots":0,"last_history_update":1,"slots":[]
+}}"#;
+const RETRIED: &str = r#"{"status":true,"nzo_id":"b"}"#;
 const EMPTY_QUEUE: &str = r#"{"queue":{
     "version":"5.1.3","status":"Idle","paused":false,"paused_all":false,"pause_int":"0",
     "kbpersec":"0.00","speedlimit_abs":"0","mb":"0.00","mbleft":"0.00","timeleft":"0:00:00",
@@ -292,6 +298,109 @@ pub(super) const ROWS: &[Row] = &[
             FileMove::Down(NonZeroU32::MIN)
         )
     ),
+    row!(
+        HistoryList,
+        "history",
+        "&archive=0&limit=4294967295",
+        EMPTY_HISTORY,
+        history.list(&HistoryQuery::new())
+    ),
+    row!(
+        HistoryListIfChanged,
+        "history",
+        "&archive=0&limit=4294967295&last_history_update=164",
+        r#"{"history":false}"#,
+        history.list_if_changed(&HistoryQuery::new(), 164)
+    ),
+    row!(
+        HistoryDelete,
+        "history",
+        "&name=delete&value=a%2Cb&archive=0",
+        ACCEPTED,
+        history.delete(
+            &NonEmpty::new([JobId::new("a")?, JobId::new("b")?])?,
+            &DeleteOptions::new()
+        )
+    ),
+    row!(
+        HistoryDelete,
+        "history",
+        "&name=delete&value=a&archive=0&del_files=1",
+        ACCEPTED,
+        history.delete(
+            &NonEmpty::one(JobId::new("a")?),
+            &DeleteOptions::new().delete_files()
+        )
+    ),
+    row!(
+        HistoryDeleteAll,
+        "history",
+        "&name=delete&value=all&archive=0",
+        ACCEPTED,
+        history.delete_all(&HistoryBulkFilter::new(), &DeleteOptions::new())
+    ),
+    row!(
+        HistoryDeleteAll,
+        "history",
+        "&name=delete&value=failed&archive=0&del_files=1",
+        ACCEPTED,
+        history.delete_all(
+            &HistoryBulkFilter::new().failed_only(),
+            &DeleteOptions::new().delete_files()
+        )
+    ),
+    row!(
+        HistoryArchive,
+        "history",
+        "&name=delete&value=a&archive=1",
+        ACCEPTED,
+        history.archive(&NonEmpty::one(JobId::new("a")?))
+    ),
+    row!(
+        HistoryArchiveAll,
+        "history",
+        "&name=delete&value=all&archive=1",
+        ACCEPTED,
+        history.archive_all(&HistoryBulkFilter::new())
+    ),
+    row!(
+        HistoryMarkCompleted,
+        "history",
+        "&name=mark_as_completed&value=a%2Cb",
+        ACCEPTED,
+        history.mark_completed(&NonEmpty::new([JobId::new("a")?, JobId::new("b")?])?)
+    ),
+    row!(
+        HistoryRetry,
+        "retry",
+        "&value=a",
+        RETRIED,
+        history.retry(&JobId::new("a")?, &RetryOptions::new())
+    ),
+    row!(
+        HistoryRetry,
+        "retry",
+        "&value=a&password=pass%2Bword%26",
+        RETRIED,
+        history.retry(
+            &JobId::new("a")?,
+            &RetryOptions::new().password("pass+word&")
+        )
+    ),
+    row!(
+        HistoryRetryAll,
+        "retry_all",
+        "",
+        r#"{"status":[]}"#,
+        history.retry_all()
+    ),
+    row!(
+        HistoryAbortPostProcessing,
+        "cancel_pp",
+        "&value=a",
+        ACCEPTED,
+        history.abort_post_processing(&JobId::new("a")?)
+    ),
 ];
 
 async fn serve(reply: &str) -> Result<(MockServer, SabnzbdClient), Error> {
@@ -347,6 +456,8 @@ async fn a_refusal_without_a_reason_means_an_unknown_job_only_for_some_calls() {
         (Call::QueueSetCategory, REFUSED, true),
         (Call::QueueSetScript, REFUSED, false),
         (Call::QueueSetPostProcessingLevel, REFUSED, false),
+        (Call::HistoryRetry, REFUSED, false),
+        (Call::HistoryAbortPostProcessing, REFUSED, false),
         (Call::QueueAddUrl, "false", false),
         (
             Call::QueueAddPath,
@@ -383,20 +494,21 @@ fn boundary(request: &Request) -> Option<&str> {
     content_type.strip_prefix("multipart/form-data; boundary=")
 }
 
-fn upload_body(boundary: &str, fields: &[(&str, &str)], file_name: &str, file: &[u8]) -> Vec<u8> {
+// Bytes that a text conversion or a trim would change.
+const FILE: &[u8] = b"\x00\xff\r\n";
+
+fn upload_body(boundary: &str, mode: &str, fields: &[(&str, &str)]) -> Vec<u8> {
     let part = format!("--{boundary}\r\nContent-Disposition: form-data; name=");
-    let mut body: Vec<u8> = fields
+    let mut body: Vec<u8> = [("mode", mode), ("output", "json"), ("apikey", KEY)]
         .iter()
+        .chain(fields)
         .flat_map(|(name, value)| format!("{part}\"{name}\"\r\n\r\n{value}\r\n").into_bytes())
         .collect();
-    body.extend(format!("{part}\"nzbfile\"; filename=\"{file_name}\"\r\n\r\n").bytes());
-    body.extend(file);
+    body.extend(format!("{part}\"nzbfile\"; filename=\"small.txt\"\r\n\r\n").bytes());
+    body.extend(FILE);
     body.extend(format!("\r\n--{boundary}--\r\n").bytes());
     body
 }
-
-// Bytes that a text conversion or a trim would change.
-const FILE: &[u8] = b"\x00\xff\r\n";
 
 #[tokio::test]
 async fn an_upload_sends_the_options_and_the_file_and_can_be_repeated() {
@@ -409,20 +521,29 @@ async fn an_upload_sends_the_options_and_the_file_and_can_be_repeated() {
     }
     let requests = server.received_requests().await.unwrap();
     assert_eq!(requests.len(), 2);
-    let fields = [
-        ("mode", "addfile"),
-        ("output", "json"),
-        ("apikey", KEY),
-        ("nzbname", "Rig.Show"),
-        ("priority", "-2"),
-    ];
+    let fields = [("nzbname", "Rig.Show"), ("priority", "-2")];
     for request in &requests {
-        let boundary = boundary(request).unwrap();
         assert_eq!(
             request.body,
-            upload_body(boundary, &fields, "small.txt", FILE)
+            upload_body(boundary(request).unwrap(), "addfile", &fields)
         );
     }
+}
+
+#[tokio::test]
+async fn a_retry_can_send_a_new_file() {
+    let (server, client) = serve(RETRIED).await.unwrap();
+    let upload = NzbUpload::new("small.txt", FILE).unwrap();
+    let options = RetryOptions::new().nzb(upload).password("pw");
+    let job = JobId::new("a").unwrap();
+    let retried = client.history().retry(&job, &options).await.unwrap();
+    assert_eq!(retried.job_id, JobId::new("b").unwrap());
+    let requests = server.received_requests().await.unwrap();
+    let fields = [("value", "a"), ("password", "pw")];
+    assert_eq!(
+        requests[0].body,
+        upload_body(boundary(&requests[0]).unwrap(), "retry", &fields)
+    );
 }
 
 #[tokio::test]
