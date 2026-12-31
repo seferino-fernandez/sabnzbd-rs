@@ -11,7 +11,7 @@ use clap::{Args, Subcommand, ValueEnum};
 use sabnzbd_core::Call;
 use sabnzbd_core::{
     InstanceConfig, InstanceConfigQuery, MiscSettings, SabnzbdClient, Section, SettingChange,
-    WritableSetting,
+    SettingValue, WritableSetting,
 };
 use serde_json::{Map, Value};
 
@@ -45,7 +45,7 @@ pub(crate) enum InstanceConfigCommand {
     },
     #[command(
         about = "Replace a setting in a flat section.",
-        long_about = "Replace a setting in a flat section. SABnzbd clamps out-of-range numbers, and only the returned value shows the clamp. Use --value-file for a secret setting.",
+        long_about = "Replace a setting in a flat section. SABnzbd adjusts or refuses some values without an error. If the stored value differs from the one given, the command prints a warning and still succeeds. Use --value-file for a secret setting.",
         override_usage = "sabnzbd instance-config set [OPTIONS] <SECTION> <SETTING> <VALUE|--value-file <FILE>> --yes",
         after_help = "Examples:\n  sabnzbd instance-config set misc history_limit 25 --yes\n  sabnzbd instance-config set misc email_pwd --value-file ./mail-password --yes"
     )]
@@ -167,29 +167,93 @@ impl SetArgs {
         ))
     }
 
-    fn prepare(self, io: &Io) -> Result<SettingChange, CliError> {
-        let (argument, value): (&str, sabnzbd_core::SettingValue) =
-            match (self.value_file, self.value) {
-                (Some(path), _) => (
-                    "--value-file",
-                    inputs::read_secret_file("--value-file", path.as_path(), io)?.into(),
-                ),
-                (None, Some(value)) => ("VALUE", value.into()),
-                (None, None) => {
-                    return Err(CliError::usage("set requires a value or --value-file"));
-                }
-            };
-        let setting = WritableSetting::new(self.section, &self.setting)
-            .map_err(|error| crate::diagnostic::argument_error("SETTING", error))?;
-        setting
+    fn prepare(self, io: &Io) -> Result<PreparedSet, CliError> {
+        let (argument, value): (&str, SettingValue) = match (self.value_file, &self.value) {
+            (Some(path), _) => (
+                "--value-file",
+                inputs::read_secret_file("--value-file", path.as_path(), io)?.into(),
+            ),
+            (None, Some(value)) => ("VALUE", value.as_str().into()),
+            (None, None) => {
+                return Err(CliError::usage("set requires a value or --value-file"));
+            }
+        };
+        let change = WritableSetting::new(self.section, &self.setting)
+            .map_err(|error| crate::diagnostic::argument_error("SETTING", error))?
             .change(value)
-            .map_err(|error| CliError::usage(format!("{argument}: {error}")))
+            .map_err(|error| CliError::usage(format!("{argument}: {error}")))?;
+        Ok(PreparedSet {
+            setting: self.setting,
+            requested: self.value,
+            change,
+        })
     }
+}
+
+pub(crate) struct PreparedSet {
+    setting: String,
+    /// The value as typed. A secret comes from a file instead and is never compared.
+    requested: Option<String>,
+    change: SettingChange,
+}
+
+impl PreparedSet {
+    async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
+        let stored = client.instance_config().set(self.change).await?;
+        let value = output::scalar_or_list_text(&serde_json::to_value(&stored.value)?)?;
+        // The values are left out, because text such as a proxy URL can hold a password.
+        let warning = self
+            .requested
+            .filter(|requested| !stored_as_requested(requested, &stored.value))
+            .map(|_requested| {
+                format!(
+                    "sabnzbd: warning: SABnzbd did not store {} as given. \
+                     It adjusts or refuses some values without an error.",
+                    self.setting
+                )
+            });
+        let reply = Reply::sentence(&stored, format!("Stored value: {value}"))?;
+        Ok(CommandOutcome::ok(reply).with_notice(warning))
+    }
+}
+
+/// Whether `stored` is the value that was typed. A difference is the only sign that `SABnzbd`
+/// adjusted or refused it.
+fn stored_as_requested(requested: &str, stored: &SettingValue) -> bool {
+    let requested = requested.trim();
+    match stored {
+        SettingValue::Boolean(stored) => {
+            let on = requested == "1" || requested.eq_ignore_ascii_case("true");
+            on == *stored
+        }
+        SettingValue::Integer(stored) => requested.parse() == Ok(*stored),
+        SettingValue::Decimal(stored) => requested
+            .parse::<f64>()
+            .is_ok_and(|requested| requested.total_cmp(stored).is_eq()),
+        SettingValue::Text(stored) => requested == stored.trim(),
+        SettingValue::List(stored) => {
+            tidy_entries([requested]).eq(tidy_entries(stored.iter().map(String::as_str)))
+        }
+        SettingValue::Secret(_) | _ => true,
+    }
+}
+
+/// List entries without the capitals, spaces and outer dots that `SABnzbd` tidies in some lists.
+fn tidy_entries<'a>(entries: impl IntoIterator<Item = &'a str>) -> impl Iterator<Item = String> {
+    entries
+        .into_iter()
+        .flat_map(|entry| entry.split(','))
+        .map(|entry| {
+            entry
+                .trim_matches(|character: char| character == '.' || character.is_whitespace())
+                .to_lowercase()
+        })
+        .filter(|entry| !entry.is_empty())
 }
 
 pub(crate) enum PreparedInstanceConfig {
     Get(InstanceConfigQuery),
-    Set(SettingChange),
+    Set(PreparedSet),
     ResetToDefault(MiscSettings),
     Named(Box<PreparedNamedConfig>),
     Regenerate(Regeneration),
@@ -355,14 +419,7 @@ impl PreparedInstanceConfig {
                 let config = client.instance_config().get(&query).await?;
                 Ok(CommandOutcome::ok(config_reply(&config, format)?))
             }
-            Self::Set(change) => {
-                let stored = client.instance_config().set(change).await?;
-                let value = output::scalar_or_list_text(&serde_json::to_value(&stored.value)?)?;
-                Ok(CommandOutcome::ok(Reply::sentence(
-                    &stored,
-                    format!("Stored value: {value}"),
-                )?))
-            }
+            Self::Set(set) => set.run(client).await,
             Self::ResetToDefault(names) => {
                 client.instance_config().reset_to_default(&names).await?;
                 Ok(CommandOutcome::ok(Reply::accepted(
@@ -563,5 +620,31 @@ mod tests {
     #[test]
     fn config_entries_table_spec_is_well_formed() -> anyhow::Result<()> {
         output::assert_table_spec_layout("CONFIG_ENTRIES", &CONFIG_ENTRIES)
+    }
+
+    #[test]
+    fn tidied_values_count_as_stored_and_adjusted_or_refused_ones_do_not() {
+        for (requested, stored, same) in [
+            ("007", SettingValue::from(7), true),
+            ("99999", 65535.into(), false),
+            ("101", 101.0.into(), true),
+            ("250", 200.0.into(), false),
+            ("True", true.into(), true),
+            ("0", false.into(), true),
+            ("0", true.into(), false),
+            (" 500M ", "500M".into(), true),
+            ("/Downloads", "/downloads".into(), false),
+            (".EXE, com", vec!["exe", "com"].into(), true),
+            ("\"a, b\", c", vec!["\"a, b\"", "c"].into(), true),
+            ("", Vec::<String>::new().into(), true),
+            ("exe", vec!["exe", "com"].into(), false),
+            ("typed", sabnzbd_core::Secret::from("kept").into(), true),
+        ] {
+            assert_eq!(
+                stored_as_requested(requested, &stored),
+                same,
+                "{requested:?} stored as {stored:?}"
+            );
+        }
     }
 }
