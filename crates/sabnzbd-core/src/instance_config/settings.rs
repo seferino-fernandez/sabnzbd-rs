@@ -229,15 +229,28 @@ pub(crate) fn is_secret_mask(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte == b'*')
 }
 
-/// An empty value clears the list. A comma selects list syntax for a lone
-/// entry that the instance would otherwise split on whitespace.
-pub(super) fn encode_list(mut entries: Vec<String>) -> Vec<String> {
-    match entries.as_mut_slice() {
-        [] => entries.push(String::new()),
-        [entry] if entry.contains(char::is_whitespace) && !entry.contains(',') => entry.push(','),
-        _ => {}
+/// Whether a lone list entry needs a trailing comma wherever the instance reads a list from text,
+/// because the instance would split the entry on whitespace.
+pub(super) fn needs_list_comma(entry: &str) -> bool {
+    entry.contains(char::is_whitespace) && !entry.contains(',')
+}
+
+/// Whether this version reads a list field that is sent once as text. From 5.2 on, the instance
+/// keeps the entry as sent. A version without a number, such as `develop`, counts as newer.
+pub(super) fn reads_lone_entry_as_text(version: &str) -> bool {
+    let mut parts = version.split('.').map(str::parse::<u32>);
+    match (parts.next(), parts.next()) {
+        (Some(Ok(major)), Some(Ok(minor))) => (major, minor) < (5, 2),
+        _ => false,
     }
-    entries
+}
+
+/// Joins a flat list setting, which every version reads from text. An empty value clears it.
+fn encode_list(entries: &[String]) -> String {
+    match entries {
+        [entry] if needs_list_comma(entry) => format!("{entry},"),
+        _ => entries.join(", "),
+    }
 }
 
 impl Setting {
@@ -271,9 +284,7 @@ impl Setting {
             (SettingKind::Decimal, SettingValue::Decimal(number)) => {
                 number.is_finite().then(|| number.to_string())
             }
-            (SettingKind::List, SettingValue::List(entries)) => {
-                Some(encode_list(entries).join(", "))
-            }
+            (SettingKind::List, SettingValue::List(entries)) => Some(encode_list(&entries)),
             (SettingKind::Boolean, SettingValue::Text(text)) => {
                 match text.trim().to_ascii_lowercase().as_str() {
                     "true" | "1" => Some("1".into()),
@@ -389,7 +400,39 @@ impl From<Secret> for SettingValue {
 
 #[cfg(test)]
 mod tests {
-    use super::{SettingValue, Settings};
+    use super::{SettingValue, Settings, encode_list, reads_lone_entry_as_text};
+
+    #[test]
+    fn only_versions_before_5_2_read_a_lone_entry_as_text() {
+        for version in ["4.5.5", "5.1.0Beta1", "5.1.3"] {
+            assert!(reads_lone_entry_as_text(version), "{version}");
+        }
+        for version in [
+            "5.2.0Beta1",
+            "5.2.1RC1",
+            "5.2.1",
+            "5.10.0",
+            "6.0.0",
+            "develop",
+            "",
+        ] {
+            assert!(!reads_lone_entry_as_text(version), "{version}");
+        }
+    }
+
+    #[test]
+    fn a_flat_list_marks_only_a_lone_entry_with_a_space() {
+        for (entries, encoded) in [
+            (&[][..], ""),
+            (&["exe"], "exe"),
+            (&["my cat"], "my cat,"),
+            (&["exe, com"], "exe, com"),
+            (&["my cat", "tv"], "my cat, tv"),
+        ] {
+            let entries: Vec<String> = entries.iter().copied().map(str::to_owned).collect();
+            assert_eq!(encode_list(&entries), encoded);
+        }
+    }
 
     #[test]
     fn settings_deserialize_works_from_str_and_from_value() {

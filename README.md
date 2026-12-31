@@ -99,10 +99,11 @@ credentials, configuration and errors. An unpublished fourth crate,
 
 `SabnzbdClient` groups its typed calls into handles such as `client.queue()`,
 `client.history()`, `client.servers()` and `client.instance_config()`. Each call
-sends one request, follows no redirects and is never retried. The one exception
-is reading a category by a name with capitals: when SABnzbd does not find it, the
-client asks again in lowercase. Failures are a typed `Error` that says whether
-the request may have taken effect.
+sends one request, follows no redirects and is never retried, with two
+exceptions. Reading a category by a name with capitals asks again in lowercase
+when SABnzbd does not find it. Saving a category, sorter or RSS feed asks for the
+SABnzbd version first when a list has a single entry that contains a space.
+Failures are a typed `Error` that says whether the request may have taken effect.
 
 ```rust,ignore
 use sabnzbd_core::{Credential, QueueQuery, SabnzbdClient};

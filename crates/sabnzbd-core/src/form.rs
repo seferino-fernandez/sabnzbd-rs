@@ -85,6 +85,13 @@ impl FormParams {
         self.push_opt("start", start)
     }
 
+    /// Returns the value sent for `key`, if exactly one is sent.
+    pub(crate) fn lone_value_mut(&mut self, key: &str) -> Option<&mut String> {
+        let mut values = self.0.iter_mut().filter(|(name, _)| *name == key);
+        let (_, value) = values.next()?;
+        values.next().is_none().then_some(value)
+    }
+
     pub(crate) fn pairs(&self) -> &[(&'static str, String)] {
         &self.0
     }

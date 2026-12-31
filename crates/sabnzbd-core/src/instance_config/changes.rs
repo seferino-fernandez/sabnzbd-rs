@@ -76,10 +76,13 @@ impl FormValue for QuotaChange {
 macro_rules! list_values {
     ($($ty:ty, $as_str:expr;)*) => {$(
         impl FormValue for Vec<$ty> {
+            /// Sends the key once per entry. An empty value clears the list.
             fn append_to(&self, key: &'static str, form: &mut FormParams) {
-                let values = self.iter().map($as_str).map(str::to_owned).collect();
-                for value in super::settings::encode_list(values) {
-                    form.push_raw(key, value);
+                if self.is_empty() {
+                    form.push(key, "");
+                }
+                for value in self.iter().map($as_str) {
+                    form.push(key, value);
                 }
             }
         }

@@ -333,6 +333,26 @@ impl InstanceConfigHandle<'_> {
             .await
     }
 
+    /// Stops an instance older than 5.2 from splitting a lone list entry on whitespace.
+    ///
+    /// Those versions need a trailing comma, which later versions would store. No spelling suits
+    /// both, so this asks for the version, but only when the entry holds whitespace.
+    async fn keep_lone_entry_whole(
+        &self,
+        call: Call,
+        form: &mut FormParams,
+        key: &'static str,
+    ) -> Result<(), Error> {
+        self.client.transport.check_key_allows(call)?;
+        if let Some(entry) = form.lone_value_mut(key)
+            && settings::needs_list_comma(entry)
+            && settings::reads_lone_entry_as_text(&self.client.version().await?.version)
+        {
+            entry.push(',');
+        }
+        Ok(())
+    }
+
     async fn delete_named(
         &self,
         call: Call,
@@ -514,6 +534,9 @@ impl InstanceConfigHandle<'_> {
     /// is the only tell. It contains the supplied settings and new-category defaults such as
     /// order zero, with nothing inherited from the category the caller meant to change.
     ///
+    /// A single indexer category that contains a space is written differently before `SABnzbd` 5.2,
+    /// so `version` is sent first in that case.
+    ///
     /// # Errors
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be
@@ -526,6 +549,8 @@ impl InstanceConfigHandle<'_> {
     ) -> Result<Category, Error> {
         let mut form = named_form(Section::Categories, "name", name);
         changes.append(&mut form);
+        self.keep_lone_entry_whole(Call::InstanceConfigSaveCategory, &mut form, "newzbin")
+            .await?;
         self.save_named(
             Call::InstanceConfigSaveCategory,
             Section::Categories,
@@ -563,6 +588,9 @@ impl InstanceConfigHandle<'_> {
     /// the only tell. It contains the supplied settings and new-feed defaults such as the
     /// initial accept-all filter, with nothing copied from the intended feed.
     ///
+    /// A single feed URL that contains a space is written differently before `SABnzbd` 5.2, so
+    /// `version` is sent first in that case.
+    ///
     /// # Errors
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be
@@ -575,6 +603,8 @@ impl InstanceConfigHandle<'_> {
     ) -> Result<RssFeed, Error> {
         let mut form = named_form(Section::Rss, "name", name);
         changes.append(&mut form);
+        self.keep_lone_entry_whole(Call::InstanceConfigSaveRssFeed, &mut form, "uri")
+            .await?;
         self.save_named(
             Call::InstanceConfigSaveRssFeed,
             Section::Rss,
@@ -604,6 +634,9 @@ impl InstanceConfigHandle<'_> {
     /// the only tell. It contains the supplied settings and new-sorter defaults such as an
     /// empty multipart label, with nothing copied from the intended sorter.
     ///
+    /// A single category that contains a space is written differently before `SABnzbd` 5.2, so
+    /// `version` is sent first in that case.
+    ///
     /// # Errors
     /// Returns [`Error::InstanceConfigLocked`] when the instance has locked its configuration.
     /// Any [error common to every call](Error#errors-common-to-every-call) can also be
@@ -616,6 +649,8 @@ impl InstanceConfigHandle<'_> {
     ) -> Result<Sorter, Error> {
         let mut form = named_form(Section::Sorters, "name", name);
         changes.append(&mut form);
+        self.keep_lone_entry_whole(Call::InstanceConfigSaveSorter, &mut form, "sort_cats")
+            .await?;
         self.save_named(
             Call::InstanceConfigSaveSorter,
             Section::Sorters,

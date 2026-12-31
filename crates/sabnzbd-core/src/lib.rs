@@ -56,8 +56,9 @@
 //!
 //! A call reports what the instance said. A successful `()` acknowledges the request.
 //! Core sends one request per call and leaves verification to the caller. For example,
-//! [`QueueHandle::files`] can return an empty list for two different reasons. Only
-//! [`InstanceConfigHandle::get`] can send a second request, for a category name with capitals.
+//! [`QueueHandle::files`] can return an empty list for two different reasons. Two kinds of call
+//! can send a second request: [`InstanceConfigHandle::get`], for a category name with capitals, and
+//! saving a category, sorter or RSS feed whose list has a single entry that contains a space.
 //!
 //! # Errors
 //!
