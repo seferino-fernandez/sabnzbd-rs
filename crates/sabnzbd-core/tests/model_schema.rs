@@ -103,7 +103,13 @@ fn config_objects_are_closed_and_only_optional_fields_may_be_absent() -> Result<
         "notes",
     ])?;
     object::<models::Category>(&["post_processing_level", "script", "folder", "priority"])?;
-    object::<models::RssFeed>(&["category", "post_processing_level", "script", "priority"])?;
+    object::<models::RssFeed>(&[
+        "category",
+        "post_processing_level",
+        "script",
+        "priority",
+        "fetch_duplicates",
+    ])?;
     object::<models::RssFilter>(&["category", "post_processing_level", "script", "priority"])?;
     object::<models::Sorter>(&["multipart_label"])?;
     Ok(())

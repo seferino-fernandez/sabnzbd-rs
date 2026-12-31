@@ -219,7 +219,8 @@ change_builder! {
 
 change_builder! {
     ///
-    /// `SABnzbd` 5.2 and later ignore an empty `urls` list and keep the URLs they have.
+    /// `SABnzbd` 5.2 and later ignore an empty `urls` list and keep the URLs they have. Earlier
+    /// versions ignore `fetch_duplicates`, and the saved feed then has none.
     #[doc(alias = "rss")]
     RssFeed, RssFeedChanges {
         urls: owned(Vec<String>) => "uri",
@@ -228,6 +229,7 @@ change_builder! {
         script: owned(ScriptChoice) => "script",
         priority: owned(Priority) => "priority",
         enabled: const(bool) => "enable",
+        fetch_duplicates: const(bool) => "fetch_duplicates",
     }
 }
 
@@ -400,6 +402,7 @@ mod tests {
             .script(ScriptChoice::NoScript)
             .priority(Priority::Low)
             .enabled(false)
+            .fetch_duplicates(true)
             .append(&mut form);
         assert_eq!(
             form.text_pairs(),
@@ -411,6 +414,7 @@ mod tests {
                 ("script", "None"),
                 ("priority", "-1"),
                 ("enable", "0"),
+                ("fetch_duplicates", "1"),
             ]
         );
     }

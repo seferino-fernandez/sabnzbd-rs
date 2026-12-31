@@ -76,7 +76,8 @@ const SAVED_CATEGORY: &str = r#"{"config":{"categories":[{
     "name":"anime","order":0,"pp":"","script":"Default","dir":"","newzbin":"","priority":-100
 }]}}"#;
 const SAVED_FEED: &str = r#"{"config":{"rss":[{
-    "name":"feed","uri":[],"cat":"","pp":"","script":"","enable":0,"priority":-100
+    "name":"feed","uri":[],"cat":"","pp":"","script":"","enable":0,"priority":-100,
+    "fetch_duplicates":0
 }]}}"#;
 const SAVED_SORTER: &str = r#"{"config":{"sorters":[{
     "name":"shows","order":0,"min_size":"50M","multipart_label":"","sort_string":"%sn",
@@ -534,15 +535,15 @@ const ROWS: &[Row] = &[
     ),
     row(
         Call::InstanceConfigSaveRssFeed,
-        "instance-config save-rss-feed feed --url https://host/a --url https://host/b --category tv --post-processing delete --script ok.sh --priority low --enabled --yes",
-        "mode=set_config&section=rss&name=feed&uri=https%3A%2F%2Fhost%2Fa&uri=https%3A%2F%2Fhost%2Fb&cat=tv&pp=3&script=ok.sh&priority=-1&enable=1",
+        "instance-config save-rss-feed feed --url https://host/a --url https://host/b --category tv --post-processing delete --script ok.sh --priority low --enabled --fetch-duplicates --yes",
+        "mode=set_config&section=rss&name=feed&uri=https%3A%2F%2Fhost%2Fa&uri=https%3A%2F%2Fhost%2Fb&cat=tv&pp=3&script=ok.sh&priority=-1&enable=1&fetch_duplicates=1",
         SAVED_FEED,
         Table,
     ),
     row(
         Call::InstanceConfigSaveRssFeed,
-        "instance-config save-rss-feed feed --no-script --no-enabled --yes",
-        "mode=set_config&section=rss&name=feed&script=None&enable=0",
+        "instance-config save-rss-feed feed --no-script --no-enabled --no-fetch-duplicates --yes",
+        "mode=set_config&section=rss&name=feed&script=None&enable=0&fetch_duplicates=0",
         SAVED_FEED,
         Table,
     ),

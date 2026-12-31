@@ -7,6 +7,7 @@ use sabnzbd_core::{
     input::{CertificateVerification, PostProcessingLevel, Priority, SorterJobType},
 };
 
+use super::named::PreparedNamedConfig;
 use crate::{
     commands::Confirmation,
     diagnostic::CliError,
@@ -260,6 +261,10 @@ impl SaveCategory {
 }
 
 #[derive(Args)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Enabled and fetching duplicates are independent settings; clap rejects each conflicting flag pair"
+)]
 pub(crate) struct SaveRssFeed {
     #[command(flatten)]
     pub(super) entry: NamedEntry,
@@ -277,10 +282,19 @@ pub(crate) struct SaveRssFeed {
     /// Disable the feed.
     #[arg(long)]
     no_enabled: bool,
+    #[arg(
+        long,
+        conflicts_with = "no_fetch_duplicates",
+        help = "Fetch an NZB before checking for duplicates, for feeds that only remove items once they are fetched. Needs SABnzbd 5.2 or later."
+    )]
+    fetch_duplicates: bool,
+    /// Check for duplicates before fetching an NZB.
+    #[arg(long)]
+    no_fetch_duplicates: bool,
 }
 
 impl SaveRssFeed {
-    pub(super) fn prepare(self) -> (input::ConfigEntryName, RssFeedChanges) {
+    pub(super) fn prepare(self) -> PreparedNamedConfig {
         let mut changes = RssFeedChanges::new();
         if !self.url.is_empty() {
             changes = changes.urls(self.url);
@@ -300,7 +314,15 @@ impl SaveRssFeed {
         if let Some(value) = boolean_change(self.enabled, self.no_enabled) {
             changes = changes.enabled(value);
         }
-        (self.entry.name, changes)
+        let fetch_duplicates = boolean_change(self.fetch_duplicates, self.no_fetch_duplicates);
+        if let Some(value) = fetch_duplicates {
+            changes = changes.fetch_duplicates(value);
+        }
+        PreparedNamedConfig::SaveRssFeed {
+            name: self.entry.name,
+            changes,
+            sets_fetch_duplicates: fetch_duplicates.is_some(),
+        }
     }
 }
 

@@ -236,6 +236,10 @@ pub struct RssFeed {
     pub priority: Option<Priority>,
     /// Whether this feed is enabled.
     pub enabled: bool,
+    /// Whether the instance fetches an NZB before it checks for duplicates. Not reported before
+    /// `SABnzbd` 5.2.
+    #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
+    pub fetch_duplicates: Option<bool>,
     /// Feed filters in evaluation order.
     pub filters: Vec<RssFilter>,
 }

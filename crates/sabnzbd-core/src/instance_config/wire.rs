@@ -191,6 +191,7 @@ pub(super) fn decode_rss_feed(feed: &WireObject<'_>) -> Decoded<RssFeed> {
         script: decode_script(feed.get("script"), "script")?,
         priority: decode_priority(feed.get("priority"), "priority")?,
         enabled: feed.boolean("enable")?,
+        fetch_duplicates: feed.optional("fetch_duplicates", WireValue::boolean)?,
         filters: decode_filters(feed)?,
     })
 }
@@ -331,7 +332,7 @@ mod tests {
         }],
         "rss": [{
             "name": "feed", "uri": ["https://user:pw@host/feed"], "cat": "*", "pp": "0",
-            "script": "None", "priority": 0, "enable": "1",
+            "script": "None", "priority": 0, "enable": "1", "fetch_duplicates": 1,
             "filter10": ["tv", "2", "ok.sh", "from_SHOW_episode", "S01E02", 2, 0],
             "filter2": ["", "", "deFAult", ">", "50M", -100, 1]
         }],
@@ -375,7 +376,7 @@ mod tests {
                 "rss": [{
                     "name": "feed", "urls": ["https://user:pw@host/feed"], "category": "*",
                     "post_processing_level": "download_only", "script": "None",
-                    "priority": "normal", "enabled": true,
+                    "priority": "normal", "enabled": true, "fetch_duplicates": true,
                     "filters": [
                         {"kind": "at_least", "text": "50M", "category": null,
                          "post_processing_level": null, "script": null, "priority": null,
@@ -398,6 +399,16 @@ mod tests {
             serde_json::from_value::<InstanceConfig>(expected).unwrap(),
             config
         );
+    }
+
+    #[test]
+    fn a_feed_without_fetch_duplicates_leaves_it_unset() {
+        // SABnzbd before 5.2 does not send it.
+        let mut reply = config_reply();
+        let feed = reply["config"]["rss"][0].as_object_mut().unwrap();
+        feed.remove("fetch_duplicates").unwrap();
+        let config = decode(&reply, &InstanceConfigQuery::new()).unwrap();
+        assert_eq!(config.rss.unwrap()[0].fetch_duplicates, None);
     }
 
     #[test]
