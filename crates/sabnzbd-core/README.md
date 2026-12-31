@@ -1,6 +1,6 @@
 # sabnzbd-core
 
-An unofficial async Rust client for SABnzbd 5.1, independent of the SABnzbd project.
+An unofficial async Rust client for SABnzbd 5.1 and 5.2, independent of the SABnzbd project.
 Use it to read the queue and history, manage jobs and configure an instance.
 
 ## Get started

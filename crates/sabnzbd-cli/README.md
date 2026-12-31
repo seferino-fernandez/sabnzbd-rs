@@ -1,6 +1,6 @@
 # sabnzbd-cli
 
-An unofficial terminal client for SABnzbd 5.1, independent of the SABnzbd
+An unofficial terminal client for SABnzbd 5.1 and 5.2, independent of the SABnzbd
 project. The installed binary is named `sabnzbd`, which is also the name of
 SABnzbd's own launcher in nixpkgs, OpenBSD, Void, Termux and Scoop. Your `PATH`
 order decides which binary runs.
