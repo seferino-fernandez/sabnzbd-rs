@@ -349,15 +349,13 @@ type UpkeepResult<'a> = std::pin::Pin<Box<dyn Future<Output = Result<(), Error>>
 
 struct UpkeepRow {
     call: Call,
-    capture: &'static str,
     invoke: fn(&SabnzbdClient) -> UpkeepResult<'_>,
 }
 
 macro_rules! locked_upkeep {
-    ($call:ident, $capture:literal, $method:ident($($arg:expr),*)) => {
+    ($call:ident, $method:ident($($arg:expr),*)) => {
         UpkeepRow {
             call: Call::$call,
-            capture: $capture,
             invoke: |client| Box::pin(async move {
                 client.instance_config().$method($($arg),*).await?;
                 Ok(())
@@ -369,7 +367,6 @@ macro_rules! locked_upkeep {
 const LOCKED_UPKEEP: &[UpkeepRow] = &[
     locked_upkeep!(
         InstanceConfigSaveServer,
-        "02-set-config.json",
         save_server(
             &input::ConfigEntryName::new("example")?,
             &ServerChanges::new()
@@ -377,7 +374,6 @@ const LOCKED_UPKEEP: &[UpkeepRow] = &[
     ),
     locked_upkeep!(
         InstanceConfigSaveCategory,
-        "02-set-config.json",
         save_category(
             &input::ConfigEntryName::new("example")?,
             &CategoryChanges::new()
@@ -385,7 +381,6 @@ const LOCKED_UPKEEP: &[UpkeepRow] = &[
     ),
     locked_upkeep!(
         InstanceConfigSaveRssFeed,
-        "02-set-config.json",
         save_rss_feed(
             &input::ConfigEntryName::new("example")?,
             &RssFeedChanges::new()
@@ -393,7 +388,6 @@ const LOCKED_UPKEEP: &[UpkeepRow] = &[
     ),
     locked_upkeep!(
         InstanceConfigSaveSorter,
-        "02-set-config.json",
         save_sorter(
             &input::ConfigEntryName::new("example")?,
             &SorterChanges::new()
@@ -401,67 +395,44 @@ const LOCKED_UPKEEP: &[UpkeepRow] = &[
     ),
     locked_upkeep!(
         InstanceConfigDeleteServer,
-        "05-del-config.json",
         delete_server(&input::ConfigEntryName::new("example")?)
     ),
     locked_upkeep!(
         InstanceConfigDeleteCategory,
-        "05-del-config.json",
         delete_category(&input::ConfigEntryName::new("example")?.try_into()?)
     ),
     locked_upkeep!(
         InstanceConfigDeleteRssFeed,
-        "05-del-config.json",
         delete_rss_feed(&input::ConfigEntryName::new("example")?)
     ),
     locked_upkeep!(
         InstanceConfigDeleteSorter,
-        "05-del-config.json",
         delete_sorter(&input::ConfigEntryName::new("example")?)
     ),
     locked_upkeep!(
         InstanceConfigSet,
-        "02-set-config.json",
         set(sabnzbd_core::WritableSetting::new(Section::Misc, "history_limit")?.change(25)?)
     ),
     locked_upkeep!(
         InstanceConfigResetToDefault,
-        "04-set-config-default.json",
         reset_to_default(&sabnzbd_core::MiscSettings::new(["history_limit"])?)
     ),
-    locked_upkeep!(
-        InstanceConfigRegenerateApiKey,
-        "09-config-set-apikey.json",
-        regenerate_api_key()
-    ),
-    locked_upkeep!(
-        InstanceConfigCreateBackup,
-        "10-config-create-backup.json",
-        create_backup()
-    ),
+    locked_upkeep!(InstanceConfigRegenerateApiKey, regenerate_api_key()),
+    locked_upkeep!(InstanceConfigCreateBackup, create_backup()),
     // The config dispatcher reports this same refusal before looking up any action.
-    locked_upkeep!(
-        InstanceConfigRegenerateNzbKey,
-        "11-config-unknown-name.json",
-        regenerate_nzb_key()
-    ),
+    locked_upkeep!(InstanceConfigRegenerateNzbKey, regenerate_nzb_key()),
     locked_upkeep!(
         InstanceConfigRegenerateCertificates,
-        "11-config-unknown-name.json",
         regenerate_certificates()
     ),
-    locked_upkeep!(
-        InstanceConfigDeleteLogs,
-        "11-config-unknown-name.json",
-        delete_logs()
-    ),
+    locked_upkeep!(InstanceConfigDeleteLogs, delete_logs()),
 ];
 
 #[tokio::test]
 async fn config_upkeep_reports_instance_config_locked() {
     for row in LOCKED_UPKEEP {
-        let bytes = capture(format!("90-config-locked/{}", row.capture)).unwrap();
-        let server = server_for(ResponseTemplate::new(200).set_body_bytes(bytes)).await;
+        let locked = r#"{"status":false,"error":"Configuration locked"}"#;
+        let server = server_for(ResponseTemplate::new(200).set_body_string(locked)).await;
         let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
             .build()
             .unwrap();

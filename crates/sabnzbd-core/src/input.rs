@@ -682,8 +682,13 @@ impl TryFrom<crate::Secret> for ServerPassword {
 
 #[cfg(test)]
 mod tests {
-    use super::{CategoryName, NonBlank, NonEmpty, NzbUrl, SpeedLimitPercent};
+    use super::{
+        CategoryFilter, CategoryName, NonBlank, NonEmpty, NzbUrl, OnFinishAction, PauseMinutes,
+        PostProcessingLevel, Priority, ScriptChoice, ScriptName, SpeedLimit, SpeedLimitPercent,
+        list_limit,
+    };
     use crate::JobId;
+    use std::time::Duration;
 
     #[test]
     fn an_empty_selection_is_refused() {
@@ -730,6 +735,106 @@ mod tests {
         for url in ["HtTp://example.test/A.nzb", "hTtPs://example.test/A.nzb"] {
             assert_eq!(NzbUrl::new(url).unwrap().as_str(), url);
         }
+    }
+
+    #[test]
+    fn nzb_url_refuses_other_schemes_and_blanks() {
+        for url in ["ftp://example.test/a.nzb", "example.test/a.nzb", "", "  "] {
+            assert_eq!(
+                NzbUrl::new(url).unwrap_err().message(),
+                "expected a nonempty URL starting with http:// or https://"
+            );
+        }
+    }
+
+    #[test]
+    fn a_category_filter_adds_the_lowercase_spelling_and_refuses_a_comma() {
+        assert_eq!(CategoryFilter::new("TV").unwrap().wire_value(), "TV,tv");
+        assert_eq!(CategoryFilter::new("tv").unwrap().wire_value(), "tv");
+        assert_eq!(CategoryFilter::new("*").unwrap().wire_value(), "*");
+        assert_eq!(
+            CategoryFilter::new("a,b").unwrap_err().message(),
+            "a filter name cannot contain a comma"
+        );
+    }
+
+    #[test]
+    fn a_script_name_cannot_be_blank_or_a_keyword() {
+        for name in ["", " \t", "nOnE", "dEfAuLt"] {
+            assert_eq!(
+                ScriptName::new(name).unwrap_err().message(),
+                "expected a name other than None or Default"
+            );
+        }
+        let named = ScriptChoice::Named(ScriptName::new("ok.sh").unwrap());
+        assert_eq!(named.wire_value(), "ok.sh");
+        assert_eq!(ScriptChoice::NoScript.wire_value(), "None");
+    }
+
+    #[test]
+    fn a_listing_limit_and_a_speed_limit_have_a_minimum() {
+        assert_eq!(list_limit(1).unwrap().get(), 1);
+        assert_eq!(
+            list_limit(0).unwrap_err().message(),
+            "expected a positive limit"
+        );
+        assert_eq!(SpeedLimit::try_from(101).unwrap().get(), 101);
+        assert_eq!(
+            SpeedLimit::try_from(100).unwrap_err().message(),
+            "expected more than 100 bytes per second"
+        );
+    }
+
+    #[test]
+    fn a_pause_lasts_whole_minutes() {
+        let ten = PauseMinutes::try_from(Duration::from_secs(600)).unwrap();
+        assert_eq!(ten.get(), 10);
+        for duration in [
+            Duration::ZERO,
+            Duration::from_secs(61),
+            Duration::new(60, 1),
+        ] {
+            assert_eq!(
+                PauseMinutes::try_from(duration).unwrap_err().message(),
+                "expected a positive number of whole minutes"
+            );
+        }
+    }
+
+    #[test]
+    fn job_choices_are_sent_as_sabnzbd_numbers_and_names() {
+        let priorities = [
+            Priority::Low,
+            Priority::Normal,
+            Priority::High,
+            Priority::Force,
+        ];
+        assert_eq!(priorities.map(Priority::wire_value), ["-1", "0", "1", "2"]);
+        let levels = [
+            PostProcessingLevel::DownloadOnly,
+            PostProcessingLevel::Repair,
+            PostProcessingLevel::Unpack,
+            PostProcessingLevel::Delete,
+        ];
+        assert_eq!(
+            levels.map(PostProcessingLevel::wire_value),
+            ["0", "1", "2", "3"]
+        );
+        let actions = [
+            OnFinishAction::ShutDownInstance,
+            OnFinishAction::ShutDownMachine,
+            OnFinishAction::HibernateMachine,
+            OnFinishAction::StandbyMachine,
+        ];
+        assert_eq!(
+            actions.map(OnFinishAction::wire_value),
+            [
+                "shutdown_program",
+                "shutdown_pc",
+                "hibernate_pc",
+                "standby_pc"
+            ]
+        );
     }
 
     #[test]

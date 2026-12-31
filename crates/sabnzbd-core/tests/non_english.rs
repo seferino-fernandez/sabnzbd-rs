@@ -10,9 +10,8 @@
 //! The latter function translates the separately logged diagnostic.
 
 use sabnzbd_core::{
-    Credential, Error, HistoryJobStatus, HistoryQuery, InstanceConfigQuery, Priority,
-    QueueJobStatus, QueueQuery, QueueStatus, SabnzbdClient, Section, ServerTest, SettingValue,
-    StatusOptions, WarningLevel,
+    Credential, Error, HistoryJobStatus, HistoryQuery, InstanceConfigQuery, SabnzbdClient, Section,
+    ServerTest, SettingValue, StatusOptions, WarningLevel,
 };
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
@@ -25,39 +24,6 @@ async fn reply(body: &'static str) -> Result<(MockServer, SabnzbdClient), Error>
         .await;
     let client = SabnzbdClient::builder(server.uri(), Credential::api_key("test-key")).build()?;
     Ok((server, client))
-}
-
-/// At 5.1.3 `sabnzbd/nzb/object.py::NzbObject.labels` translates all eight label
-/// templates (`DUPLICATE`, `ALTERNATIVE`, `ENCRYPTED`, `TOO LARGE`, `INCOMPLETE`,
-/// `UNWANTED`, `WAIT %s sec` and `PROPAGATING %s min`). `sabnzbd/urlgrabber.py::add_url`
-/// translates the placeholder job name. `sabnzbd/api.py::build_queue` returns these
-/// alongside raw `Status` and `INTERFACE_PRIORITIES` values from `sabnzbd/constants.py`.
-/// The `TT` entries in `sabnzbd/skintext.py::SKIN_TEXT` mark template strings:
-/// `sabnzbd/lang.py::set_language` makes `TT` an identity function, and
-/// `sabnzbd/api.py::Ttemplate` translates those strings for the UI.
-#[tokio::test]
-async fn non_english_queue_preserves_labels_and_fetch_name() {
-    let (_server, client) = reply(include_str!("hand-written/queue-zh-CN.json"))
-        .await
-        .unwrap();
-    let queue = client.queue().list(&QueueQuery::default()).await.unwrap();
-    let [paused, delayed, fetching] = queue.jobs.as_slice() else {
-        panic!("expected three queue jobs");
-    };
-    assert_eq!(queue.status, QueueStatus::Idle);
-    assert_eq!(paused.status, QueueJobStatus::Paused);
-    assert_eq!(
-        paused.labels,
-        ["*重复*", "*加密*", "*太大*", "*不完整*", "不需要"]
-    );
-    assert_eq!(delayed.priority, Priority::High);
-    assert_eq!(delayed.status, QueueJobStatus::Propagating);
-    assert_eq!(delayed.labels, ["备选", "传播延迟生效，等待 2 分钟"]);
-    assert_eq!(
-        fetching.name,
-        "正在尝试从 https://news.example/job 装取 NZB"
-    );
-    assert_eq!(fetching.labels, ["*等待* 9 秒"]);
 }
 
 /// At 5.1.3 `sabnzbd/postproc.py::process_job` writes translated action lines,

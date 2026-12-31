@@ -7,6 +7,13 @@ mod wire_tests;
 
 pub(crate) use wire::{WireObject, WireValue, parse_truncated_bytes, stored_size_bytes};
 
+/// Reads a reply written out in a test.
+#[cfg(test)]
+pub(crate) fn test_reply(text: &str) -> WireObject<'_> {
+    let reply = WireValue::parse(text.as_bytes()).expect("a test reply is JSON");
+    reply.as_object().expect("a test reply is an object")
+}
+
 use crate::{Outcome, transport::DecodeError};
 use std::time::Duration;
 
