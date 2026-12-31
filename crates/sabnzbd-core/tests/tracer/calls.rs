@@ -4,11 +4,13 @@
 //! options, replies and errors are tested as plain functions next to the code in `src`.
 
 use crate::support::KEY;
-use sabnzbd_core::input::{self, NonBlank, NonEmpty};
+use sabnzbd_core::input::{self, ConfigEntryName, NonBlank, NonEmpty};
 use sabnzbd_core::{
-    AddOptions, Call, Credential, DeleteOptions, Error, FileMove, HistoryBulkFilter, HistoryQuery,
-    JobFileId, JobId, NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey,
-    RetryOptions, SabnzbdClient, SortDirection,
+    AddOptions, Call, CategoryChanges, Credential, DeleteOptions, Error, FileMove,
+    HistoryBulkFilter, HistoryQuery, InstanceConfigQuery, JobFileId, JobId, MiscSettings,
+    NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, RetryOptions,
+    RssFeedChanges, SabnzbdClient, Section, ServerChanges, SortDirection, SorterChanges,
+    WritableSetting,
 };
 use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
@@ -45,6 +47,22 @@ const EMPTY_HISTORY: &str = r#"{"history":{
     "noofslots":0,"ppslots":0,"last_history_update":1,"slots":[]
 }}"#;
 const RETRIED: &str = r#"{"status":true,"nzo_id":"b"}"#;
+const SAVED_SERVER: &str = r#"{"config":{"servers":[{
+    "name":"news","displayname":"news","host":"","port":119,"timeout":60,"username":"",
+    "password":"","connections":1,"ssl":0,"ssl_verify":3,"ssl_ciphers":"","enable":1,
+    "required":0,"optional":0,"pipelining_requests":2,"retention":0,"expire_date":"",
+    "quota":"","usage_at_start":0,"priority":0,"notes":""
+}]}}"#;
+pub(super) const SAVED_CATEGORY: &str = r#"{"config":{"categories":[{
+    "name":"tv","order":0,"pp":"","script":"Default","dir":"","newzbin":"","priority":-100
+}]}}"#;
+pub(super) const SAVED_FEED: &str = r#"{"config":{"rss":[{
+    "name":"feed","uri":[],"cat":"","pp":"","script":"","enable":0,"priority":-100
+}]}}"#;
+pub(super) const SAVED_SORTER: &str = r#"{"config":{"sorters":[{
+    "name":"sort","order":0,"min_size":"50M","multipart_label":"","sort_string":"%sn",
+    "sort_cats":["tv"],"sort_type":[1],"is_active":1
+}]}}"#;
 const EMPTY_QUEUE: &str = r#"{"queue":{
     "version":"5.1.3","status":"Idle","paused":false,"paused_all":false,"pause_int":"0",
     "kbpersec":"0.00","speedlimit_abs":"0","mb":"0.00","mbleft":"0.00","timeleft":"0:00:00",
@@ -400,6 +418,134 @@ pub(super) const ROWS: &[Row] = &[
         "&value=a",
         ACCEPTED,
         history.abort_post_processing(&JobId::new("a")?)
+    ),
+    row!(
+        InstanceConfigGet,
+        "get_config",
+        "&section=misc&keyword=port",
+        r#"{"config":{"misc":{"port":8080}}}"#,
+        instance_config.get(
+            &InstanceConfigQuery::new()
+                .section(Section::Misc)
+                .name("port")
+        )
+    ),
+    row!(
+        InstanceConfigSet,
+        "set_config",
+        "&section=misc&keyword=history_limit&value=25",
+        r#"{"config":{"misc":{"history_limit":25}}}"#,
+        instance_config.set(WritableSetting::new(Section::Misc, "history_limit")?.change(25)?)
+    ),
+    row!(
+        InstanceConfigResetToDefault,
+        "set_config_default",
+        "&keyword=history_limit&keyword=bandwidth_max",
+        ACCEPTED,
+        instance_config.reset_to_default(&MiscSettings::new(["history_limit", "bandwidth_max"])?)
+    ),
+    row!(
+        InstanceConfigSaveServer,
+        "set_config",
+        "&section=servers&name=a&connections=1",
+        SAVED_SERVER,
+        instance_config.save_server(
+            &ConfigEntryName::new("a")?,
+            &ServerChanges::new().connections(1)
+        )
+    ),
+    row!(
+        InstanceConfigSaveCategory,
+        "set_config",
+        "&section=categories&name=a&order=0",
+        SAVED_CATEGORY,
+        instance_config.save_category(
+            &ConfigEntryName::new("a")?,
+            &CategoryChanges::new().order(0)
+        )
+    ),
+    row!(
+        InstanceConfigSaveRssFeed,
+        "set_config",
+        "&section=rss&name=a&enable=0",
+        SAVED_FEED,
+        instance_config.save_rss_feed(
+            &ConfigEntryName::new("a")?,
+            &RssFeedChanges::new().enabled(false)
+        )
+    ),
+    row!(
+        InstanceConfigSaveSorter,
+        "set_config",
+        "&section=sorters&name=a&is_active=1",
+        SAVED_SORTER,
+        instance_config.save_sorter(
+            &ConfigEntryName::new("a")?,
+            &SorterChanges::new().active(true)
+        )
+    ),
+    row!(
+        InstanceConfigDeleteServer,
+        "del_config",
+        "&section=servers&keyword=a",
+        ACCEPTED,
+        instance_config.delete_server(&ConfigEntryName::new("a")?)
+    ),
+    row!(
+        InstanceConfigDeleteCategory,
+        "del_config",
+        "&section=categories&keyword=a",
+        ACCEPTED,
+        instance_config.delete_category(&ConfigEntryName::new("a")?.try_into()?)
+    ),
+    row!(
+        InstanceConfigDeleteRssFeed,
+        "del_config",
+        "&section=rss&keyword=a",
+        ACCEPTED,
+        instance_config.delete_rss_feed(&ConfigEntryName::new("a")?)
+    ),
+    row!(
+        InstanceConfigDeleteSorter,
+        "del_config",
+        "&section=sorters&keyword=a",
+        ACCEPTED,
+        instance_config.delete_sorter(&ConfigEntryName::new("a")?)
+    ),
+    row!(
+        InstanceConfigRegenerateApiKey,
+        "config",
+        "&name=set_apikey",
+        r#"{"apikey":"new"}"#,
+        instance_config.regenerate_api_key()
+    ),
+    row!(
+        InstanceConfigRegenerateNzbKey,
+        "config",
+        "&name=set_nzbkey",
+        r#"{"nzbkey":"new"}"#,
+        instance_config.regenerate_nzb_key()
+    ),
+    row!(
+        InstanceConfigRegenerateCertificates,
+        "config",
+        "&name=regenerate_certs",
+        r#"{"value":true}"#,
+        instance_config.regenerate_certificates()
+    ),
+    row!(
+        InstanceConfigCreateBackup,
+        "config",
+        "&name=create_backup",
+        r#"{"value":{"result":true,"message":"/backup.zip"}}"#,
+        instance_config.create_backup()
+    ),
+    row!(
+        InstanceConfigDeleteLogs,
+        "config",
+        "&name=purge_log_files",
+        ACCEPTED,
+        instance_config.delete_logs()
     ),
 ];
 

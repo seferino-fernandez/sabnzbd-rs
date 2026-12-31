@@ -9,10 +9,7 @@
 //! and `check_apikey` returns `_MSG_APIKEY_REQUIRED` or `_MSG_APIKEY_INCORRECT`.
 //! The latter function translates the separately logged diagnostic.
 
-use sabnzbd_core::{
-    Credential, Error, InstanceConfigQuery, SabnzbdClient, Section, ServerTest, SettingValue,
-    StatusOptions, WarningLevel,
-};
+use sabnzbd_core::{Credential, Error, SabnzbdClient, ServerTest, StatusOptions, WarningLevel};
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
 async fn reply(body: &'static str) -> Result<(MockServer, SabnzbdClient), Error> {
@@ -113,34 +110,4 @@ async fn non_english_server_test_returns_a_failed_outcome_with_its_message() {
         .unwrap();
     assert!(!outcome.passed);
     assert_eq!(outcome.message.as_deref(), Some("服务器需要用户名与密码。"));
-}
-
-/// At 5.1.3 `sabnzbd/misc.py::convert_sorter_settings` gives migrated series,
-/// date and movie sorters translated names. `sabnzbd/config.py::get_dconfig`
-/// returns the stored names.
-#[tokio::test]
-async fn non_english_config_preserves_the_migrated_sorter_name() {
-    let (_server, client) = reply(include_str!("hand-written/sorters-zh-CN.json"))
-        .await
-        .unwrap();
-    let query = InstanceConfigQuery::new().section(Section::Sorters);
-    let config = client.instance_config().get(&query).await.unwrap();
-    assert_eq!(config.sorters.unwrap()[0].name, "TV 排序");
-}
-
-/// At 5.1.3 `sabnzbd/config.py::get_dconfig` returns the stored `misc.language`
-/// code used by `sabnzbd/cfg.py::guard_language` to select the catalog.
-#[tokio::test]
-async fn non_english_config_preserves_the_language_code() {
-    let (_server, client) = reply(include_str!("hand-written/language-zh-CN.json"))
-        .await
-        .unwrap();
-    let query = InstanceConfigQuery::new()
-        .section(Section::Misc)
-        .name("language");
-    let config = client.instance_config().get(&query).await.unwrap();
-    assert_eq!(
-        config.misc.unwrap().get("language"),
-        Some(&SettingValue::Text("zh_CN".into()))
-    );
 }

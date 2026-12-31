@@ -248,8 +248,208 @@ change_builder! {
 
 #[cfg(test)]
 mod tests {
-    use super::SorterChanges;
-    use crate::form::FormParams;
+    use super::*;
+    use crate::input::ScriptName;
+    use crate::{Secret, ServerQuota};
+
+    #[test]
+    fn server_changes_send_only_what_was_set() {
+        let mut form = FormParams::new();
+        ServerChanges::new().append(&mut form);
+        assert_eq!(form.text_pairs(), []);
+        ServerChanges::new()
+            .display_name("Backup")
+            .host("news.test")
+            .port(563)
+            .timeout(ServerTimeout::from_seconds(60))
+            .username("user")
+            .password(Secret::from("pw").try_into().unwrap())
+            .connections(4)
+            .tls(true)
+            .certificate_verification(CertificateVerification::Strict)
+            .tls_ciphers("")
+            .enabled(false)
+            .required(false)
+            .optional(false)
+            .articles_per_request(2)
+            .retention(Duration::from_hours(72_000).try_into().unwrap())
+            .account_expiration_date("")
+            .quota(ServerQuota::new("100G").unwrap())
+            .priority(2)
+            .notes("")
+            .append(&mut form);
+        assert_eq!(
+            form.text_pairs(),
+            [
+                ("displayname", "Backup"),
+                ("host", "news.test"),
+                ("port", "563"),
+                ("timeout", "60"),
+                ("username", "user"),
+                ("password", "pw"),
+                ("connections", "4"),
+                ("ssl", "1"),
+                ("ssl_verify", "3"),
+                ("ssl_ciphers", ""),
+                ("enable", "0"),
+                ("required", "0"),
+                ("optional", "0"),
+                ("pipelining_requests", "2"),
+                ("retention", "3000"),
+                ("expire_date", ""),
+                ("quota", "100G"),
+                ("priority", "2"),
+                ("notes", ""),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_last_quota_change_wins() {
+        let quota = || ServerQuota::from(1024);
+        for (changes, sent) in [
+            (ServerChanges::new().remove_quota().quota(quota()), "1024"),
+            (ServerChanges::new().quota(quota()).remove_quota(), ""),
+        ] {
+            let mut form = FormParams::new();
+            changes.append(&mut form);
+            assert_eq!(form.text_pairs(), [("quota", sent)]);
+        }
+    }
+
+    #[test]
+    fn a_stored_quota_is_sent_back_only_when_it_has_an_amount() {
+        let changes = |text: &str| ServerChanges::new().quota(ServerQuota::stored(text.into()));
+        for text in ["0", ".5T", "up to 5 M"] {
+            let mut form = FormParams::new();
+            changes(text).check_quota().unwrap();
+            changes(text).append(&mut form);
+            assert_eq!(form.text_pairs(), [("quota", text)]);
+        }
+        for text in ["unlimited", "-1"] {
+            assert_eq!(
+                changes(text).check_quota().unwrap_err().message(),
+                "expected a leading number representable in bytes"
+            );
+        }
+        ServerChanges::new().remove_quota().check_quota().unwrap();
+    }
+
+    #[test]
+    fn a_timeout_has_whole_seconds_and_a_retention_whole_days() {
+        assert_eq!(
+            ServerTimeout::try_from(Duration::from_secs(60)).unwrap(),
+            ServerTimeout::from_seconds(60)
+        );
+        let timeout = ServerTimeout::try_from(Duration::from_millis(1)).unwrap_err();
+        assert_eq!(timeout.message(), "expected whole seconds");
+        let retention = ServerRetention::try_from(Duration::from_secs(1)).unwrap_err();
+        assert_eq!(retention.message(), "expected whole days");
+    }
+
+    #[test]
+    fn a_server_password_may_be_cleared_but_not_masked() {
+        let password = |text| ServerPassword::try_from(Secret::from(text));
+        assert_eq!(password("").unwrap().credential_value(), "");
+        assert_eq!(
+            password("***").unwrap_err().message(),
+            "an all-asterisk password cannot be used"
+        );
+        let withheld: Secret = serde_json::from_str(r#""**********""#).unwrap();
+        assert_eq!(
+            ServerPassword::try_from(withheld).unwrap_err().message(),
+            "expected an available secret"
+        );
+    }
+
+    #[test]
+    fn category_changes_repeat_the_key_for_each_indexer_category() {
+        let mut form = FormParams::new();
+        CategoryChanges::new()
+            .order(0)
+            .post_processing_level(PostProcessingLevel::Unpack)
+            .script(ScriptChoice::Named(ScriptName::new("ok.sh").unwrap()))
+            .priority(Priority::High)
+            .folder("Anime")
+            .indexer_categories(vec!["Anime*".into(), "TV > Anime".into()])
+            .append(&mut form);
+        assert_eq!(
+            form.text_pairs(),
+            [
+                ("order", "0"),
+                ("pp", "2"),
+                ("script", "ok.sh"),
+                ("priority", "1"),
+                ("dir", "Anime"),
+                ("newzbin", "Anime*"),
+                ("newzbin", "TV > Anime"),
+            ]
+        );
+    }
+
+    #[test]
+    fn rss_feed_changes_repeat_the_key_for_each_url() {
+        let mut form = FormParams::new();
+        RssFeedChanges::new()
+            .urls(vec![
+                "https://a.test/?key=1".into(),
+                "https://b.test".into(),
+            ])
+            .category(CategoryName::DEFAULT)
+            .post_processing_level(PostProcessingLevel::Delete)
+            .script(ScriptChoice::NoScript)
+            .priority(Priority::Low)
+            .enabled(false)
+            .append(&mut form);
+        assert_eq!(
+            form.text_pairs(),
+            [
+                ("uri", "https://a.test/?key=1"),
+                ("uri", "https://b.test"),
+                ("cat", "*"),
+                ("pp", "3"),
+                ("script", "None"),
+                ("priority", "-1"),
+                ("enable", "0"),
+            ]
+        );
+    }
+
+    #[test]
+    fn sorter_changes_send_job_types_as_numbers() {
+        let mut form = FormParams::new();
+        SorterChanges::new()
+            .order(0)
+            .min_size_bytes(52_428_800)
+            .multipart_label("")
+            .sort_string("%sn")
+            .categories(vec![CategoryName::named("tv").unwrap()])
+            .job_types(vec![
+                SorterJobType::All,
+                SorterJobType::Tv,
+                SorterJobType::Date,
+                SorterJobType::Movie,
+                SorterJobType::Unknown,
+            ])
+            .active(true)
+            .append(&mut form);
+        assert_eq!(
+            form.text_pairs(),
+            [
+                ("order", "0"),
+                ("min_size", "52428800"),
+                ("multipart_label", ""),
+                ("sort_string", "%sn"),
+                ("sort_cats", "tv"),
+                ("sort_type", "0"),
+                ("sort_type", "1"),
+                ("sort_type", "2"),
+                ("sort_type", "3"),
+                ("sort_type", "4"),
+                ("is_active", "1"),
+            ]
+        );
+    }
 
     #[test]
     fn an_empty_job_type_list_is_sent_as_all() {
@@ -258,12 +458,6 @@ mod tests {
             .categories(vec![])
             .job_types(vec![])
             .append(&mut form);
-        assert_eq!(
-            form.pairs(),
-            &[
-                ("sort_cats", String::new()),
-                ("sort_type", String::from("0"))
-            ]
-        );
+        assert_eq!(form.text_pairs(), [("sort_cats", ""), ("sort_type", "0")]);
     }
 }

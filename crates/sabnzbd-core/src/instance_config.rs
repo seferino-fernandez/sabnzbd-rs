@@ -772,3 +772,125 @@ impl InstanceConfigHandle<'_> {
             .await
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_query_sends_the_section_and_the_name() {
+        assert_eq!(InstanceConfigQuery::new().form().unwrap().text_pairs(), []);
+        let whole_section = InstanceConfigQuery::new().section(Section::Rss);
+        assert_eq!(
+            whole_section.form().unwrap().text_pairs(),
+            [("section", "rss")]
+        );
+        for (section, name) in [(Section::Misc, "api_key"), (Section::Servers, "any name")] {
+            let query = InstanceConfigQuery::new().section(section).name(name);
+            assert_eq!(
+                query.form().unwrap().text_pairs(),
+                [("section", section.as_str()), ("keyword", name)]
+            );
+        }
+    }
+
+    #[test]
+    fn a_query_with_an_unusable_name_is_refused() {
+        let query = InstanceConfigQuery::new();
+        for (refused, rule) in [
+            (query.clone().name("port"), "a name requires a section"),
+            (
+                query.clone().section(Section::Misc).name(" "),
+                "expected nonblank text",
+            ),
+            (
+                query.clone().section(Section::Servers).name(" "),
+                "expected nonblank text",
+            ),
+        ] {
+            assert!(matches!(
+                refused.form(),
+                Err(Error::InvalidInput(refusal)) if refusal.message() == rule
+            ));
+        }
+        for (section, name) in [(Section::Logging, "port"), (Section::Misc, "unknown")] {
+            assert!(matches!(
+                query.clone().section(section).name(name).form(),
+                Err(Error::NotFound {
+                    what: NotFoundKind::Setting
+                })
+            ));
+        }
+    }
+
+    #[test]
+    fn only_a_category_is_looked_up_again_in_lowercase() {
+        let query = |section, name: &str| InstanceConfigQuery::new().section(section).name(name);
+        assert_eq!(
+            query(Section::Categories, "TV").in_lowercase(),
+            Some(query(Section::Categories, "tv"))
+        );
+        assert_eq!(query(Section::Categories, "tv").in_lowercase(), None);
+        assert_eq!(query(Section::Servers, "TV").in_lowercase(), None);
+    }
+
+    #[test]
+    fn a_category_is_saved_and_deleted_under_its_lowercase_name() {
+        let name = ConfigEntryName::new("AniME").unwrap();
+        assert_eq!(
+            named_form(Section::Categories, "keyword", &name).text_pairs(),
+            [("section", "categories"), ("keyword", "anime")]
+        );
+        assert_eq!(
+            named_form(Section::Servers, "name", &name).text_pairs(),
+            [("section", "servers"), ("name", "AniME")]
+        );
+    }
+
+    #[test]
+    fn an_entry_name_has_no_brackets_and_the_default_category_stays() {
+        for name in ["", "   ", "a[b", "a]b"] {
+            assert_eq!(
+                ConfigEntryName::new(name).unwrap_err().message(),
+                "expected a nonblank name without square brackets"
+            );
+        }
+        // SABnzbd accepts this deletion, then resets the built-in categories on the next read.
+        let default = RemovableCategory::try_from(ConfigEntryName::new("*").unwrap());
+        assert_eq!(
+            default.unwrap_err().message(),
+            "the default category cannot be deleted"
+        );
+    }
+
+    #[test]
+    fn a_named_object_is_not_written_as_a_setting() {
+        for (section, method) in [
+            (Section::Servers, "save_server"),
+            (Section::Categories, "save_category"),
+            (Section::Rss, "save_rss_feed"),
+            (Section::Sorters, "save_sorter"),
+        ] {
+            assert!(matches!(
+                WritableSetting::new(section, "item"),
+                Err(Error::InvalidInput(refusal))
+                    if refusal.message() == format!("use {method} for this section")
+            ));
+        }
+    }
+
+    #[test]
+    fn every_setting_to_reset_must_be_writable() {
+        MiscSettings::new(["history_limit", "bandwidth_max"]).unwrap_or_else(|error| {
+            panic!("{error}");
+        });
+        assert!(matches!(
+            MiscSettings::new(["history_limit", "inet_exposure"]),
+            Err(Error::InvalidInput(_))
+        ));
+        assert!(matches!(
+            MiscSettings::new(["history_limit", "bogus"]),
+            Err(Error::NotFound { .. })
+        ));
+    }
+}

@@ -375,4 +375,62 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn only_these_calls_leave_the_instance_unchanged() {
+        let calls = Call::ALL.iter().copied().filter(|call| call.is_read());
+        let expected = [
+            Call::Version,
+            Call::CheckCredential,
+            Call::QueueList,
+            Call::QueueFiles,
+            Call::HistoryList,
+            Call::HistoryListIfChanged,
+            Call::InstanceStatus,
+            Call::InstanceWarnings,
+            Call::InstanceLog,
+            Call::InstanceCategories,
+            Call::InstanceScripts,
+            Call::InstanceTranslate,
+            Call::InstanceConfigGet,
+            Call::ServersStatistics,
+            Call::ServersTest,
+        ];
+        assert_eq!(calls.collect::<Vec<_>>(), expected);
+    }
+
+    #[test]
+    fn these_calls_can_lose_data_or_access() {
+        let calls = Call::ALL.iter().copied().filter(|call| call.is_dangerous());
+        let expected = [
+            Call::QueueSetOnFinishAction,
+            Call::QueueDelete,
+            Call::QueueDeleteAll,
+            Call::QueueDeleteFiles,
+            Call::HistoryDelete,
+            Call::HistoryDeleteAll,
+            Call::HistoryArchive,
+            Call::HistoryArchiveAll,
+            Call::HistoryMarkCompleted,
+            Call::InstanceShutDown,
+            Call::InstanceRestart,
+            Call::InstanceRestartAndRepairQueue,
+            Call::InstanceConfigSet,
+            Call::InstanceConfigSaveServer,
+            Call::InstanceConfigSaveCategory,
+            Call::InstanceConfigSaveRssFeed,
+            Call::InstanceConfigSaveSorter,
+            Call::InstanceConfigDeleteServer,
+            Call::InstanceConfigDeleteCategory,
+            Call::InstanceConfigDeleteRssFeed,
+            Call::InstanceConfigDeleteSorter,
+            Call::InstanceConfigResetToDefault,
+            Call::InstanceConfigRegenerateApiKey,
+            Call::InstanceConfigRegenerateNzbKey,
+            Call::InstanceConfigRegenerateCertificates,
+            Call::OrphanedJobsDelete,
+            Call::OrphanedJobsDeleteAll,
+        ];
+        assert_eq!(calls.collect::<Vec<_>>(), expected);
+    }
 }

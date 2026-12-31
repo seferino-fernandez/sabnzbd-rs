@@ -136,3 +136,40 @@ pub(super) mod fields {
         Ok(QuotaFields::deserialize(deserializer)?.quota)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ServerQuota;
+
+    #[test]
+    fn a_quota_keeps_its_spelling_and_cuts_off_part_of_a_byte() {
+        for (text, bytes) in [
+            ("  1.999 kBytes ", 2046),
+            ("2m", 2 << 20),
+            ("3 G", 3 << 30),
+            ("4T", 4 << 40),
+            ("5p", 5 << 50),
+            ("17.9 anything", 17),
+            ("0", 0),
+        ] {
+            let quota = ServerQuota::new(text).unwrap();
+            assert_eq!((quota.as_str(), quota.bytes()), (text, bytes));
+            assert_eq!(serde_json::to_value(&quota).unwrap(), text);
+        }
+        let largest = ServerQuota::new(u64::MAX.to_string()).unwrap();
+        assert_eq!(ServerQuota::from(u64::MAX), largest);
+    }
+
+    #[test]
+    fn a_new_quota_needs_an_amount_but_a_stored_one_may_have_none() {
+        for text in ["", "   ", "about 100G", "-100", "unlimited"] {
+            assert_eq!(
+                ServerQuota::new(text).unwrap_err().message(),
+                "expected a leading number representable in bytes"
+            );
+            let stored = serde_json::from_value::<ServerQuota>(text.into()).unwrap();
+            assert_eq!(stored.as_str(), text);
+        }
+        assert_eq!(ServerQuota::stored("unlimited".into()).bytes(), 0);
+    }
+}
