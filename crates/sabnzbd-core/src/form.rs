@@ -101,6 +101,15 @@ impl FormParams {
     }
 }
 
+#[cfg(test)]
+impl FormParams {
+    /// The pairs as borrowed text, so a test can compare them with literals.
+    pub(crate) fn text_pairs(&self) -> Vec<(&str, &str)> {
+        let pairs = self.0.iter();
+        pairs.map(|(name, value)| (*name, value.as_str())).collect()
+    }
+}
+
 impl<T: FormValue + ?Sized> FormValue for &T {
     fn append_to(&self, key: &'static str, form: &mut FormParams) {
         (*self).append_to(key, form);

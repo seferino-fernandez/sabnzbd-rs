@@ -452,14 +452,9 @@ mod tests {
     use crate::input::{CategoryName, ScriptChoice};
     use std::sync::Arc;
 
-    fn pairs(form: &FormParams) -> Vec<(&str, &str)> {
-        let pairs = form.pairs().iter();
-        pairs.map(|(name, value)| (*name, value.as_str())).collect()
-    }
-
     #[test]
     fn a_queue_query_sends_only_the_filters_that_are_set() {
-        assert_eq!(pairs(&QueueQuery::new().form()), []);
+        assert_eq!(QueueQuery::new().form().text_pairs(), []);
         let query = QueueQuery::new()
             .search("show")
             .categories([CategoryFilter::new("TV").unwrap()])
@@ -468,7 +463,7 @@ mod tests {
             .start(1)
             .limit(NonZeroU32::MIN);
         assert_eq!(
-            pairs(&query.form()),
+            query.form().text_pairs(),
             [
                 ("search", "show"),
                 ("cat", "TV,tv"),
@@ -482,7 +477,7 @@ mod tests {
 
     #[test]
     fn add_options_send_only_the_overrides_that_are_set() {
-        assert_eq!(pairs(&AddOptions::new().form()), []);
+        assert_eq!(AddOptions::new().form().text_pairs(), []);
         let options = AddOptions::new()
             .name("Rig.Show")
             .password("pass+word&")
@@ -491,7 +486,7 @@ mod tests {
             .priority(Priority::High)
             .post_processing_level(PostProcessingLevel::Repair);
         assert_eq!(
-            pairs(&options.form()),
+            options.form().text_pairs(),
             [
                 ("nzbname", "Rig.Show"),
                 ("password", "pass+word&"),
@@ -506,9 +501,9 @@ mod tests {
     #[test]
     fn the_last_of_priority_and_paused_wins() {
         let paused = AddOptions::new().priority(Priority::High).paused();
-        assert_eq!(pairs(&paused.form()), [("priority", "-2")]);
+        assert_eq!(paused.form().text_pairs(), [("priority", "-2")]);
         let high = AddOptions::new().paused().priority(Priority::High);
-        assert_eq!(pairs(&high.form()), [("priority", "1")]);
+        assert_eq!(high.form().text_pairs(), [("priority", "1")]);
     }
 
     #[test]

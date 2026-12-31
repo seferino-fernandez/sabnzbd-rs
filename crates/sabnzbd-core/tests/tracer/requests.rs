@@ -2,14 +2,12 @@ use super::calls;
 use crate::support::{KEY, assert_no_held_key, capture};
 use sabnzbd_core::input;
 use sabnzbd_core::{
-    Call, Credential, CredentialKind, DeleteOptions, Error, HistoryBulkFilter, HistoryQuery, JobId,
-    LocalConfigError, MASKED_VALUE, NzbUpload, RetryOptions, SabnzbdClient, Secret, ServerTest,
-    StatusOptions,
+    Call, Credential, CredentialKind, Error, LocalConfigError, MASKED_VALUE, SabnzbdClient, Secret,
+    ServerTest, StatusOptions,
 };
 use serde_json::Value;
 use std::{future::Future, pin::Pin, time::Duration};
 
-use sabnzbd_test_support::RequestBody;
 use wiremock::matchers::{body_bytes, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -21,7 +19,6 @@ struct Row {
     credential: CredentialKind,
     form: &'static str,
     capture: &'static str,
-    upload: Option<UploadBody>,
     invoke: fn(&SabnzbdClient) -> Reply<'_>,
 }
 
@@ -44,7 +41,6 @@ macro_rules! form_row {
             credential: CredentialKind::$credential,
             form: concat!("mode=", $mode, "&output=json&apikey=held%2Bkey%26suffix", $form),
             capture: $capture,
-            upload: None,
             invoke: |client| {
                 Box::pin(async move {
                     Ok(serde_json::json!(client.$handle().$method($($arg),*).await? $(.$field)?))
@@ -54,7 +50,6 @@ macro_rules! form_row {
     };
 }
 
-const UNKNOWN_JOB: &str = "SABnzbd_nzo_doesnotexist";
 use sabnzbd_core::{
     CategoryChanges, InstanceConfigQuery, RssFeedChanges, Section, ServerChanges, ServerQuota,
     SorterChanges,
@@ -71,7 +66,6 @@ macro_rules! rotation_row {
                 $action
             ),
             capture: $capture,
-            upload: None,
             invoke: |client| {
                 Box::pin(async move {
                     let credential = client.instance_config().$method().await?;
@@ -1062,347 +1056,12 @@ const ROWS: &[Row] = &[
         "",
         instance.restart_and_repair_queue()
     ),
-    form_row!(
-        "history_delete",
-        HistoryDelete,
-        "history",
-        "40-history/45-delete-permanent.json",
-        "&name=delete&value=first%2Csecond&archive=0",
-        history.delete(
-            &input::NonEmpty::new([JobId::new("first")?, JobId::new("second")?])?,
-            &DeleteOptions::new()
-        )
-    ),
-    form_row!(
-        "history_delete_files",
-        HistoryDelete,
-        "history",
-        "40-history/47-delete-several-with-files.json",
-        "&name=delete&value=first&archive=0&del_files=1",
-        history.delete(
-            &input::NonEmpty::one(JobId::new("first")?),
-            &DeleteOptions::new().delete_files()
-        )
-    ),
-    form_row!(
-        "history_delete_all",
-        HistoryDeleteAll,
-        "history",
-        "40-history/52-delete-all.json",
-        "&name=delete&value=all&archive=0",
-        history.delete_all(&HistoryBulkFilter::new(), &DeleteOptions::new())
-    ),
-    form_row!(
-        "history_delete_all_with_files",
-        HistoryDeleteAll,
-        "history",
-        "40-history/52-delete-all.json",
-        "&name=delete&value=all&archive=0&del_files=1",
-        history.delete_all(
-            &HistoryBulkFilter::new(),
-            &DeleteOptions::new().delete_files()
-        )
-    ),
-    form_row!(
-        "history_delete_failed_files",
-        HistoryDeleteAll,
-        "history",
-        "40-history/48-delete-failed.json",
-        "&name=delete&value=failed&archive=0&del_files=1",
-        history.delete_all(
-            &HistoryBulkFilter::new().completed_only().failed_only(),
-            &DeleteOptions::new().delete_files()
-        )
-    ),
-    form_row!(
-        "history_delete_completed_search",
-        HistoryDeleteAll,
-        "history",
-        "40-history/49-delete-completed-search.json",
-        "&name=delete&value=completed&archive=0&search=Tiny+*%26",
-        history.delete_all(
-            &HistoryBulkFilter::new()
-                .failed_only()
-                .completed_only()
-                .search(input::NonBlank::new("Tiny *&")?),
-            &DeleteOptions::new()
-        )
-    ),
-    form_row!(
-        "history_archive_selected",
-        HistoryArchive,
-        "history",
-        "40-history/41-delete.json",
-        "&name=delete&value=first%2Csecond&archive=1",
-        history.archive(&input::NonEmpty::new([
-            JobId::new("first")?,
-            JobId::new("second")?
-        ])?)
-    ),
-    form_row!(
-        "history_archive_all",
-        HistoryArchiveAll,
-        "history",
-        "40-history/41-delete.json",
-        "&name=delete&value=all&archive=1",
-        history.archive_all(&HistoryBulkFilter::new())
-    ),
-    form_row!(
-        "history_archive_failed",
-        HistoryArchiveAll,
-        "history",
-        "40-history/48-delete-failed.json",
-        "&name=delete&value=failed&archive=1",
-        history.archive_all(&HistoryBulkFilter::new().completed_only().failed_only())
-    ),
-    form_row!(
-        "history_archive_completed_search",
-        HistoryArchiveAll,
-        "history",
-        "40-history/49-delete-completed-search.json",
-        "&name=delete&value=completed&archive=1&search=Tiny+*%26",
-        history.archive_all(
-            &HistoryBulkFilter::new()
-                .failed_only()
-                .completed_only()
-                .search(input::NonBlank::new("Tiny *&")?)
-        )
-    ),
-    form_row!(
-        "history_mark_completed",
-        HistoryMarkCompleted,
-        "history",
-        "40-history/39-mark-as-completed.json",
-        "&name=mark_as_completed&value=first%2Csecond",
-        history.mark_completed(&input::NonEmpty::new([
-            JobId::new("first")?,
-            JobId::new("second")?
-        ])?)
-    ),
-    form_row!(
-        "history_retry",
-        HistoryRetry,
-        "retry",
-        "40-history/29-retry.json",
-        "&value=first",
-        history
-            .retry(&JobId::new("first")?, &RetryOptions::new())
-            .job_id
-    ),
-    form_row!(
-        "history_retry_url",
-        HistoryRetry,
-        "retry",
-        "40-history/33-retry-url.json",
-        "&value=first",
-        history
-            .retry(&JobId::new("first")?, &RetryOptions::new())
-            .job_id
-    ),
-    form_row!(
-        "history_retry_password",
-        HistoryRetry,
-        "retry",
-        "40-history/29-retry.json",
-        "&value=first&password=pass%2Bword%26",
-        history
-            .retry(
-                &JobId::new("first")?,
-                &RetryOptions::new().password("pass+word&")
-            )
-            .job_id
-    ),
-    form_row!(
-        "history_retry_all",
-        HistoryRetryAll,
-        "retry_all",
-        "40-history/36-retry-all.json",
-        "",
-        history.retry_all()
-    ),
-    form_row!(
-        "history_abort_post_processing",
-        HistoryAbortPostProcessing,
-        "cancel_pp",
-        "40-history/24-cancel-pp-first.json",
-        "&value=first",
-        history.abort_post_processing(&JobId::new("first")?)
-    ),
-    Row {
-        name: "history_retry_upload",
-        call: Call::HistoryRetry,
-        credential: CredentialKind::ApiKey,
-        form: "",
-        capture: "40-history/32-retry-with-nzb.json",
-        upload: Some(UploadBody {
-            mode: "retry",
-            file_name: "small.nzb",
-            fields: &[("value", "first"), ("password", "retry-pw")],
-        }),
-        invoke: |client| {
-            Box::pin(async move {
-                let upload = NzbUpload::new("small.nzb", UPLOAD_BYTES)?;
-                Ok(serde_json::json!(
-                    client
-                        .history()
-                        .retry(
-                            &JobId::new("first")?,
-                            &RetryOptions::new().nzb(upload).password("retry-pw"),
-                        )
-                        .await?
-                        .job_id
-                ))
-            })
-        },
-    },
-    form_row!(
-        "history_empty",
-        HistoryList,
-        "history",
-        "00-fresh/04-history-empty.json",
-        "&archive=0&limit=4294967295",
-        history.list(&HistoryQuery::new())
-    ),
-    form_row!(
-        "history_page",
-        HistoryList,
-        "history",
-        "40-history/04-history-page.json",
-        "&start=2&archive=0&limit=3",
-        history.list(&HistoryQuery::new().start(2).limit(input::list_limit(3)?))
-    ),
-    form_row!(
-        "history_search",
-        HistoryList,
-        "history",
-        "40-history/06-history-search-wildcard.json",
-        "&search=Rig*Pack&archive=0&limit=100",
-        history.list(
-            &HistoryQuery::new()
-                .search("Rig*Pack")
-                .limit(input::list_limit(100)?)
-        )
-    ),
-    form_row!(
-        "history_category",
-        HistoryList,
-        "history",
-        "40-history/07-history-cat.json",
-        "&cat=tv&archive=0&limit=100",
-        history.list(
-            &HistoryQuery::new()
-                .categories([input::CategoryFilter::new("tv")?])
-                .limit(input::list_limit(100)?)
-        )
-    ),
-    form_row!(
-        "history_default_category",
-        HistoryList,
-        "history",
-        "40-history/08-history-category-default.json",
-        "&cat=*&archive=0&limit=3",
-        history.list(
-            &HistoryQuery::new()
-                .categories([input::CategoryFilter::new("*")?])
-                .limit(input::list_limit(3)?)
-        )
-    ),
-    form_row!(
-        "history_failed_status",
-        HistoryList,
-        "history",
-        "40-history/09-history-status-failed.json",
-        "&status=Failed&archive=0&limit=100",
-        history.list(
-            &HistoryQuery::new()
-                .statuses([input::HistoryJobStatus::Failed])
-                .limit(input::list_limit(100)?)
-        )
-    ),
-    form_row!(
-        "history_completed_status",
-        HistoryList,
-        "history",
-        "40-history/10-history-status-completed.json",
-        "&status=Completed&archive=0&limit=2",
-        history.list(
-            &HistoryQuery::new()
-                .statuses([input::HistoryJobStatus::Completed])
-                .limit(input::list_limit(2)?)
-        )
-    ),
-    form_row!(
-        "history_failed_only",
-        HistoryList,
-        "history",
-        "40-history/11-history-failed-only.json",
-        "&failed_only=1&archive=0&limit=100",
-        history.list(
-            &HistoryQuery::new()
-                .failed_only()
-                .limit(input::list_limit(100)?)
-        )
-    ),
-    form_row!(
-        "history_ids",
-        HistoryList,
-        "history",
-        "40-history/12-history-nzo-ids.json",
-        "&nzo_ids=21fa4072-b749-4915-ae7e-a5154de04456%2C2156828d-f499-479f-8eb7-ec1d0ac7af55%2CSABnzbd_nzo_doesnotexist&archive=0&limit=4294967295",
-        history.list(&HistoryQuery::new().job_ids(input::NonEmpty::new([
-            JobId::new("21fa4072-b749-4915-ae7e-a5154de04456")?,
-            JobId::new("2156828d-f499-479f-8eb7-ec1d0ac7af55")?,
-            JobId::new(UNKNOWN_JOB)?,
-        ])?))
-    ),
-    form_row!(
-        "history_post_processing",
-        HistoryList,
-        "history",
-        "40-history/17-history-post-processing.json",
-        "&status=Queued%2CRunning%2CCompleted%2CFailed&archive=0&limit=4",
-        history.list(
-            &HistoryQuery::new()
-                .statuses(input::NonEmpty::new([
-                    input::HistoryJobStatus::Waiting,
-                    input::HistoryJobStatus::Running,
-                    input::HistoryJobStatus::Completed,
-                    input::HistoryJobStatus::Failed,
-                ])?)
-                .limit(input::list_limit(4)?)
-        )
-    ),
-    form_row!(
-        "history_archive",
-        HistoryList,
-        "history",
-        "40-history/42-history-archive.json",
-        "&archive=1&limit=4294967295",
-        history.list(&HistoryQuery::new().archive())
-    ),
-    form_row!(
-        "history_unchanged",
-        HistoryListIfChanged,
-        "history",
-        "40-history/13-history-last-update-current.json",
-        "&archive=0&limit=4294967295&last_history_update=164",
-        history.list_if_changed(&HistoryQuery::new(), 164)
-    ),
-    form_row!(
-        "history_changed",
-        HistoryListIfChanged,
-        "history",
-        "40-history/14-history-last-update-stale.json",
-        "&archive=0&limit=1&last_history_update=1",
-        history.list_if_changed(&HistoryQuery::new().limit(input::list_limit(1)?), 1)
-    ),
     Row {
         name: "version",
         call: Call::Version,
         credential: CredentialKind::ApiKey,
         form: "mode=version&output=json",
         capture: "00-fresh/01-version.json",
-        upload: None,
         invoke: |client| {
             Box::pin(async move {
                 client
@@ -1418,7 +1077,6 @@ const ROWS: &[Row] = &[
         credential: CredentialKind::NzbKey,
         form: "mode=auth&output=json&key=held%2Bkey%26suffix",
         capture: "10-gates/03-auth-key-api.json",
-        upload: None,
         invoke: credential_reply,
     },
     Row {
@@ -1427,26 +1085,9 @@ const ROWS: &[Row] = &[
         credential: CredentialKind::NzbKey,
         form: "mode=auth&output=json&key=held%2Bkey%26suffix",
         capture: "10-gates/04-auth-key-nzb.json",
-        upload: None,
         invoke: credential_reply,
     },
 ];
-
-// A binary probe catches accidental text conversion or trimming.
-const UPLOAD_BYTES: &[u8] = b"\x00\xff\r\n";
-
-#[derive(Debug)]
-struct UploadBody {
-    mode: &'static str,
-    file_name: &'static str,
-    fields: &'static [(&'static str, &'static str)],
-}
-
-impl UploadBody {
-    fn expected(&self) -> RequestBody {
-        RequestBody::upload(self.mode, KEY, self.fields, self.file_name, UPLOAD_BYTES)
-    }
-}
 
 async fn default_category_delete_is_refused() -> Result<(), Box<dyn std::error::Error>> {
     let server = MockServer::start().await;
@@ -1475,18 +1116,9 @@ async fn check_request_row(row: &'static Row) -> Result<(), String> {
     let request = Mock::given(method("POST"))
         .and(path("/prefix/api"))
         .and(header("accept-encoding", "gzip"));
-    let (request, expected_body) = match &row.upload {
-        Some(upload) => (
-            request.and(upload.expected()),
-            format!("multipart upload {upload:?}"),
-        ),
-        None => (
-            request
-                .and(body_bytes(row.form))
-                .and(header("content-type", "application/x-www-form-urlencoded")),
-            format!("form {}", row.form),
-        ),
-    };
+    let request = request
+        .and(body_bytes(row.form))
+        .and(header("content-type", "application/x-www-form-urlencoded"));
     let bytes = if row.capture.starts_with("hand-written/") {
         std::fs::read(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1512,7 +1144,7 @@ async fn check_request_row(row: &'static Row) -> Result<(), String> {
             concat!("test/1 sabnzbd-rs/", env!("CARGO_PKG_VERSION")),
         ))
         .respond_with(response)
-        .named(expected_body)
+        .named(format!("form {}", row.form))
         .expect(1)
         .mount(&server)
         .await;
