@@ -201,20 +201,8 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
                 "run sabnzbd version, which needs no key; if that is refused too, SABnzbd is refusing your address or host name",
             ),
         ),
-        Error::Unsupported {
-            call: Call::HistoryScriptLog,
-            ..
-        } => (
-            Status::Failure,
-            Some("script logs need SABnzbd 5.2 or later"),
-        ),
-        Error::Unsupported {
-            call:
-                Call::InstanceConfigSaveIndexer | Call::InstanceConfigDeleteIndexer | Call::IndexersTest,
-            ..
-        } => (Status::Failure, Some("indexers need SABnzbd 5.2 or later")),
+        Error::Unsupported { call, .. } => (Status::Failure, newer_version_hint(*call)),
         Error::InstanceFailure(_)
-        | Error::Unsupported { .. }
         | Error::InstanceConfigLocked
         | Error::NotFound { .. }
         | Error::LocalConfig(_)
@@ -235,6 +223,22 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
             None,
         ),
     }
+}
+
+/// The version a command needs, for the calls that `SABnzbd` 5.1 does not have.
+fn newer_version_hint(call: Call) -> Option<&'static str> {
+    if call == Call::HistoryScriptLog {
+        return Some("script logs need SABnzbd 5.2 or later");
+    }
+    matches!(
+        call,
+        Call::InstanceConfigSaveIndexer
+            | Call::InstanceConfigDeleteIndexer
+            | Call::IndexersSearch
+            | Call::IndexersCategories
+            | Call::IndexersTest
+    )
+    .then_some("indexers need SABnzbd 5.2 or later")
 }
 
 pub(crate) fn report(error: &CliError, io: &mut Io) -> Status {

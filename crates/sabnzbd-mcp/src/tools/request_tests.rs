@@ -470,6 +470,28 @@ pub(crate) const TOOL_CASES: &[ToolCase] = &[
         EMPTY,
     ),
     case(
+        Call::IndexersSearch,
+        r#"{"text":"show","category_ids":[5000,2040]}"#,
+        "mode=nzbsearch&search=show&cat=5000%2C2040",
+        r#"{"nzbsearch":{"query":"show","total":1,"total_available":7,"results":[{
+            "title":"Show","url":"https://indexer.test/get?apikey=k","baselink":"indexer.test",
+            "size_str":"1 KB","age":"5d","category":"TV > HD","details_url":"","password":true
+        }]}}"#,
+        r#"{"result_count":1,"total_available":7,"results":[{"title":"Show",
+            "nzb_url":"https://indexer.test/get?apikey=k","details_url":null,
+            "indexer_domain":"indexer.test","category":"TV > HD","size_bytes":1024,
+            "age_seconds":432000,"password_protected":true}]}"#,
+    ),
+    case(
+        Call::IndexersCategories,
+        "{}",
+        "mode=nzbsearch&name=caps",
+        r#"{"nzbsearch":{"indexers":[],"categories":[
+            {"id":5000,"name":"TV","subcats":[{"id":5040,"name":"HD"}]}
+        ]}}"#,
+        r#"{"categories":[{"id":5000,"name":"TV","subcategories":[{"id":5040,"name":"HD"}]}]}"#,
+    ),
+    case(
         Call::OrphanedJobsRetry,
         r#"{"folder":"Old job"}"#,
         "mode=status&name=add_orphan&value=Old+job",

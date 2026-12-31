@@ -317,10 +317,12 @@ async fn check_catalogue(
                 "sabnzbd_get_version",
                 "sabnzbd_list_categories",
                 "sabnzbd_list_history",
+                "sabnzbd_list_indexer_categories",
                 "sabnzbd_list_job_files",
                 "sabnzbd_list_queue",
                 "sabnzbd_list_scripts",
                 "sabnzbd_list_warnings",
+                "sabnzbd_search_indexers",
             ]
         );
         return Ok(());

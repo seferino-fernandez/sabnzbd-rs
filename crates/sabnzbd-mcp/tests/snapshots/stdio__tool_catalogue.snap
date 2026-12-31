@@ -965,6 +965,23 @@ expression: list
       "annotations": {
         "destructiveHint": false,
         "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Lists the categories that an indexer search can be limited to, with their IDs. Needs SABnzbd 5.2 or later. The main categories are always the same, and searching for one includes its subcategories. Subcategories come from the enabled indexers, and an indexer that fails adds none.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_list_indexer_categories",
+      "title": "List indexer categories"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
         "readOnlyHint": true
       },
@@ -1575,6 +1592,59 @@ expression: list
       },
       "name": "sabnzbd_scan_watched_folder",
       "title": "Scan watched folder"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Searches every enabled indexer and returns a page of NZBs, newest first, with links that sabnzbd_add_nzb_url accepts and that usually hold the indexer's API key. Needs SABnzbd 5.2 or later. Every call, also one for another page, searches again and counts against the indexers' limits, and each indexer returns at most 100 results. An indexer that fails is left out and only sabnzbd_list_warnings shows it, so an empty page can mean that nothing matched, that no indexer is enabled or that every indexer failed.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "category_ids": {
+            "description": "Category IDs from `sabnzbd_list_indexer_categories`. Omitted, every category is searched. A search needs text or a category.",
+            "items": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum results to return. The default of 50 leaves older results for another page.",
+            "format": "uint",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "start": {
+            "default": 0,
+            "description": "Number of results to skip from the newest, zero by default.",
+            "format": "uint",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Text to search for. Omitted, the indexers return their newest NZBs in the given categories.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "sabnzbd_search_indexers",
+      "title": "Search indexers"
     },
     {
       "annotations": {

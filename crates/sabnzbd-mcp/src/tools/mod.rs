@@ -11,6 +11,7 @@ mod error;
 mod history;
 #[cfg(test)]
 mod history_tests;
+mod indexers;
 mod instance;
 mod instance_config;
 mod job_files;

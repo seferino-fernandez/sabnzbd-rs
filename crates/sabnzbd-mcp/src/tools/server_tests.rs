@@ -260,7 +260,11 @@ fn tool_annotations_are_complete() {
         assert_eq!(hints.idempotent_hint, Some(!non_idempotent));
         let open_world = matches!(
             call,
-            Call::QueueAddUrl | Call::InstanceStatus | Call::InstanceReadRssFeeds
+            Call::QueueAddUrl
+                | Call::InstanceStatus
+                | Call::InstanceReadRssFeeds
+                | Call::IndexersSearch
+                | Call::IndexersCategories
         );
         assert_eq!(hints.open_world_hint, Some(open_world));
     }
@@ -865,10 +869,12 @@ async fn instance_and_orphaned_job_catalogue_in_read_only_mode() {
             "sabnzbd_get_version",
             "sabnzbd_list_categories",
             "sabnzbd_list_history",
+            "sabnzbd_list_indexer_categories",
             "sabnzbd_list_job_files",
             "sabnzbd_list_queue",
             "sabnzbd_list_scripts",
             "sabnzbd_list_warnings",
+            "sabnzbd_search_indexers",
         ]
     );
 }
@@ -934,6 +940,11 @@ fn expected_overflow_guidance() -> HashMap<Call, &'static str> {
             "Narrow the result with section and name.",
         ),
         (Call::ServersStatistics, "Narrow the result with days."),
+        (
+            Call::IndexersSearch,
+            "Narrow the result with limit and start.",
+        ),
+        (Call::IndexersCategories, NO_NARROWING),
         (Call::Version, NO_NARROWING),
         (Call::CheckCredential, NO_NARROWING),
         (Call::InstanceStatus, NO_NARROWING),
@@ -1382,7 +1393,7 @@ fn readme_tool_table_matches_the_registered_tools() {
         .entries()
         .map(|entry| (entry.attr.name.clone(), entry.call))
         .collect();
-    assert_eq!(rows.len(), 52);
+    assert_eq!(rows.len(), 54);
     assert_eq!(listed.len(), rows.len());
     assert_eq!(calls.len(), rows.len());
     let yes_no = |value| if value { "Yes" } else { "No" };

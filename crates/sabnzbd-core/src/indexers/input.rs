@@ -1,5 +1,53 @@
 use crate::form::FormParams;
-use crate::input::{IndexerApiKey, NonBlank};
+use crate::input::{IndexerApiKey, NonBlank, NonEmpty};
+use crate::{Error, InvalidInput};
+
+/// Text and categories to search the indexers for.
+///
+/// [`IndexersHandle::search`](super::IndexersHandle::search) refuses a query that has neither.
+#[derive(Clone, Debug, Default)]
+#[must_use]
+pub struct IndexerSearchQuery {
+    text: Option<NonBlank>,
+    categories: Option<NonEmpty<u32>>,
+}
+
+impl IndexerSearchQuery {
+    /// Creates a query with no text and no categories.
+    pub const fn new() -> Self {
+        Self {
+            text: None,
+            categories: None,
+        }
+    }
+
+    /// Sets the text to search for. Without it, the indexers return their newest NZBs.
+    pub fn text(mut self, text: NonBlank) -> Self {
+        self.text = Some(text);
+        self
+    }
+
+    /// Limits the search to these category IDs. Without them, it covers every category.
+    ///
+    /// [`IndexersHandle::categories`](super::IndexersHandle::categories) returns the IDs.
+    pub fn categories(mut self, ids: NonEmpty<u32>) -> Self {
+        self.categories = Some(ids);
+        self
+    }
+
+    pub(super) fn form(&self) -> Result<FormParams, Error> {
+        if self.text.is_none() && self.categories.is_none() {
+            return Err(InvalidInput::new("a search needs text or a category").into());
+        }
+        let mut form = FormParams::new();
+        form.push_opt("search", self.text.as_ref());
+        if let Some(ids) = &self.categories {
+            let ids: Vec<_> = ids.iter().map(u32::to_string).collect();
+            form.push_raw("cat", ids.join(","));
+        }
+        Ok(form)
+    }
+}
 
 /// Settings for a test of an indexer.
 #[derive(Clone, Debug)]
@@ -56,6 +104,26 @@ mod tests {
 
     fn text(text: &str) -> NonBlank {
         NonBlank::new(text).unwrap()
+    }
+
+    #[test]
+    fn a_search_needs_text_or_a_category() {
+        let query = IndexerSearchQuery::new;
+        let tv = || NonEmpty::new([5000, 5040]).unwrap();
+        for (search, form) in [
+            (query().text(text("my show")), vec![("search", "my show")]),
+            (query().categories(tv()), vec![("cat", "5000,5040")]),
+            (
+                query().categories(tv()).text(text("my show")),
+                vec![("search", "my show"), ("cat", "5000,5040")],
+            ),
+        ] {
+            assert_eq!(search.form().unwrap().text_pairs(), form);
+        }
+        assert_eq!(
+            query().form().unwrap_err().to_string(),
+            "a search needs text or a category"
+        );
     }
 
     #[test]

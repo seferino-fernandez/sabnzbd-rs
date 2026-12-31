@@ -174,6 +174,17 @@ fn public_objects_are_closed_and_only_absent_parts_are_optional() -> Result<(), 
     object::<models::ServerStatistics>(&[])?;
     object::<models::ServerStatistic>(&[])?;
     object::<models::Outcome>(&["message"])?;
+    object::<models::IndexerCategories>(&[])?;
+    object::<models::IndexerCategory>(&[])?;
+    object::<models::IndexerSubcategory>(&[])?;
+    object::<models::IndexerSearchResults>(&[])?;
+    object::<models::IndexerSearchResult>(&[
+        "details_url",
+        "indexer_domain",
+        "category",
+        "size_bytes",
+        "age_seconds",
+    ])?;
     Ok(())
 }
 

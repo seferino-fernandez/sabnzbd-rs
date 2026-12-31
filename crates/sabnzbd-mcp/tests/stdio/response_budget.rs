@@ -8,6 +8,7 @@ use wiremock::MockServer;
 
 const QUEUE: &str = "sabnzbd_list_queue";
 const HISTORY: &str = "sabnzbd_list_history";
+const SEARCH: &str = "sabnzbd_search_indexers";
 const VERSION: &str = "sabnzbd_get_version";
 const KEY: &str = "response-budget-test-credential-longer-than-the-mask";
 const DEFAULT_BUDGET: usize = 65_536;
@@ -78,6 +79,30 @@ async fn default_history_page_fits_in_25000_text_bytes_and_has_budget_guidance()
     let budget = 1_000;
     let oversized = call(&server, Some(budget), HISTORY, json!({})).await?;
     check_overflow(&oversized, size, budget, HISTORY_HINT)
+}
+
+#[tokio::test]
+async fn default_search_page_fits_in_25000_text_bytes() -> anyhow::Result<()> {
+    let hash = "0123456789abcdef0123456789abcdef";
+    let result = json!({
+        "title": "x".repeat(100), "baselink": "indexer.test", "size_str": "12.3 GB",
+        "url": format!("https://api.indexer.test/api?t=get&id={hash}&apikey={hash}"),
+        "details_url": format!("https://indexer.test/details/{hash}"),
+        "age": "1103d", "category": "TV > HD", "password": false
+    });
+    let reply = json!({"nzbsearch": {
+        "query": "x", "results": vec![result; 100], "total": 100, "total_available": 5000
+    }});
+    let server = instance(200, reply.to_string()).await;
+
+    let response = call(&server, None, SEARCH, json!({"text": "x"})).await?;
+    let text = result_text(successful_result(&response)?)?;
+    let page: Value = serde_json::from_str(text)?;
+    let count = page["results"].as_array().map(Vec::len);
+    ensure!(count == Some(50), "expected 50 results, got {count:?}");
+    let size = text.len();
+    ensure!(size <= 25_000, "default search page is {size} bytes");
+    Ok(())
 }
 
 #[tokio::test]

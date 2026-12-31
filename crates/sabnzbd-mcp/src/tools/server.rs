@@ -15,7 +15,8 @@ use sabnzbd_core::{CredentialKind, SabnzbdClient};
 use super::confirm::ConsumedConfirmations;
 use super::registry::{CallContext, ToolRegistry};
 use super::{
-    add, budget, history, instance, instance_config, job_files, orphaned_jobs, queue, servers,
+    add, budget, history, indexers, instance, instance_config, job_files, orphaned_jobs, queue,
+    servers,
 };
 use crate::config::ConfirmDestructive;
 
@@ -41,6 +42,7 @@ pub(super) fn all_tools() -> ToolRegistry {
     history::register(&mut registry);
     orphaned_jobs::register(&mut registry);
     servers::register(&mut registry);
+    indexers::register(&mut registry);
     instance_config::register(&mut registry);
     registry
 }

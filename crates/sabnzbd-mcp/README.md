@@ -78,13 +78,13 @@ Relative paths for `api_key_file`, `nzb_key_file` and `[http] ca_cert_file` reso
 - Read-only mode registers only read tools. The `--read-only` flag enables it and cannot turn it off. An NZB key registers the three add tools plus version and credential checks. With both restrictions active, only version and credential checks are registered.
 - The read response budget defaults to 65,536 bytes of UTF-8 text. An oversized read returns a tool error with its size, budget and narrowing guidance. Startup requires enough room for the longest diagnostic (219 bytes on 64-bit targets, 199 on 32-bit targets).
 - Writes report their outcome regardless of reply size. Each list of job or file IDs includes the first 100 IDs in order and a separate count of the full list.
-- Tool results hold what SABnzbd sent, in clear text. `sabnzbd_get_instance_config` returns the instance's API key, NZB key and notification tokens, and history and RSS URLs can hold indexer keys. SABnzbd itself withholds only passwords, such as those of its news servers and email account, and the keys in its `indexers` section. A model that can also run commands or send requests can use the API key to bypass read-only mode and confirmation, so connect only a client you trust with full access to the instance.
+- Tool results hold what SABnzbd sent, in clear text. `sabnzbd_get_instance_config` returns the instance's API key, NZB key and notification tokens, and history, RSS and indexer search links can hold indexer keys. A warning about an indexer that cannot be reached can hold its key too. SABnzbd itself withholds only passwords, such as those of its news servers and email account, and the keys in its `indexers` section. A model that can also run commands or send requests can use the API key to bypass read-only mode and confirmation, so connect only a client you trust with full access to the instance.
 - The server never writes tool arguments, tool results or its own key to its log, and errors never show its key.
 - These safeguards do not provide access control.
 
 ## Tools
 
-The credential and read-only setting determine which of these 52 tools are registered at startup.
+The credential and read-only setting determine which of these 54 tools are registered at startup.
 
 | Tool | Description | Read | Dangerous |
 | --- | --- | --- | --- |
@@ -110,6 +110,7 @@ The credential and read-only setting determine which of these 52 tools are regis
 | `sabnzbd_get_version` | Get the instance version | Yes | No |
 | `sabnzbd_list_categories` | List category names | Yes | No |
 | `sabnzbd_list_history` | List history or archive jobs with optional filters, paging, and stage logs | Yes | No |
+| `sabnzbd_list_indexer_categories` | List the categories an indexer search can be limited to (SABnzbd 5.2 or later) | Yes | No |
 | `sabnzbd_list_job_files` | List a page of files for one queue job | Yes | No |
 | `sabnzbd_list_queue` | List queue jobs with optional filters and paging | Yes | No |
 | `sabnzbd_list_scripts` | List post-processing script names | Yes | No |
@@ -131,6 +132,7 @@ The credential and read-only setting determine which of these 52 tools are regis
 | `sabnzbd_retry_history_job` | Retry one history job with an optional password and replacement NZB | No | No |
 | `sabnzbd_retry_orphaned_job` | Retry one orphaned job by folder name | No | No |
 | `sabnzbd_scan_watched_folder` | Scan the watched folder for NZBs now | No | No |
+| `sabnzbd_search_indexers` | Search the enabled indexers and get a page of results (SABnzbd 5.2 or later) | Yes | No |
 | `sabnzbd_set_job_category` | Set one queue job's category | No | No |
 | `sabnzbd_set_job_post_processing_level` | Set one queue job's post-processing level | No | No |
 | `sabnzbd_set_job_priority` | Set one queue job's scheduling priority | No | No |

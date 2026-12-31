@@ -135,9 +135,10 @@ commands, exit codes, shell completions and man pages.
 
 ## MCP server
 
-`sabnzbd-mcp` offers 52 tools for jobs, history, scripts, categories, warnings
-and server statistics. Register it with your client as a stdio server. For
-Claude Desktop (`claude_desktop_config.json`) or a project's `.mcp.json`:
+`sabnzbd-mcp` offers 54 tools for jobs, history, scripts, categories, warnings,
+indexer searches and server statistics. Register it with your client as a stdio
+server. For Claude Desktop (`claude_desktop_config.json`) or a project's
+`.mcp.json`:
 
 ```json
 {

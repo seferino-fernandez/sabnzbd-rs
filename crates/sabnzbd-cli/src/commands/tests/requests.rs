@@ -696,6 +696,23 @@ const ROWS: &[Row] = &[
         Accepted("Requested server disconnection."),
     ),
     row(
+        Call::IndexersSearch,
+        "indexers search show --category 5000 --category 2040",
+        "mode=nzbsearch&search=show&cat=5000%2C2040",
+        r#"{"nzbsearch":{"query":"show","total":1,"total_available":1,"results":[{
+            "title":"Show","url":"https://indexer.test/1","baselink":"indexer.test",
+            "size_str":"1.5 GB","age":"5d","category":"","details_url":"","password":false
+        }]}}"#,
+        Table,
+    ),
+    row(
+        Call::IndexersCategories,
+        "indexers categories",
+        "mode=nzbsearch&name=caps",
+        r#"{"nzbsearch":{"categories":[],"indexers":[]}}"#,
+        Table,
+    ),
+    row(
         Call::IndexersTest,
         "indexers test --url https://api.indexer.test --indexer mine",
         "mode=config&name=test_indexer&host=https%3A%2F%2Fapi.indexer.test&indexer=mine&api_key=********",
