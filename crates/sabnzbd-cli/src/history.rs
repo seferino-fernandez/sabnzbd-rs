@@ -20,6 +20,9 @@ use sabnzbd_core::{
     SabnzbdClient, input::HistoryJobStatus,
 };
 
+/// `SABnzbd` gives the same empty reply for all of these.
+const EMPTY_SCRIPT_LOG: &str = "sabnzbd: the script log is empty; the job is unknown, has no script or is still in post-processing, or its script printed nothing";
+
 #[derive(Subcommand)]
 pub(crate) enum HistoryCommand {
     /// List matching history jobs.
@@ -27,6 +30,15 @@ pub(crate) enum HistoryCommand {
         after_help = "Examples:\n  sabnzbd history list --failed\n  sabnzbd history list --archive --all --output json"
     )]
     List(ListArgs),
+    /// Show everything a job's script printed.
+    #[command(
+        long_about = "Show everything a job's script printed. Needs SABnzbd 5.2 or later. SABnzbd gives every script its API key and the job's password, and does not mask what the script prints, so the log can hold both.",
+        after_help = "Examples:\n  sabnzbd history script-log 2156828d-f499-479f-8eb7-ec1d0ac7af55\n  sabnzbd history script-log 2156828d-f499-479f-8eb7-ec1d0ac7af55 --output json"
+    )]
+    ScriptLog {
+        /// Job ID as shown by history list.
+        job: JobId,
+    },
     /// Retry one history job or retry all failed jobs.
     #[command(
         long_about = "Retry one history job or retry all failed jobs. A retried job comes back under a new ID. An entry the instance cannot retry individually is reported as not found. With --all, the result includes the count of failed retries and the command exits successfully even when some retries fail.",
@@ -178,6 +190,7 @@ impl RetryArgs {
 
 pub(crate) enum PreparedHistory {
     List { query: HistoryQuery, paging: Paging },
+    ScriptLog(JobId),
     Retry(PreparedRetry),
     AbortPostProcessing(JobId),
     Dangerous(PreparedHistoryDangerous),
@@ -188,6 +201,7 @@ impl HistoryCommand {
     pub(crate) const fn calls(&self) -> &'static [Call] {
         match self {
             Self::List(_) => &[Call::HistoryList],
+            Self::ScriptLog { .. } => &[Call::HistoryScriptLog],
             Self::Retry(_) => &[Call::HistoryRetry, Call::HistoryRetryAll],
             Self::AbortPostProcessing { .. } => &[Call::HistoryAbortPostProcessing],
             Self::Delete { .. } => &[Call::HistoryDelete, Call::HistoryDeleteAll],
@@ -218,7 +232,10 @@ impl HistoryCommand {
             Self::MarkCompleted { jobs, confirmation } => {
                 Some(dangerous::mark_completed_confirmation(jobs, confirmation))
             }
-            Self::List(_) | Self::Retry(_) | Self::AbortPostProcessing { .. } => None,
+            Self::List(_)
+            | Self::ScriptLog { .. }
+            | Self::Retry(_)
+            | Self::AbortPostProcessing { .. } => None,
         }
     }
 
@@ -228,6 +245,7 @@ impl HistoryCommand {
                 query: args.query()?,
                 paging: args.paging,
             }),
+            Self::ScriptLog { job } => Ok(PreparedHistory::ScriptLog(job)),
             Self::Retry(args) => Ok(PreparedHistory::Retry(args.prepare(io)?)),
             Self::AbortPostProcessing { job } => Ok(PreparedHistory::AbortPostProcessing(job)),
             Self::Delete {
@@ -263,6 +281,12 @@ impl PreparedHistory {
                 let history = client.history().list(&query).await?;
                 let reply = history_reply(&history, zone, format)?;
                 let notice = paging.notice(history.jobs.len(), Some(history.job_count));
+                Ok(CommandOutcome::ok(reply).with_notice(notice))
+            }
+            Self::ScriptLog(job) => {
+                let script = client.history().script_log(&job).await?;
+                let notice = script.log.is_empty().then(|| EMPTY_SCRIPT_LOG.into());
+                let reply = Reply::log(&script, &script.log)?;
                 Ok(CommandOutcome::ok(reply).with_notice(notice))
             }
             Self::Retry(PreparedRetry::All) => {
@@ -437,6 +461,14 @@ job-1,Show,show.nzb,completed,*,delete,ok.sh,https://host/show.nzb,,,/done/Show,
             listed.stderr,
             "sabnzbd: showed 50 of 51 jobs; use --all for the rest\n"
         );
+    }
+
+    #[tokio::test]
+    async fn an_empty_script_log_lists_its_possible_causes() {
+        let empty = run(&["history", "script-log", "a"], "").await;
+        assert_eq!(empty.status, Status::Success);
+        assert_eq!(empty.stdout, "\n");
+        assert_eq!(empty.stderr, format!("{EMPTY_SCRIPT_LOG}\n"));
     }
 
     #[tokio::test]

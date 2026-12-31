@@ -301,6 +301,13 @@ pub(crate) const TOOL_CASES: &[ToolCase] = &[
         r#"{"job_count":2,"job_ids":["job-1","job-2"],"failed":1}"#,
     ),
     case(
+        Call::HistoryScriptLog,
+        r#"{"job_id":"job-1","start":1,"limit":1}"#,
+        "mode=scriptlog&value=job-1",
+        "one\r\ntwo\r\nthree\r\n",
+        r#"{"line_count":3,"start":1,"lines":["two"]}"#,
+    ),
+    case(
         Call::HistoryAbortPostProcessing,
         r#"{"job_id":"job-1"}"#,
         "mode=cancel_pp&value=job-1",

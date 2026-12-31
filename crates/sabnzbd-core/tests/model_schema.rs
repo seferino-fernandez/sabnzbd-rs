@@ -151,6 +151,7 @@ fn public_objects_are_closed_and_only_absent_parts_are_optional() -> Result<(), 
         "password",
     ])?;
     object::<models::StageLogEntry>(&[])?;
+    object::<models::ScriptLog>(&[])?;
     object::<models::RetryAllOutcome>(&[])?;
     object::<models::InstanceStatus>(INSTANCE_STATUS_OPTIONAL_FIELDS)?;
     object::<models::Dashboard>(&["socks5_proxy", "local_ipv4", "public_ipv4", "ipv6"])?;

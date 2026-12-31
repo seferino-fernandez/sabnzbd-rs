@@ -84,7 +84,7 @@ Relative paths for `api_key_file`, `nzb_key_file` and `[http] ca_cert_file` reso
 
 ## Tools
 
-The credential and read-only setting determine which of these 51 tools are registered at startup.
+The credential and read-only setting determine which of these 52 tools are registered at startup.
 
 | Tool | Description | Read | Dangerous |
 | --- | --- | --- | --- |
@@ -105,6 +105,7 @@ The credential and read-only setting determine which of these 51 tools are regis
 | `sabnzbd_delete_queue_jobs` | Delete selected queue jobs and optionally their downloaded files | No | Yes |
 | `sabnzbd_get_instance_config` | Get all instance settings, one section, or one named entry | Yes | No |
 | `sabnzbd_get_instance_status` | Get the instance status and optionally its dashboard | Yes | No |
+| `sabnzbd_get_script_log` | Get a page of what one history job's script printed (SABnzbd 5.2 or later) | Yes | No |
 | `sabnzbd_get_server_statistics` | Get instance and server transfer totals with optional per-day figures | Yes | No |
 | `sabnzbd_get_version` | Get the instance version | Yes | No |
 | `sabnzbd_list_categories` | List category names | Yes | No |

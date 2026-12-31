@@ -3,7 +3,7 @@ mod model;
 mod wire;
 
 pub use input::{HistoryBulkFilter, HistoryQuery, RetryOptions};
-pub use model::{History, HistoryJob, HistoryJobStatus, RetryAllOutcome, StageLogEntry};
+pub use model::{History, HistoryJob, HistoryJobStatus, RetryAllOutcome, ScriptLog, StageLogEntry};
 
 use crate::{
     Call, DeleteOptions, Error, JobId, RetriedJob, SabnzbdClient,
@@ -83,6 +83,31 @@ impl HistoryHandle<'_> {
                 wire::decode_history_if_changed(root, query)
             })
             .await
+    }
+
+    /// Returns everything a job's script printed.
+    ///
+    /// Sends `scriptlog`, which needs `SABnzbd` 5.2 or later. The log is empty for an unknown job,
+    /// a job without a script, a script that printed nothing and a job still in post-processing,
+    /// and the reply does not say which it was.
+    ///
+    /// The log can hold secrets. `SABnzbd` gives every script its API key and the job's password,
+    /// and does not mask what the script prints.
+    ///
+    /// The reply is limited to 64 MiB after decoding.
+    ///
+    /// # Errors
+    /// Returns [`Error::Unsupported`] before `SABnzbd` 5.2. Any
+    /// [error common to every call](Error#errors-common-to-every-call) can also be returned.
+    #[doc(alias = "scriptlog")]
+    pub async fn script_log(&self, job: &JobId) -> Result<ScriptLog, Error> {
+        self.client
+            .transport
+            .call(Call::HistoryScriptLog)
+            .form(&FormParams::single("value", job))
+            .log()
+            .await
+            .map(|log| ScriptLog { log })
     }
 
     /// Permanently deletes the selected history records.

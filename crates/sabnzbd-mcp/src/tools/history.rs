@@ -1,6 +1,6 @@
 //! History listings and job operations.
 
-use std::num::NonZeroU32;
+use std::num::{NonZeroU32, NonZeroUsize};
 
 use sabnzbd_core::input::{self, HistoryJobStatus, HistorySelection, NonBlank, NonEmpty};
 use sabnzbd_core::{
@@ -262,6 +262,33 @@ impl ProjectedHistoryJob {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+struct GetScriptLog {
+    /// History job ID from `sabnzbd_list_history`.
+    job_id: JobId,
+    /// Number of lines to skip from the top. Omitted, the page holds the last lines of the log.
+    #[serde(default)]
+    start: Option<usize>,
+    /// Maximum lines to return. The default is 100.
+    #[serde(default = "default_line_limit")]
+    limit: NonZeroUsize,
+}
+
+const fn default_line_limit() -> NonZeroUsize {
+    const { NonZeroUsize::new(100).unwrap() }
+}
+
+#[derive(Serialize, JsonSchema)]
+struct ScriptLogPage {
+    /// Number of lines in the whole log.
+    line_count: usize,
+    /// Number of lines above this page.
+    start: usize,
+    /// Lines on this page, in order.
+    lines: Vec<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 struct RetryHistoryJob {
     /// History job ID from `sabnzbd_list_history`.
     job_id: JobId,
@@ -422,6 +449,16 @@ fn register_reads_and_retries(registry: &mut ToolRegistry) {
     );
     registry.register(
         ToolSpec::new(
+            Call::HistoryScriptLog,
+            "sabnzbd_get_script_log",
+            "Get script log",
+            "Gets what the script of one history job printed and returns a page of lines with the total in line_count. The default page holds the last 100 lines, and start in the result shows where the page begins. An empty log can mean an unknown job, a job without a script, a script that printed nothing or a job still in post-processing. This needs SABnzbd 5.2 or later, and the log can hold the API key and the job's password, because SABnzbd gives both to every script and does not mask what it prints.",
+        )
+        .narrowing(Narrowing::new(&["limit", "start"])),
+        get_script_log,
+    );
+    registry.register(
+        ToolSpec::new(
             Call::HistoryRetry,
             "sabnzbd_retry_history_job",
             "Retry history job",
@@ -512,6 +549,24 @@ async fn list_history(
     let (query, include_stage_log) = params.query()?;
     let history = client.history().list(&query).await?;
     Ok(ProjectedHistory::from_core(history, include_stage_log))
+}
+
+async fn get_script_log(
+    client: &SabnzbdClient,
+    params: GetScriptLog,
+) -> Result<ScriptLogPage, ToolError> {
+    let script = client.history().script_log(&params.job_id).await?;
+    let line_count = script.log.lines().count();
+    let limit = params.limit.get();
+    let start = params
+        .start
+        .unwrap_or_else(|| line_count.saturating_sub(limit));
+    let page = script.log.lines().skip(start).take(limit);
+    Ok(ScriptLogPage {
+        line_count,
+        start,
+        lines: page.map(str::to_owned).collect(),
+    })
 }
 
 async fn retry_history_job(

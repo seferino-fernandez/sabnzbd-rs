@@ -857,6 +857,7 @@ async fn instance_and_orphaned_job_catalogue_in_read_only_mode() {
             "sabnzbd_check_credential",
             "sabnzbd_get_instance_config",
             "sabnzbd_get_instance_status",
+            "sabnzbd_get_script_log",
             "sabnzbd_get_server_statistics",
             "sabnzbd_get_version",
             "sabnzbd_list_categories",
@@ -921,6 +922,10 @@ fn expected_overflow_guidance() -> HashMap<Call, &'static str> {
             "Narrow the result with limit, start, include_stage_log, and the filters search, categories, statuses, failed_only, job_ids.",
         ),
         (Call::QueueFiles, "Narrow the result with limit and start."),
+        (
+            Call::HistoryScriptLog,
+            "Narrow the result with limit and start.",
+        ),
         (
             Call::InstanceConfigGet,
             "Narrow the result with section and name.",
@@ -1103,7 +1108,11 @@ fn argument_descriptions_identify_the_source_listing() {
 }
 
 fn assert_job_id_source(tool: &str, argument: &str, description: &str) {
-    let history = tool.contains("history") || tool == "sabnzbd_abort_post_processing";
+    let history = tool.contains("history")
+        || matches!(
+            tool,
+            "sabnzbd_abort_post_processing" | "sabnzbd_get_script_log"
+        );
     let (kind, listing) = if history {
         ("history", "sabnzbd_list_history")
     } else {
@@ -1370,7 +1379,7 @@ fn readme_tool_table_matches_the_registered_tools() {
         .entries()
         .map(|entry| (entry.attr.name.clone(), entry.call))
         .collect();
-    assert_eq!(rows.len(), 51);
+    assert_eq!(rows.len(), 52);
     assert_eq!(listed.len(), rows.len());
     assert_eq!(calls.len(), rows.len());
     let yes_no = |value| if value { "Yes" } else { "No" };

@@ -354,6 +354,13 @@ pub(super) const ROWS: &[Row] = &[
         history.list_if_changed(&HistoryQuery::new(), 164)
     ),
     row!(
+        HistoryScriptLog,
+        "scriptlog",
+        "&value=a",
+        "the log",
+        history.script_log(&JobId::new("a")?)
+    ),
+    row!(
         HistoryDelete,
         "history",
         "&name=delete&value=a%2Cb&archive=0",
@@ -941,8 +948,36 @@ async fn a_deletion_lists_the_ids_that_were_not_found() {
 }
 
 #[tokio::test]
-async fn the_log_is_returned_as_sent() {
+async fn logs_are_returned_as_sent() {
     let sent = "WARNING::[downloader:579] 没有活动的服务器！\npassword=pw held+key&suffix\n";
     let (_server, client) = serve(sent).await.unwrap();
     assert_eq!(client.instance().log().await.unwrap().log, sent);
+    let job = JobId::new("a").unwrap();
+    assert_eq!(client.history().script_log(&job).await.unwrap().log, sent);
+}
+
+/// `SABnzbd` before 5.2 refuses the call with JSON. A script can print the same text itself.
+#[tokio::test]
+async fn a_script_log_is_refused_only_by_a_reply_sent_as_json() {
+    const REFUSED: &str = r#"{"status":false,"error":"not implemented"}"#;
+    let job = JobId::new("a").unwrap();
+    for (body, expected) in [
+        (REFUSED, "instance does not support scriptlog"),
+        (ACCEPTED, "could not decode scriptlog reply"),
+    ] {
+        let server = MockServer::start().await;
+        let json = ResponseTemplate::new(200).set_body_raw(body, "application/json;charset=UTF-8");
+        Mock::given(method("POST"))
+            .respond_with(json)
+            .mount(&server)
+            .await;
+        let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+            .build()
+            .unwrap();
+        let error = client.history().script_log(&job).await.unwrap_err();
+        assert_eq!(error.to_string(), expected);
+    }
+    let (_server, client) = serve(REFUSED).await.unwrap();
+    let printed = client.history().script_log(&job).await.unwrap();
+    assert_eq!(printed.log, REFUSED);
 }

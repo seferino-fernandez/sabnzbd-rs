@@ -182,6 +182,20 @@ pub struct StageLogEntry {
     pub lines: Vec<String>,
 }
 
+/// Everything a history job's script printed.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "schema",
+    derive(schemars::JsonSchema),
+    schemars(deny_unknown_fields)
+)]
+#[non_exhaustive]
+#[doc(alias = "script_log")]
+pub struct ScriptLog {
+    /// Log text, which is empty when the instance has none for the job.
+    pub log: String,
+}
+
 /// The instance's reported results from retrying history jobs in bulk.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(

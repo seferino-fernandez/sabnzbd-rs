@@ -170,7 +170,7 @@ pub use sabnzbd_client::{SabnzbdClient, SabnzbdClientBuilder};
 mod history;
 pub use history::{
     History, HistoryBulkFilter, HistoryHandle, HistoryJob, HistoryJobStatus, HistoryQuery,
-    RetryAllOutcome, RetryOptions, StageLogEntry,
+    RetryAllOutcome, RetryOptions, ScriptLog, StageLogEntry,
 };
 
 mod instance_config;

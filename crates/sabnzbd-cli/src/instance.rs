@@ -201,11 +201,7 @@ impl InstanceCommand {
             }
             Self::Log => {
                 let result = instance.log().await?;
-                // An instance on Windows ends its lines with CRLF.
-                let text = result.log.replace("\r\n", "\n");
-                // Printing adds the final newline back.
-                let text = text.strip_suffix('\n').unwrap_or(&text);
-                return Ok(CommandOutcome::ok(Reply::sentence(&result, text)?));
+                return Ok(CommandOutcome::ok(Reply::log(&result, &result.log)?));
             }
             Self::Categories => {
                 let result = instance.categories().await?;

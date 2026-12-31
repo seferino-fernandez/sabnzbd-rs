@@ -407,6 +407,13 @@ const ROWS: &[Row] = &[
         Table,
     ),
     row(
+        Call::HistoryScriptLog,
+        "history script-log a",
+        "mode=scriptlog&value=a",
+        "one\r\ntwo\r\n",
+        Sentence("one\ntwo", r#"{"log":"one\r\ntwo\r\n"}"#),
+    ),
+    row(
         Call::HistoryAbortPostProcessing,
         "history abort-post-processing a",
         "mode=cancel_pp&value=a",

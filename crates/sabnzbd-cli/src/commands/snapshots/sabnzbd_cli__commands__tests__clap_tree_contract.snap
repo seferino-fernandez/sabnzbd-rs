@@ -363,6 +363,16 @@ sabnzbd history list
   verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
   quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
   help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd history script-log
+  job long=None short=None position=Some(1) required=true choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
 sabnzbd history retry
   job long=None short=None position=Some(1) required=false choices=[] default=[]
   all long=Some("all") short=None position=None required=false choices=[] default=["false"]
@@ -430,6 +440,7 @@ sabnzbd history mark-completed
   help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
 sabnzbd history help
 sabnzbd history help list
+sabnzbd history help script-log
 sabnzbd history help retry
 sabnzbd history help abort-post-processing
 sabnzbd history help delete
@@ -985,6 +996,7 @@ sabnzbd help queue delete-files
 sabnzbd help queue set-on-finish-action
 sabnzbd help history
 sabnzbd help history list
+sabnzbd help history script-log
 sabnzbd help history retry
 sabnzbd help history abort-post-processing
 sabnzbd help history delete
