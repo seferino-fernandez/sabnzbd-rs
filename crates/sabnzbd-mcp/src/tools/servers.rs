@@ -164,20 +164,17 @@ async fn unblock_server(client: &SabnzbdClient, params: UnblockServer) -> Result
 mod tests {
     use rmcp::ServerHandler as _;
     use rmcp::handler::server::common::schema_for_output;
-    use sabnzbd_core::{Config, Credential, ServerStatistics};
-    use sabnzbd_test_support::{core_call, mock_for};
+    use sabnzbd_core::{Call, Config, ServerStatistics};
     use serde_json::json;
-    use wiremock::{MockServer, ResponseTemplate};
+    use wiremock::MockServer;
 
     use crate::tools::schema::close_object_schemas;
     use crate::tools::test_support::{
-        TEST_API_KEY, assert_no_requests, call_error, call_tool, mount_capture, structured,
-        tools_at, tools_for,
+        assert_no_requests, call_error, run_tool, structured, tool_case, tools_at, tools_for,
     };
 
     const STATS: &str = "sabnzbd_get_server_statistics";
     const UNBLOCK: &str = "sabnzbd_unblock_server";
-    const STATS_CAPTURE: &str = "50-status/08-server-stats.json";
 
     #[test]
     fn statistics_schema_only_relaxes_core_daily_map_requirements() {
@@ -203,38 +200,24 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn captured_statistics_omit_daily_maps_by_default_and_keep_the_last_recorded_day() {
-        let server = MockServer::start().await;
-        mount_capture(
-            &server,
-            core_call!(c, c.servers().statistics()),
-            STATS_CAPTURE,
-            2,
-        )
-        .await;
-        let tools = tools_for(&server);
-
-        let summary = structured(call_tool(&tools, STATS, json!({})).await);
-        let mut daily = structured(call_tool(&tools, STATS, json!({"days":1})).await);
-        for (name, bytes, tried, failed) in
-            [("fakenews", 3_725_147, 106, 22), ("deadnews", 0, 0, 0)]
-        {
-            let stats = daily["servers"][name].as_object_mut().unwrap();
-            for (key, expected) in [
-                ("daily_bytes", json!(bytes)),
-                ("articles_tried", json!(tried)),
-                ("articles_failed", json!(failed)),
-            ] {
-                assert_eq!(stats.remove(key), Some(json!({"2026-11-22":expected})));
-            }
+    async fn statistics_have_daily_figures_only_for_the_days_asked_for() {
+        let reply = tool_case(Call::ServersStatistics).reply;
+        let (_, summary) = run_tool(STATS, json!({}), reply).await;
+        let (_, last_day) = run_tool(STATS, json!({"days": 1}), reply).await;
+        let mut last_day = structured(last_day);
+        let server = last_day["servers"]["News"].as_object_mut().unwrap();
+        for (key, expected) in [
+            ("daily_bytes", 10),
+            ("articles_tried", 3),
+            ("articles_failed", 2),
+        ] {
+            assert_eq!(server.remove(key), Some(json!({"2026-11-22": expected})));
         }
-        assert_eq!(summary, daily);
+        assert_eq!(structured(summary), last_day);
     }
 
     #[tokio::test]
     async fn statistics_keep_periods_distinct_and_share_one_calendar_window() {
-        // Hand-written in the shape of 50-status/08-server-stats.json. The capture
-        // repeats period totals and has only one day, so it cannot detect a swap or a cutoff error.
         let reply = json!({
             "total": 100, "month": 80, "week": 50, "day": 20,
             "servers": {
@@ -252,21 +235,9 @@ mod tests {
                 }
             }
         });
-        let server = MockServer::start().await;
-        mock_for(
-            &server,
-            Credential::api_key(TEST_API_KEY),
-            ResponseTemplate::new(200).set_body_json(reply),
-            core_call!(c, c.servers().statistics()),
-        )
-        .await
-        .unwrap()
-        .expect(1)
-        .mount(&server)
-        .await;
-        let result = structured(call_tool(&tools_for(&server), STATS, json!({"days":3})).await);
+        let (_, result) = run_tool(STATS, json!({"days": 3}), &reply.to_string()).await;
         assert_eq!(
-            result,
+            structured(result),
             json!({
                 "total_bytes": 100, "month_bytes": 80, "week_bytes": 50, "day_bytes": 20,
                 "servers": {

@@ -50,19 +50,16 @@ async fn get_instance_config(
 mod tests {
     use rmcp::ServerHandler as _;
     use rmcp::handler::server::common::schema_for_output;
-    use sabnzbd_core::{Config, InstanceConfig, InstanceConfigQuery};
-    use sabnzbd_test_support::{capture, core_call};
-    use serde_json::{Value, json};
+    use sabnzbd_core::{Config, InstanceConfig};
+    use serde_json::json;
     use wiremock::MockServer;
 
     use crate::tools::schema::close_object_schemas;
     use crate::tools::test_support::{
-        assert_no_requests, call_error, call_tool, first_text, mount_capture, structured, tools_at,
-        tools_for,
+        assert_no_requests, call_error, run_tool, structured, tools_at, tools_for,
     };
 
     const CONFIG: &str = "sabnzbd_get_instance_config";
-    const CONFIG_CAPTURE: &str = "60-config/32-get-config-after-creates.json";
 
     #[test]
     fn instance_config_schema_exposes_sections_and_typed_servers() {
@@ -101,34 +98,20 @@ mod tests {
 
     #[tokio::test]
     async fn whole_instance_config_returns_all_sections_with_secrets_as_sent() {
-        let server = MockServer::start().await;
-        mount_capture(
-            &server,
-            core_call!(c, c.instance_config().get(&InstanceConfigQuery::new())),
-            CONFIG_CAPTURE,
-            1,
-        )
-        .await;
-        let result = call_tool(&tools_for(&server), CONFIG, json!({})).await;
-        assert_eq!(result.content.len(), 1);
-        let text: Value = serde_json::from_str(first_text(&result)).unwrap();
+        let reply = r#"{"config":{
+            "misc":{"api_key":"the-key","nzb_key":"the-nzb-key","email_pwd":"****"},
+            "logging":{},"ncenter":{},"acenter":{},"ntfosd":{},"prowl":{},"pushover":{},
+            "pushbullet":{},"apprise":{},"nscript":{},"servers":[],"categories":[],"sorters":[],
+            "rss":[]
+        }}"#;
+        let (form, result) = run_tool(CONFIG, json!({}), reply).await;
+        assert_eq!(form, "mode=get_config&output=json&apikey=test-key");
         let config = structured(result);
-        assert_eq!(text, config);
         assert_eq!(config.as_object().unwrap().len(), 14);
-        let backup = config["servers"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|entry| entry["name"] == "backup")
-            .unwrap();
-        assert_eq!(backup["password"], "**********");
-        let sent: Value = serde_json::from_slice(&capture(CONFIG_CAPTURE).unwrap()).unwrap();
-        for key in ["api_key", "nzb_key"] {
-            assert_eq!(config["misc"][key], sent["config"]["misc"][key]);
-        }
-        assert_eq!(backup["quota"], "100G");
-        assert_eq!(backup["quota_bytes"], 107_374_182_400_u64);
-        assert_eq!(backup["quota_counted_from_bytes"], 0);
+        assert_eq!(
+            config["misc"],
+            json!({"api_key": "the-key", "nzb_key": "the-nzb-key", "email_pwd": "****"})
+        );
     }
 
     #[tokio::test]

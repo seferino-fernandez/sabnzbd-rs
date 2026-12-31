@@ -19,6 +19,8 @@ mod queue;
 #[cfg(test)]
 mod queue_tests;
 mod registry;
+#[cfg(test)]
+mod request_tests;
 mod schema;
 mod server;
 mod servers;

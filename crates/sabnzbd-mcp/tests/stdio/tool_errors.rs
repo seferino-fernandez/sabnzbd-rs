@@ -1,11 +1,9 @@
 //! Tool errors through the real stdio binary.
 
-use super::call_once;
-use anyhow::{Context as _, ensure};
-use sabnzbd_core::Credential;
-use sabnzbd_test_support::{core_call, mock_for};
+use super::{call_once, instance, received};
+use anyhow::ensure;
 use serde_json::json;
-use wiremock::{MockServer, ResponseTemplate};
+use wiremock::MockServer;
 
 #[tokio::test]
 async fn bulk_actions_refuse_blank_search_without_a_request() -> anyhow::Result<()> {
@@ -35,11 +33,8 @@ async fn bulk_actions_refuse_blank_search_without_a_request() -> anyhow::Result<
                         }]),
                     "{response}"
                 );
-                let requests = server
-                    .received_requests()
-                    .await
-                    .context("request recording is enabled")?;
-                ensure!(requests.is_empty(), "{tool} sent an upstream request");
+                let sent = received(&server).await?;
+                ensure!(sent.is_empty(), "{tool} sent {sent:?}");
             }
         }
     }
@@ -48,18 +43,7 @@ async fn bulk_actions_refuse_blank_search_without_a_request() -> anyhow::Result<
 
 #[tokio::test]
 async fn upstream_failure_is_one_tool_error_text_block() -> anyhow::Result<()> {
-    let server = MockServer::start().await;
-    let capture = sabnzbd_test_support::capture("10-gates/21-mode-twice-in-query.html")?;
-    mock_for(
-        &server,
-        Credential::api_key("tool-error-test-key"),
-        ResponseTemplate::new(500).set_body_raw(capture, "text/html"),
-        core_call!(c, c.version()),
-    )
-    .await?
-    .expect(1)
-    .mount(&server)
-    .await;
+    let server = instance(500, "<html>").await;
     let response = call_once(
         &server,
         "",

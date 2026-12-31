@@ -3,13 +3,12 @@
 use std::{path::Path, process::Stdio, time::Duration};
 
 use anyhow::Context as _;
-use sabnzbd_core::Credential;
-use sabnzbd_test_support::{capture_instance, core_call};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio::task::JoinHandle;
-use wiremock::MockServer;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 #[path = "stdio/confirmation.rs"]
 mod confirmation;
@@ -76,6 +75,29 @@ async fn exchange_message(
     Ok(response)
 }
 
+/// An instance that gives every request the same reply.
+async fn instance(status: u16, reply: impl Into<String>) -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api"))
+        .respond_with(ResponseTemplate::new(status).set_body_string(reply))
+        .mount(&server)
+        .await;
+    server
+}
+
+/// The bodies of the requests an instance received.
+async fn received(server: &MockServer) -> anyhow::Result<Vec<String>> {
+    let requests = server
+        .received_requests()
+        .await
+        .context("request recording is enabled")?;
+    Ok(requests
+        .iter()
+        .map(|request| String::from_utf8_lossy(&request.body).into_owned())
+        .collect())
+}
+
 async fn exchange(version: &str, startup: Startup) -> anyhow::Result<()> {
     tokio::time::timeout(Duration::from_secs(15), exchange_inner(version, startup))
         .await
@@ -83,15 +105,8 @@ async fn exchange(version: &str, startup: Startup) -> anyhow::Result<()> {
 }
 
 async fn exchange_inner(version: &str, startup: Startup) -> anyhow::Result<()> {
-    let file = "00-fresh/01-version.json";
-    let expected: Value = serde_json::from_slice(&sabnzbd_test_support::capture(file)?)?;
-    let key = match startup {
-        Startup::NzbKey | Startup::ReadOnlyNzbKey => Credential::nzb_key("stdio-test-key"),
-        Startup::Default | Startup::UnprefixedComplete | Startup::ReadOnly => {
-            Credential::api_key("stdio-test-key")
-        }
-    };
-    let server = capture_instance(key, file, 1, core_call!(c, c.version())).await?;
+    let expected = json!({"version": "5.1.3"});
+    let server = instance(200, expected.to_string()).await;
     let config = tempfile::NamedTempFile::new()?;
     let mut command = Command::new(env!("CARGO_BIN_EXE_sabnzbd-mcp"));
     command.env_clear();
@@ -141,6 +156,7 @@ async fn exchange_inner(version: &str, startup: Startup) -> anyhow::Result<()> {
     let logs = logs.await??;
     assert!(status.success(), "{logs}");
     check_logs(&logs, startup);
+    assert_eq!(received(&server).await?, ["mode=version&output=json"]);
     check_user_agent(&server).await
 }
 
@@ -347,13 +363,7 @@ async fn check_call(
     server: &MockServer,
     expected: &Value,
 ) -> anyhow::Result<()> {
-    assert!(
-        server
-            .received_requests()
-            .await
-            .context("request recording is enabled")?
-            .is_empty()
-    );
+    assert_eq!(received(server).await?, Vec::<String>::new());
     let mut params = meta
         .as_object()
         .context("expected request parameters")?

@@ -1,15 +1,13 @@
 //! What the real binary writes to its log.
 
-use super::{Subprocess, call_and_read_logs, handshake, server_command};
+use super::{Subprocess, call_and_read_logs, handshake, instance, server_command};
 use anyhow::ensure;
-use sabnzbd_core::{Credential, InstanceConfigQuery, Section};
-use sabnzbd_test_support::{capture_instance, core_call};
 use serde_json::json;
 use std::time::Duration;
 use tokio::{io::AsyncWriteExt as _, process::Command};
 
 const KEY: &str = "log-test-key";
-/// The instance's own API key in the capture.
+/// The instance's own API key, which it sends in its config.
 const INSTANCE_KEY: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 #[tokio::test]
@@ -84,17 +82,8 @@ async fn a_first_message_that_is_not_a_request_stays_out_of_the_error() -> anyho
 async fn keys_stay_out_of_the_log(
     configure: fn(&mut Command) -> &mut Command,
 ) -> anyhow::Result<()> {
-    let server = capture_instance(
-        Credential::api_key(KEY),
-        "60-config/01-get-config-misc.json",
-        1,
-        core_call!(
-            c,
-            c.instance_config()
-                .get(&InstanceConfigQuery::new().section(Section::Misc))
-        ),
-    )
-    .await?;
+    let reply = json!({"config": {"misc": {"api_key": INSTANCE_KEY}}});
+    let server = instance(200, reply.to_string()).await;
     let config = tempfile::NamedTempFile::new()?;
     let mut command = server_command(&server, config.path(), KEY);
     configure(&mut command);

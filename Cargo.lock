@@ -2187,7 +2187,6 @@ dependencies = [
  "predicates",
  "rmcp",
  "sabnzbd-core",
- "sabnzbd-test-support",
  "schemars",
  "serde",
  "serde_json",

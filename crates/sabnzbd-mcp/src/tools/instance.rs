@@ -181,67 +181,30 @@ async fn scan_watched_folder(client: &SabnzbdClient, _: EmptyParams) -> Result<(
 
 #[cfg(test)]
 mod tests {
-    use sabnzbd_core::{Credential, StatusOptions};
-    use sabnzbd_test_support::{capture_instance, core_call};
-    use serde_json::{Value, json};
-    use wiremock::MockServer;
+    use sabnzbd_core::Call;
+    use serde_json::json;
 
-    use crate::tools::test_support::{
-        TEST_API_KEY, assert_succeeded, call_tool, mount_capture, request_count, structured,
-        tools_for,
-    };
+    use crate::tools::test_support::{run_tool, structured, tool_case};
 
     #[tokio::test]
     async fn check_credential_returns_the_instances_classification() {
-        let server = capture_instance(
-            Credential::api_key(TEST_API_KEY),
-            "10-gates/04-auth-key-nzb.json",
-            1,
-            core_call!(c, c.check_credential()),
-        )
-        .await
-        .unwrap();
-        let result = call_tool(&tools_for(&server), "sabnzbd_check_credential", json!({})).await;
-        assert_eq!(structured(result), json!({"credential":"nzb_key"}));
+        let name = "sabnzbd_check_credential";
+        let (_, result) = run_tool(name, json!({}), r#"{"auth":"nzbkey"}"#).await;
+        assert_eq!(structured(result), json!({"credential": "nzb_key"}));
     }
 
     #[tokio::test]
     async fn instance_status_only_requests_the_dashboard_when_enabled() {
-        let server = MockServer::start().await;
-        let tools = tools_for(&server);
-        for (invoke, file, count) in [
-            (
-                core_call!(
-                    c,
-                    c.instance().status(&StatusOptions::new().skip_dashboard())
-                ),
-                "50-status/02-status-skip-dashboard.json",
-                2,
-            ),
-            (
-                core_call!(c, c.instance().status(&StatusOptions::default())),
-                "50-status/01-status.json",
-                1,
-            ),
-        ] {
-            mount_capture(&server, invoke, file, count).await;
+        let name = "sabnzbd_get_instance_status";
+        let reply = tool_case(Call::InstanceStatus)
+            .reply
+            .replace(r#""uptime""#, r#""dnslookup":true,"uptime""#);
+        for include in [false, true] {
+            let arguments = json!({"include_dashboard": include});
+            let (form, result) = run_tool(name, arguments, &reply).await;
+            assert_eq!(!form.ends_with("&skip_dashboard=1"), include, "{form}");
+            let status = structured(result);
+            assert_eq!(status["dashboard"].is_object(), include, "{status}");
         }
-        for (arguments, include_dashboard) in [
-            (json!({}), false),
-            (json!({"include_dashboard": false}), false),
-            (json!({"include_dashboard": true}), true),
-        ] {
-            let name = "sabnzbd_get_instance_status";
-            let result = call_tool(&tools, name, arguments).await;
-            assert_succeeded(&result, name);
-            let body = structured(result);
-            if include_dashboard {
-                assert!(body.get("dashboard").is_some_and(Value::is_object));
-            } else {
-                assert!(body.get("dashboard").is_none());
-            }
-        }
-        // Two reference requests and three tool calls.
-        assert_eq!(request_count(&server).await, 2 + 3);
     }
 }

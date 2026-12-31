@@ -70,35 +70,23 @@ async fn add_upload_refuses_an_unreadable_regular_file_without_sending() {
 
 #[cfg(unix)]
 #[tokio::test]
-async fn add_upload_follows_a_link_and_sends_its_case_insensitive_filename() {
-    use super::test_support::{TEST_API_KEY, structured};
-    use sabnzbd_core::{AddOptions, Credential, NzbUpload};
-    use sabnzbd_test_support::{TINY_NZB, TINY_NZB_PATH, capture_instance, core_call};
+async fn add_upload_follows_a_link_and_sends_the_links_own_name() {
+    use super::test_support::{NZB_PATH, assert_uploaded, run_tool, structured};
     let directory = tempfile::tempdir().unwrap();
     let link = directory.path().join("download.NzB");
-    std::os::unix::fs::symlink(TINY_NZB_PATH, &link).unwrap();
-    let server = capture_instance(
-        Credential::api_key(TEST_API_KEY),
-        "30-queue/02-addfile.json",
-        1,
-        core_call!(
-            c,
-            c.queue().add_upload(
-                &NzbUpload::new("download.NzB", TINY_NZB)?,
-                &AddOptions::new()
-            )
-        ),
-    )
-    .await
-    .unwrap();
-    let result = call_tool(
-        &tools_for(&server),
-        "sabnzbd_add_nzb_upload",
-        json!({"local_path": link}),
-    )
-    .await;
-    assert!(structured(result)["job_ids"].is_array());
-    assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    std::os::unix::fs::symlink(NZB_PATH, &link).unwrap();
+    let reply = r#"{"status":true,"nzo_ids":["job-1"]}"#;
+    let arguments = json!({"local_path": link, "name": "Show", "category": "tv"});
+    let (body, result) = run_tool("sabnzbd_add_nzb_upload", arguments, reply).await;
+    assert_uploaded(
+        &body,
+        "download.NzB",
+        &[("mode", "addfile"), ("nzbname", "Show"), ("cat", "tv")],
+    );
+    assert_eq!(
+        structured(result),
+        json!({"job_count": 1, "job_ids": ["job-1"]})
+    );
 }
 
 #[tokio::test]

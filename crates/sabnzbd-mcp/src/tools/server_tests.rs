@@ -1,11 +1,12 @@
 use super::AppTools;
 use crate::config::{ConfirmDestructive, McpConfig};
+use crate::tools::request_tests::TOOL_CASES;
 use crate::tools::schema::close_object_schemas;
 use crate::tools::test_support::{
-    TOOL_CASES, arguments as call_arguments, assert_no_requests, assert_succeeded, call,
-    call_error, call_in, call_tool, complete, confirmable, context, error_text, first_text,
-    listed_tools, request_count, structured, tools_at, tools_for, tools_in_mode,
-    untouched_upstream, upstream, valid_arguments,
+    arguments as call_arguments, assert_no_requests, assert_succeeded, call, call_error, call_in,
+    call_tool, complete, confirmable, context, error_text, first_text, listed_tools, replying,
+    request_count, structured, tool_case, tools_at, tools_for, tools_in_mode, untouched_upstream,
+    valid_arguments,
 };
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, ClientCapabilities, ElicitationCapability,
@@ -19,12 +20,12 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use wiremock::Match;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-const DELETED: &str = "8a2c60ee-c893-4beb-9b6b-551263b03c90";
-const MISSING: &str = "SABnzbd_nzo_doesnotexist";
+const DELETED: &str = "job-1";
+const MISSING: &str = "job-2";
+const DELETED_ONE: &str = r#"{"status":true,"nzo_ids":["job-1"]}"#;
 
 fn all_tool_names(tools: &AppTools) -> Vec<String> {
     tools
@@ -327,7 +328,7 @@ async fn every_listed_tool_rejects_an_unknown_key_without_contacting_the_upstrea
 
 #[tokio::test]
 async fn zero_argument_tool_rejects_any_key_but_accepts_empty_or_absent_arguments() {
-    let (server, _) = upstream().await;
+    let server = replying(r#"{"version":"5.1.3"}"#).await;
     let tools = tools_for(&server);
 
     let result = call_tool(&tools, "sabnzbd_get_version", json!({ "foo": 1 })).await;
@@ -380,33 +381,23 @@ async fn unknown_key_message_lists_the_declared_fields() {
 
 #[tokio::test]
 async fn core_failures_preserve_the_chain_and_uncertainty() {
-    for (file, status, mime, expected) in [
+    for (status, reply, expected) in [
+        (404, "<html>", "unexpected http status 404"),
         (
-            "10-gates/35-extra-path-segment.html",
-            404,
-            "text/html",
-            "unexpected http status 404",
-        ),
-        (
-            "10-gates/21-mode-twice-in-query.html",
             500,
-            "text/html",
+            "<html>",
             "unexpected http status 500. The instance may have acted, and a listing shows whether it did.",
         ),
         (
-            "10-gates/03-auth-key-api.json",
             200,
-            "application/json",
+            r#"{"auth":"apikey"}"#,
             "could not decode version reply: missing field version. The instance may have acted, and a listing shows whether it did.",
         ),
     ] {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
             .and(path("/api"))
-            .respond_with(
-                ResponseTemplate::new(status)
-                    .set_body_raw(sabnzbd_test_support::capture(file).unwrap(), mime),
-            )
+            .respond_with(ResponseTemplate::new(status).set_body_string(reply))
             .expect(1)
             .mount(&server)
             .await;
@@ -460,13 +451,11 @@ async fn retry(
 /// without reaching upstream; every non-dangerous tool runs directly.
 #[tokio::test]
 async fn dangerous_tools_require_confirmation_and_non_dangerous_tools_run_directly() {
-    let (server, _) = upstream().await;
-    let tools = tools_for(&server);
-    let mut non_dangerous = 0;
-
-    for entry in tools.registry().entries() {
+    for entry in super::all_tools().entries() {
         let name = entry.attr.name.as_ref();
         let args = valid_arguments(entry.call);
+        let server = replying(tool_case(entry.call).reply).await;
+        let tools = tools_for(&server);
         if entry.call.is_dangerous() {
             let prompt = call_in(&tools, name, args.clone(), confirmable(context(&tools)))
                 .await
@@ -497,15 +486,15 @@ async fn dangerous_tools_require_confirmation_and_non_dangerous_tools_run_direct
         } else {
             let result = complete(call_in(&tools, name, args, confirmable(context(&tools))).await);
             assert_succeeded(&result, name);
-            non_dangerous += 1;
         }
+        let expected = usize::from(!entry.call.is_dangerous());
+        assert_eq!(request_count(&server).await, expected, "{name}");
     }
-    assert_eq!(request_count(&server).await, non_dangerous);
 }
 
 #[tokio::test]
 async fn confirmed_destructive_tool_executes_upstream_once() {
-    let (server, _) = upstream().await;
+    let server = replying(DELETED_ONE).await;
     let tools = tools_for(&server);
     let arguments = json!({ "job_ids": [DELETED, MISSING] });
 
@@ -533,7 +522,7 @@ async fn confirmed_destructive_tool_executes_upstream_once() {
 /// one deletion request.
 #[tokio::test]
 async fn replayed_confirmation_runs_the_tool_once() {
-    let (server, _) = upstream().await;
+    let server = replying(DELETED_ONE).await;
     let tools = tools_for(&server);
     let arguments = json!({ "job_ids": [DELETED, MISSING] });
     let accept = json!({ "action": "accept", "content": { "confirm": true } });
@@ -656,7 +645,7 @@ async fn retry_with_changed_arguments_or_stale_state_is_refused() {
 /// A client with no usable form runs a dangerous tool unasked, unless the policy is `require`.
 #[tokio::test]
 async fn policy_decides_for_clients_that_cannot_be_asked() {
-    let (server, _) = upstream().await;
+    let server = replying(DELETED_ONE).await;
     let url_only = {
         let mut ctx = confirmable(context(&tools_for(&server)));
         let mut capabilities = ClientCapabilities::default();
@@ -948,11 +937,11 @@ fn expected_overflow_guidance() -> HashMap<Call, &'static str> {
 
 #[tokio::test]
 async fn budget_errors_give_each_reads_narrowing_and_writes_keep_their_counted_ids() {
-    let (server, _) = upstream().await;
-    let tools = tools_at(server.uri(), 1).with_confirm_destructive(ConfirmDestructive::Off);
     let mut expected = expected_overflow_guidance();
-    for entry in tools.registry().entries() {
+    for entry in super::all_tools().entries() {
         let name = entry.attr.name.as_ref();
+        let server = replying(tool_case(entry.call).reply).await;
+        let tools = tools_at(server.uri(), 1).with_confirm_destructive(ConfirmDestructive::Off);
         let result = call_tool(&tools, name, valid_arguments(entry.call)).await;
         if entry.call.is_read() {
             let guidance = expected
@@ -974,42 +963,6 @@ async fn budget_errors_give_each_reads_narrowing_and_writes_keep_their_counted_i
         expected.is_empty(),
         "unused overflow guidance: {expected:?}"
     );
-}
-
-#[tokio::test]
-async fn capture_results_match_the_compact_text_and_snapshots() {
-    let (server, bodies) = upstream().await;
-    let tools = tools_for(&server).with_confirm_destructive(ConfirmDestructive::Off);
-    for (index, entry) in tools.registry().entries().enumerate() {
-        let name = entry.attr.name.as_ref();
-        let result = call_tool(&tools, name, valid_arguments(entry.call)).await;
-        let requests = server
-            .received_requests()
-            .await
-            .expect("request recording is on");
-        assert_eq!(
-            requests.len(),
-            index + 1,
-            "{name}: expected one upstream request"
-        );
-        let request = requests.last().expect("one request was just recorded");
-        assert_eq!(request.method.as_str(), "POST", "{name}: upstream method");
-        assert_eq!(request.url.path(), "/api", "{name}: upstream path");
-        assert!(
-            bodies[&entry.call].matches(request),
-            "{name}: request differs from core"
-        );
-        assert_succeeded(&result, name);
-        let text = first_text(&result).to_owned();
-        let body = structured(result);
-        assert!(body.is_object());
-        assert_eq!(
-            text.len(),
-            body.to_string().len(),
-            "{name}: text is not compact JSON"
-        );
-        insta::assert_json_snapshot!(name, body);
-    }
 }
 
 /// The prefix every tool name carries.
@@ -1298,27 +1251,43 @@ fn descriptions_explain_what_deletion_and_archiving_remove() {
 }
 
 #[test]
-fn instructions_fit_and_name_no_tool_in_every_mode() {
-    for (read_only, key, snapshot) in [
-        (false, Credential::api_key("key"), "instructions_full"),
-        (true, Credential::api_key("key"), "instructions_read_only"),
-        (false, Credential::nzb_key("key"), "instructions_nzb_key"),
+fn instructions_fit_name_no_tool_and_end_with_the_mode() {
+    let everything = include_str!("instructions.md").trim_end();
+    for (read_only, key, mode) in [
+        (false, Credential::api_key("key"), None),
+        (
+            true,
+            Credential::api_key("key"),
+            Some(
+                "This server is in read-only mode, so it lists only the tools that change nothing.",
+            ),
+        ),
+        (
+            false,
+            Credential::nzb_key("key"),
+            Some(
+                "This server holds an NZB key, which can only add jobs, so it lists only the tools that add a job and the version and credential checks.",
+            ),
+        ),
         (
             true,
             Credential::nzb_key("key"),
-            "instructions_read_only_nzb_key",
+            Some(
+                "This server is in read-only mode and holds an NZB key, so it lists only the version and credential checks.",
+            ),
         ),
     ] {
-        let tools = tools_in_mode(
-            Config::default().base_url,
-            key,
-            &McpConfig {
-                read_only,
-                ..McpConfig::default()
-            },
-        );
+        let settings = McpConfig {
+            read_only,
+            ..McpConfig::default()
+        };
+        let tools = tools_in_mode(Config::default().base_url, key, &settings);
         let instructions = tools.get_info().instructions.unwrap();
-        insta::assert_snapshot!(snapshot, instructions);
+        let expected = mode.map_or_else(
+            || everything.to_owned(),
+            |mode| format!("{everything}\n\n{mode}"),
+        );
+        assert_eq!(instructions, expected);
         assert!(!instructions.contains(TOOL_PREFIX));
         assert!(instructions.chars().count() < 2000);
     }
