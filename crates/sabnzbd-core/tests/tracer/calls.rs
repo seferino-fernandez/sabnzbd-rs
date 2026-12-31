@@ -1,0 +1,446 @@
+//! Every call once over HTTP: the exact form it sends, and a reply it accepts.
+//!
+//! A call has a second row only when it turns an option into form fields itself. All other
+//! options, replies and errors are tested as plain functions next to the code in `src`.
+
+use crate::support::KEY;
+use sabnzbd_core::input::{self, NonBlank, NonEmpty};
+use sabnzbd_core::{
+    AddOptions, Call, Credential, DeleteOptions, Error, FileMove, JobFileId, JobId, NotFoundKind,
+    NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, SabnzbdClient, SortDirection,
+};
+use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
+use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
+
+type Invoked<'a> = Pin<Box<dyn Future<Output = Result<(), Error>> + Send + 'a>>;
+
+pub(super) struct Row {
+    pub(super) call: Call,
+    form: &'static str,
+    reply: &'static str,
+    invoke: fn(&SabnzbdClient) -> Invoked<'_>,
+}
+
+macro_rules! row {
+    ($call:ident, $mode:literal, $fields:literal, $reply:expr, $handle:ident.$method:ident($($arg:expr),*)) => {
+        Row {
+            call: Call::$call,
+            form: concat!(
+                "mode=", $mode, "&output=json&apikey=held%2Bkey%26suffix", $fields
+            ),
+            reply: $reply,
+            invoke: |client| {
+                Box::pin(async move { client.$handle().$method($($arg),*).await.map(drop) })
+            },
+        }
+    };
+}
+
+const ACCEPTED: &str = r#"{"status":true}"#;
+const JOB_IDS: &str = r#"{"status":true,"nzo_ids":["a"]}"#;
+const FILE_IDS: &str = r#"{"status":true,"nzf_ids":["f"]}"#;
+const EMPTY_QUEUE: &str = r#"{"queue":{
+    "version":"5.1.3","status":"Idle","paused":false,"paused_all":false,"pause_int":"0",
+    "kbpersec":"0.00","speedlimit_abs":"0","mb":"0.00","mbleft":"0.00","timeleft":"0:00:00",
+    "noofslots":0,"noofslots_total":0,"diskspace1":"1.00","diskspacetotal1":"1.00",
+    "diskspace2":"1.00","diskspacetotal2":"1.00","have_quota":false,"quota":"0 B",
+    "left_quota":"0 B","cache_art":"0","cache_size":"0 B","have_warnings":"0",
+    "finishaction":null,"slots":[]
+}}"#;
+
+pub(super) const ROWS: &[Row] = &[
+    row!(
+        QueueList,
+        "queue",
+        "&search=x%26mode%3Dauth",
+        EMPTY_QUEUE,
+        queue.list(&QueueQuery::new().search("x&mode=auth"))
+    ),
+    row!(
+        QueueAddUrl,
+        "addurl",
+        "&cat=tv&name=HTTPS%3A%2F%2Fhost%2Fa.nzb%3Fkey%3D1",
+        JOB_IDS,
+        queue.add_url(
+            &input::NzbUrl::new("HTTPS://host/a.nzb?key=1")?,
+            &AddOptions::new().category(input::CategoryName::named("tv")?)
+        )
+    ),
+    row!(
+        QueueAddPath,
+        "addlocalfile",
+        "&nzbname=Pack&name=%2Fnzb%2Fpack.nzb",
+        JOB_IDS,
+        queue.add_path(
+            &NonBlank::new("/nzb/pack.nzb")?,
+            &AddOptions::new().name("Pack")
+        )
+    ),
+    row!(QueuePause, "pause", "", ACCEPTED, queue.pause()),
+    row!(QueueResume, "resume", "", ACCEPTED, queue.resume()),
+    row!(
+        QueuePauseFor,
+        "config",
+        "&name=set_pause&value=10",
+        ACCEPTED,
+        queue.pause_for(Duration::from_secs(600).try_into()?)
+    ),
+    row!(
+        QueueSetSpeedLimit,
+        "config",
+        "&name=speedlimit&value=204800",
+        ACCEPTED,
+        queue.set_speed_limit(204_800.try_into()?)
+    ),
+    row!(
+        QueueSetSpeedLimitPercent,
+        "config",
+        "&name=speedlimit&value=50%25",
+        ACCEPTED,
+        queue.set_speed_limit_percent(50.try_into()?)
+    ),
+    row!(
+        QueueClearSpeedLimit,
+        "config",
+        "&name=speedlimit&value=0",
+        ACCEPTED,
+        queue.clear_speed_limit()
+    ),
+    row!(
+        QueueSort,
+        "queue",
+        "&name=sort&sort=avg_age&dir=desc",
+        ACCEPTED,
+        queue.sort(QueueSortKey::Age, SortDirection::Descending)
+    ),
+    row!(
+        QueueSetOnFinishAction,
+        "queue",
+        "&name=change_complete_action&value=standby_pc",
+        ACCEPTED,
+        queue.set_on_finish_action(input::OnFinishAction::StandbyMachine)
+    ),
+    row!(
+        QueueClearOnFinishAction,
+        "queue",
+        "&name=change_complete_action&value=",
+        ACCEPTED,
+        queue.clear_on_finish_action()
+    ),
+    row!(
+        QueuePauseJobs,
+        "queue",
+        "&name=pause&value=a%2Cb",
+        JOB_IDS,
+        queue.pause_jobs(&NonEmpty::new([JobId::new("a")?, JobId::new("b")?])?)
+    ),
+    row!(
+        QueueResumeJobs,
+        "queue",
+        "&name=resume&value=a%2Cb",
+        JOB_IDS,
+        queue.resume_jobs(&NonEmpty::new([JobId::new("a")?, JobId::new("b")?])?)
+    ),
+    row!(
+        QueueSetPriority,
+        "queue",
+        "&name=priority&value=a&value2=1",
+        r#"{"position":2}"#,
+        queue.set_priority(&JobId::new("a")?, input::Priority::High)
+    ),
+    row!(
+        QueueStop,
+        "queue",
+        "&name=priority&value=a&value2=-4",
+        ACCEPTED,
+        queue.stop(&JobId::new("a")?)
+    ),
+    row!(
+        QueueMoveJob,
+        "switch",
+        "&value=a&value2=4",
+        r#"{"result":{"position":4,"priority":0}}"#,
+        queue.move_job(&JobId::new("a")?, 4)
+    ),
+    row!(
+        QueueRename,
+        "queue",
+        "&name=rename&value=a&value2=New+Name",
+        ACCEPTED,
+        queue.rename(&JobId::new("a")?, &NonBlank::new("New Name")?, None)
+    ),
+    row!(
+        QueueRename,
+        "queue",
+        "&name=rename&value=a&value2=New&value3=pw",
+        ACCEPTED,
+        queue.rename(&JobId::new("a")?, &NonBlank::new("New")?, Some("pw"))
+    ),
+    row!(
+        QueueSetCategory,
+        "change_cat",
+        "&value=a&value2=*",
+        ACCEPTED,
+        queue.set_category(&JobId::new("a")?, &input::CategoryName::DEFAULT)
+    ),
+    row!(
+        QueueSetScript,
+        "change_script",
+        "&value=a&value2=None",
+        ACCEPTED,
+        queue.set_script(&JobId::new("a")?, &input::ScriptChoice::NoScript)
+    ),
+    row!(
+        QueueSetPostProcessingLevel,
+        "change_opts",
+        "&value=a&value2=3",
+        ACCEPTED,
+        queue.set_post_processing_level(&JobId::new("a")?, input::PostProcessingLevel::Delete)
+    ),
+    row!(
+        QueueDelete,
+        "queue",
+        "&name=delete&value=a%2Cb",
+        JOB_IDS,
+        queue.delete(
+            &NonEmpty::new([JobId::new("a")?, JobId::new("b")?])?,
+            &DeleteOptions::new()
+        )
+    ),
+    row!(
+        QueueDelete,
+        "queue",
+        "&name=delete&value=a&del_files=1",
+        JOB_IDS,
+        queue.delete(
+            &NonEmpty::one(JobId::new("a")?),
+            &DeleteOptions::new().delete_files()
+        )
+    ),
+    row!(
+        QueueDeleteAll,
+        "queue",
+        "&name=purge",
+        JOB_IDS,
+        queue.delete_all(&QueueDeleteAll::new())
+    ),
+    row!(
+        QueueDeleteAll,
+        "queue",
+        "&name=purge&search=golf",
+        JOB_IDS,
+        queue.delete_all(&QueueDeleteAll::new().search(NonBlank::new("golf")?))
+    ),
+    row!(
+        QueueFiles,
+        "get_files",
+        "&value=a",
+        r#"{"files":[]}"#,
+        queue.files(&JobId::new("a")?)
+    ),
+    row!(
+        QueueDeleteFiles,
+        "queue",
+        "&name=delete_nzf&value=a&value2=f%2Cg",
+        FILE_IDS,
+        queue.delete_files(
+            &JobId::new("a")?,
+            &NonEmpty::new([JobFileId::new("f")?, JobFileId::new("g")?])?
+        )
+    ),
+    row!(
+        QueueMoveFiles,
+        "move_nzf_bulk",
+        "&name=top&value=a&nzf_ids=f",
+        FILE_IDS,
+        queue.move_files(
+            &JobId::new("a")?,
+            &NonEmpty::one(JobFileId::new("f")?),
+            FileMove::Top
+        )
+    ),
+    row!(
+        QueueMoveFiles,
+        "move_nzf_bulk",
+        "&name=bottom&value=a&nzf_ids=f",
+        FILE_IDS,
+        queue.move_files(
+            &JobId::new("a")?,
+            &NonEmpty::one(JobFileId::new("f")?),
+            FileMove::Bottom
+        )
+    ),
+    row!(
+        QueueMoveFiles,
+        "move_nzf_bulk",
+        "&name=up&value=a&nzf_ids=f&size=1",
+        FILE_IDS,
+        queue.move_files(
+            &JobId::new("a")?,
+            &NonEmpty::one(JobFileId::new("f")?),
+            FileMove::Up(NonZeroU32::MIN)
+        )
+    ),
+    row!(
+        QueueMoveFiles,
+        "move_nzf_bulk",
+        "&name=down&value=a&nzf_ids=f&size=1",
+        FILE_IDS,
+        queue.move_files(
+            &JobId::new("a")?,
+            &NonEmpty::one(JobFileId::new("f")?),
+            FileMove::Down(NonZeroU32::MIN)
+        )
+    ),
+];
+
+async fn serve(reply: &str) -> Result<(MockServer, SabnzbdClient), Error> {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(reply))
+        .mount(&server)
+        .await;
+    let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY)).build()?;
+    Ok((server, client))
+}
+
+#[tokio::test]
+async fn each_call_sends_its_form_and_accepts_the_reply() {
+    for row in ROWS {
+        let (server, client) = serve(row.reply).await.unwrap();
+        let result = (row.invoke)(&client).await;
+        let requests = server.received_requests().await.unwrap();
+        let sent: Vec<_> = requests
+            .iter()
+            .map(|request| String::from_utf8_lossy(&request.body))
+            .collect();
+        assert_eq!(sent, [row.form]);
+        result.unwrap_or_else(|error| panic!("{}: {error}", row.call));
+    }
+}
+
+#[tokio::test]
+async fn an_nzb_key_is_refused_before_anything_is_sent() {
+    let server = MockServer::start().await;
+    let client = SabnzbdClient::builder(server.uri(), Credential::nzb_key(KEY))
+        .build()
+        .unwrap();
+    for row in ROWS.iter().filter(|row| !row.call.allows_nzb_key()) {
+        let error = (row.invoke)(&client).await.unwrap_err();
+        assert!(
+            matches!(error, Error::NzbKeyNotAllowed { call, .. } if call == row.call),
+            "{}: {error}",
+            row.call
+        );
+    }
+    assert_eq!(server.received_requests().await.unwrap().len(), 0);
+}
+
+/// Some calls report an unknown job without saying so.
+#[tokio::test]
+async fn a_refusal_without_a_reason_means_an_unknown_job_only_for_some_calls() {
+    const REFUSED: &str = r#"{"status":false}"#;
+    for (call, reply, unknown_job) in [
+        (Call::QueueSetPriority, r#"{"position":-1}"#, true),
+        (Call::QueueMoveJob, r#"{"result":{"position":-1}}"#, true),
+        (Call::QueueRename, REFUSED, true),
+        (Call::QueueSetCategory, REFUSED, true),
+        (Call::QueueSetScript, REFUSED, false),
+        (Call::QueueSetPostProcessingLevel, REFUSED, false),
+        (Call::QueueAddUrl, "false", false),
+        (
+            Call::QueueAddPath,
+            r#"{"status":false,"nzo_ids":[]}"#,
+            false,
+        ),
+    ] {
+        let row = ROWS.iter().find(|row| row.call == call).unwrap();
+        let (_server, client) = serve(reply).await.unwrap();
+        let error = (row.invoke)(&client).await.unwrap_err();
+        if unknown_job {
+            assert!(
+                matches!(
+                    error,
+                    Error::NotFound {
+                        what: NotFoundKind::Job,
+                        ..
+                    }
+                ),
+                "{call}: {error}"
+            );
+        } else {
+            assert!(
+                matches!(&error, Error::InstanceFailure(detail) if detail.message().is_none()),
+                "{call}: {error}"
+            );
+        }
+    }
+}
+
+/// The boundary the client chose for its multipart body.
+fn boundary(request: &Request) -> Option<&str> {
+    let content_type = request.headers.get("content-type")?.to_str().ok()?;
+    content_type.strip_prefix("multipart/form-data; boundary=")
+}
+
+fn upload_body(boundary: &str, fields: &[(&str, &str)], file_name: &str, file: &[u8]) -> Vec<u8> {
+    let part = format!("--{boundary}\r\nContent-Disposition: form-data; name=");
+    let mut body: Vec<u8> = fields
+        .iter()
+        .flat_map(|(name, value)| format!("{part}\"{name}\"\r\n\r\n{value}\r\n").into_bytes())
+        .collect();
+    body.extend(format!("{part}\"nzbfile\"; filename=\"{file_name}\"\r\n\r\n").bytes());
+    body.extend(file);
+    body.extend(format!("\r\n--{boundary}--\r\n").bytes());
+    body
+}
+
+// Bytes that a text conversion or a trim would change.
+const FILE: &[u8] = b"\x00\xff\r\n";
+
+#[tokio::test]
+async fn an_upload_sends_the_options_and_the_file_and_can_be_repeated() {
+    let (server, client) = serve(JOB_IDS).await.unwrap();
+    let upload = NzbUpload::new("small.txt", FILE).unwrap();
+    let options = AddOptions::new().name("Rig.Show").paused();
+    for _ in 0..2 {
+        let added = client.queue().add_upload(&upload, &options).await.unwrap();
+        assert_eq!(added.job_ids, [JobId::new("a").unwrap()]);
+    }
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 2);
+    let fields = [
+        ("mode", "addfile"),
+        ("output", "json"),
+        ("apikey", KEY),
+        ("nzbname", "Rig.Show"),
+        ("priority", "-2"),
+    ];
+    for request in &requests {
+        let boundary = boundary(request).unwrap();
+        assert_eq!(
+            request.body,
+            upload_body(boundary, &fields, "small.txt", FILE)
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_deletion_lists_the_ids_that_were_not_found() {
+    let reply = r#"{"status":true,"nzo_ids":["a"],"nzf_ids":["f"]}"#;
+    let (_server, client) = serve(reply).await.unwrap();
+    let jobs = NonEmpty::new([JobId::new("a").unwrap(), JobId::new("b").unwrap()]).unwrap();
+    let deleted = client
+        .queue()
+        .delete(&jobs, &DeleteOptions::new())
+        .await
+        .unwrap();
+    assert_eq!(deleted.deleted_job_ids, jobs[..1]);
+    assert_eq!(deleted.not_found_job_ids, jobs[1..]);
+
+    let files =
+        NonEmpty::new([JobFileId::new("f").unwrap(), JobFileId::new("g").unwrap()]).unwrap();
+    let deleted_files = client.queue().delete_files(&jobs[0], &files).await.unwrap();
+    assert_eq!(deleted_files.deleted_job_file_ids, files[..1]);
+    assert_eq!(deleted_files.not_found_job_file_ids, files[1..]);
+}

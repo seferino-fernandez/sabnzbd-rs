@@ -449,7 +449,113 @@ impl SortDirection {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::input::{CategoryName, ScriptChoice};
     use std::sync::Arc;
+
+    fn pairs(form: &FormParams) -> Vec<(&str, &str)> {
+        let pairs = form.pairs().iter();
+        pairs.map(|(name, value)| (*name, value.as_str())).collect()
+    }
+
+    #[test]
+    fn a_queue_query_sends_only_the_filters_that_are_set() {
+        assert_eq!(pairs(&QueueQuery::new().form()), []);
+        let query = QueueQuery::new()
+            .search("show")
+            .categories([CategoryFilter::new("TV").unwrap()])
+            .priorities(NonEmpty::new([Priority::Low, Priority::Force]).unwrap())
+            .job_ids(NonEmpty::new([JobId::new("a").unwrap(), JobId::new("b").unwrap()]).unwrap())
+            .start(1)
+            .limit(NonZeroU32::MIN);
+        assert_eq!(
+            pairs(&query.form()),
+            [
+                ("search", "show"),
+                ("cat", "TV,tv"),
+                ("priority", "-1,2"),
+                ("nzo_ids", "a,b"),
+                ("start", "1"),
+                ("limit", "1"),
+            ]
+        );
+    }
+
+    #[test]
+    fn add_options_send_only_the_overrides_that_are_set() {
+        assert_eq!(pairs(&AddOptions::new().form()), []);
+        let options = AddOptions::new()
+            .name("Rig.Show")
+            .password("pass+word&")
+            .category(CategoryName::DEFAULT)
+            .script(ScriptChoice::NoScript)
+            .priority(Priority::High)
+            .post_processing_level(PostProcessingLevel::Repair);
+        assert_eq!(
+            pairs(&options.form()),
+            [
+                ("nzbname", "Rig.Show"),
+                ("password", "pass+word&"),
+                ("cat", "*"),
+                ("script", "None"),
+                ("priority", "1"),
+                ("pp", "1"),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_last_of_priority_and_paused_wins() {
+        let paused = AddOptions::new().priority(Priority::High).paused();
+        assert_eq!(pairs(&paused.form()), [("priority", "-2")]);
+        let high = AddOptions::new().paused().priority(Priority::High);
+        assert_eq!(pairs(&high.form()), [("priority", "1")]);
+    }
+
+    #[test]
+    fn job_and_file_ids_refuse_blanks_lists_and_bulk_selectors() {
+        for id in ["", " ", "a,b", "all", "ALL", "Failed", "cOmPlEtEd"] {
+            let expected = "expected one nonempty job id, excluding bulk selectors";
+            assert_eq!(JobId::new(id).unwrap_err().message(), expected);
+            let json = serde_json::from_value::<JobId>(id.into()).unwrap_err();
+            assert_eq!(json.to_string(), expected);
+        }
+        for id in ["", " \t", "a,b"] {
+            let expected = "expected one nonempty file id";
+            assert_eq!(JobFileId::new(id).unwrap_err().message(), expected);
+            let json = serde_json::from_value::<JobFileId>(id.into()).unwrap_err();
+            assert_eq!(json.to_string(), expected);
+        }
+        assert_eq!("opaque:ID".parse::<JobId>().unwrap().as_str(), "opaque:ID");
+        assert_eq!(JobId::try_from("opaque:ID").unwrap().as_str(), "opaque:ID");
+        assert_eq!(JobFileId::try_from("all").unwrap().as_str(), "all");
+    }
+
+    #[test]
+    fn an_upload_needs_a_name_and_contents() {
+        for name in ["", " \t"] {
+            let refusal = NzbUpload::new(name, b"nzb").unwrap_err();
+            assert_eq!(refusal.message(), "expected a file name");
+        }
+        let refusal = NzbUpload::new("job.nzb", b"").unwrap_err();
+        assert_eq!(refusal.message(), "expected nonempty file contents");
+    }
+
+    #[test]
+    fn sort_keys_and_directions_use_sabnzbd_names() {
+        let keys = [
+            QueueSortKey::Name,
+            QueueSortKey::Size,
+            QueueSortKey::Age,
+            QueueSortKey::PercentageRemaining,
+            QueueSortKey::RemainingSize,
+        ];
+        assert_eq!(
+            keys.map(QueueSortKey::wire_value),
+            ["name", "size", "avg_age", "remaining", "remaining_bytes"]
+        );
+        let directions = [SortDirection::Ascending, SortDirection::Descending];
+        assert_eq!(directions.map(SortDirection::wire_value), ["asc", "desc"]);
+    }
 
     #[test]
     fn multipart_part_retains_the_upload_buffer() {

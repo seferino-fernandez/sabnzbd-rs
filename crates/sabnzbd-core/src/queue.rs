@@ -647,3 +647,14 @@ fn job_and_value(job: &JobId, value: impl FormValue) -> FormParams {
     form.push("value2", value);
     form
 }
+
+#[cfg(test)]
+mod tests {
+    use super::missing_ids;
+
+    #[test]
+    fn ids_that_were_not_deleted_keep_their_order() {
+        assert_eq!(missing_ids(&["c", "a", "b"], &["a"]), ["c", "b"]);
+        assert_eq!(missing_ids(&["a"], &["a"]), [""; 0]);
+    }
+}
