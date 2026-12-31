@@ -122,15 +122,11 @@ async fn other_denials() {
         &version_reply(403, Vec::new()).await.unwrap_err(),
         AccessDeniedReason::NotStated,
     );
-    // The trailing newline makes this a different body from the fixed denial.
     assert_denied(
-        &version_reply(
-            403,
-            include_bytes!("../hand-written/unknown-denial.txt").to_vec(),
-        )
-        .await
-        .unwrap_err(),
-        AccessDeniedReason::NotStated,
+        &version_reply(403, b"<html>403 Forbidden</html>".to_vec())
+            .await
+            .unwrap_err(),
+        AccessDeniedReason::Unrecognized,
     );
 }
 

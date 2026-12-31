@@ -99,10 +99,15 @@ pub enum Error {
     },
     /// The instance refused access.
     #[non_exhaustive]
-    #[error("access denied with {kind}: {reason}")]
+    #[error("access denied with {kind}: {reason}{detail}", detail = explanation.as_ref().map_or_default(|s| format!(": {s}")))]
     AccessDenied {
         /// Reason stated by the instance.
         reason: AccessDeniedReason,
+        /// The instance's own explanation, in its configured language, when it gave one.
+        ///
+        /// `SABnzbd` 5.2 and later explain some external access refusals. The text can name the
+        /// address of a proxy and the setting to change.
+        explanation: Option<String>,
         /// Credential the client holds.
         kind: CredentialKind,
     },
@@ -170,10 +175,15 @@ impl Error {
         matches!(self, Self::NotFound { .. })
     }
 
-    pub(crate) fn denied(credential: &Credential, reason: AccessDeniedReason) -> Self {
+    pub(crate) fn denied(
+        credential: &Credential,
+        reason: AccessDeniedReason,
+        explanation: Option<&str>,
+    ) -> Self {
         Self::AccessDenied {
             kind: credential.kind(),
             reason,
+            explanation: explanation.map(|text| Redactor::new(credential).error_text(text)),
         }
     }
 
@@ -322,8 +332,11 @@ pub enum AccessDeniedReason {
     ExternalAccessDenied,
     /// The request hostname is outside the instance allow list.
     HostnameVerificationFailed,
-    /// The instance supplied no recognized reason.
+    /// The refusal had no text. `SABnzbd` sends none when its API warnings are off.
     NotStated,
+    /// The refusal had text that `SABnzbd` is not known to send. A proxy in front of the instance
+    /// may have refused the request.
+    Unrecognized,
 }
 impl fmt::Display for AccessDeniedReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -335,6 +348,7 @@ impl fmt::Display for AccessDeniedReason {
             Self::NotStated => {
                 "check the key, external access and hostname verification; try version()"
             }
+            Self::Unrecognized => "refused with an unrecognized reply, possibly from a proxy",
         })
     }
 }

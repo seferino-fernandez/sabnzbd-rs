@@ -2448,16 +2448,36 @@ async fn oversized_gzip_reply_exits_with_unknown_outcome() {
 }
 
 #[tokio::test]
-async fn denial_without_a_reason_suggests_version() {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
+async fn refusals_show_the_stated_reason() {
+    for (body, text) in [
+        (
+            "External internet access denied - https://sabnzbd.org/access-denied - X-Forwarded-For received from 172.18.0.5, which is not in xff_trusted_hosts",
+            "external access denied: X-Forwarded-For received from 172.18.0.5, which is not in xff_trusted_hosts",
+        ),
+        (
+            "<html><body>403 Forbidden</body></html>",
+            "refused with an unrecognized reply, possibly from a proxy",
+        ),
         // SABnzbd sends an empty 403 when API warnings are off.
-        .respond_with(ResponseTemplate::new(403))
-        .expect(1)
-        .mount(&server)
-        .await;
-    instance(&server).arg("version").run().await.code(1).stdout("").stderr(
-        "sabnzbd: access denied with api key: check the key, external access and hostname verification; try version()\nhint: try sabnzbd version; the instance needs no key for that request\n");
+        (
+            "",
+            "check the key, external access and hostname verification; try version()\nhint: run sabnzbd version, which needs no key; if that is refused too, SABnzbd is refusing your address or host name",
+        ),
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(ResponseTemplate::new(403).set_body_string(body))
+            .expect(1)
+            .mount(&server)
+            .await;
+        instance(&server)
+            .arg("version")
+            .run()
+            .await
+            .code(1)
+            .stdout("")
+            .stderr(format!("sabnzbd: access denied with api key: {text}\n"));
+    }
 }
 
 #[tokio::test]

@@ -171,10 +171,8 @@ type PeerResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
 #[tokio::test]
 async fn oversized_denial_is_classified_without_waiting_for_the_end() {
-    let mut body =
-        String::from_utf8(capture("10-gates/24-host-not-whitelisted.html").unwrap()).unwrap();
-    body.push('!');
-    // The peer closes without the final chunk. The extra byte already rules out every fixed text.
+    // The peer closes without the final chunk. The text is already longer than any that SABnzbd sends.
+    let body = "x".repeat(8 * 1024 + 1);
     let reply = format!(
         "HTTP/1.1 403 Forbidden\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{body}\r\n",
         body.len()
@@ -184,7 +182,7 @@ async fn oversized_denial_is_classified_without_waiting_for_the_end() {
     assert!(matches!(
         error,
         Error::AccessDenied {
-            reason: AccessDeniedReason::NotStated,
+            reason: AccessDeniedReason::Unrecognized,
             ..
         }
     ));

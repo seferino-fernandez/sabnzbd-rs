@@ -183,7 +183,9 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
             ..
         } => (
             Status::Failure,
-            Some("try sabnzbd version; the instance needs no key for that request"),
+            Some(
+                "run sabnzbd version, which needs no key; if that is refused too, SABnzbd is refusing your address or host name",
+            ),
         ),
         Error::InstanceFailure(_)
         | Error::Unsupported { .. }
