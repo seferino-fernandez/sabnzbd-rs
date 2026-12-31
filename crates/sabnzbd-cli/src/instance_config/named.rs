@@ -17,7 +17,11 @@ use crate::{
 pub(crate) enum PreparedNamedConfig {
     SaveServer(input::ConfigEntryName, ServerChanges),
     SaveCategory(input::ConfigEntryName, CategoryChanges),
-    SaveRssFeed(input::ConfigEntryName, RssFeedChanges),
+    SaveRssFeed {
+        name: input::ConfigEntryName,
+        changes: RssFeedChanges,
+        sets_fetch_duplicates: bool,
+    },
     SaveSorter(input::ConfigEntryName, SorterChanges),
     DeleteServer(input::ConfigEntryName),
     DeleteCategory(input::RemovableCategory),
@@ -28,6 +32,7 @@ pub(crate) enum PreparedNamedConfig {
 impl PreparedNamedConfig {
     pub(super) async fn run(self, client: &SabnzbdClient) -> Result<CommandOutcome, CliError> {
         let handle = client.instance_config();
+        let mut warning = None;
         let reply = match self {
             Self::SaveServer(name, changes) => {
                 let stored = handle.save_server(&name, &changes).await?;
@@ -37,8 +42,19 @@ impl PreparedNamedConfig {
                 let stored = handle.save_category(&name, &changes).await?;
                 saved_reply("categories", &stored)?
             }
-            Self::SaveRssFeed(name, changes) => {
+            Self::SaveRssFeed {
+                name,
+                changes,
+                sets_fetch_duplicates,
+            } => {
                 let stored = handle.save_rss_feed(&name, &changes).await?;
+                if sets_fetch_duplicates && stored.fetch_duplicates.is_none() {
+                    warning = Some(
+                        "sabnzbd: warning: SABnzbd did not store fetch_duplicates. \
+                         It needs SABnzbd 5.2 or later."
+                            .into(),
+                    );
+                }
                 saved_reply("rss", &stored)?
             }
             Self::SaveSorter(name, changes) => {
@@ -62,7 +78,7 @@ impl PreparedNamedConfig {
                 Reply::accepted("Requested deletion of the sorter.")
             }
         };
-        Ok(CommandOutcome::ok(reply))
+        Ok(CommandOutcome::ok(reply).with_notice(warning))
     }
 }
 

@@ -809,6 +809,8 @@ sabnzbd instance-config save-rss-feed
   priority long=Some("priority") short=None position=None required=false choices=["low", "normal", "high", "force"] default=[]
   enabled long=Some("enabled") short=None position=None required=false choices=[] default=["false"]
   no_enabled long=Some("no-enabled") short=None position=None required=false choices=[] default=["false"]
+  fetch_duplicates long=Some("fetch-duplicates") short=None position=None required=false choices=[] default=["false"]
+  no_fetch_duplicates long=Some("no-fetch-duplicates") short=None position=None required=false choices=[] default=["false"]
   output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
   config long=Some("config") short=None position=None required=false choices=[] default=[]
   base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]

@@ -371,12 +371,7 @@ impl InstanceConfigCommand {
                     PreparedNamedConfig::SaveCategory(name, changes),
                 )))
             }
-            Self::SaveRssFeed(args) => {
-                let (name, changes) = args.prepare();
-                Ok(PreparedInstanceConfig::Named(Box::new(
-                    PreparedNamedConfig::SaveRssFeed(name, changes),
-                )))
-            }
+            Self::SaveRssFeed(args) => Ok(PreparedInstanceConfig::Named(Box::new(args.prepare()))),
             Self::SaveSorter(args) => {
                 let (name, changes) = args.prepare();
                 Ok(PreparedInstanceConfig::Named(Box::new(
@@ -792,6 +787,23 @@ nscript,,nscript_enable,true
             assert_eq!(set.status, Status::Success);
             assert_eq!(set.stdout, "Stored value: 0\n");
             assert_eq!(set.stderr, warning, "{value}");
+        }
+    }
+
+    #[tokio::test]
+    async fn saving_a_feed_warns_when_fetch_duplicates_is_not_supported() {
+        // SABnzbd before 5.2 ignores the option and leaves it out of the reply.
+        let reply = r#"{"config": {"rss": [{
+            "name": "feed", "uri": [], "cat": "", "pp": "", "script": "", "enable": 0,
+            "priority": -100
+        }]}}"#;
+        let warning = "sabnzbd: warning: SABnzbd did not store fetch_duplicates. \
+                       It needs SABnzbd 5.2 or later.\n";
+        for (flag, expected) in [("--fetch-duplicates", warning), ("--no-enabled", "")] {
+            let args = ["instance-config", "save-rss-feed", "feed", flag, "--yes"];
+            let saved = run(&args, reply).await;
+            assert_eq!(saved.status, Status::Success);
+            assert_eq!(saved.stderr, expected, "{flag}");
         }
     }
 
