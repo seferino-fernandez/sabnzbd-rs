@@ -112,7 +112,7 @@ async fn history_filters_and_stage_log_switch_preserve_core_values() {
 
 #[tokio::test]
 async fn history_reads_stage_logs_only_when_asked() {
-    // Edited capture: captures/40-history/04-history-page.json. Replace one stage log with a
+    // Edited reply: 40-history/04-history-page.json. Replace one stage log with a
     // string, which core cannot read, to show which calls read it.
     let mut reply: Value =
         serde_json::from_slice(&capture("40-history/04-history-page.json").unwrap()).unwrap();

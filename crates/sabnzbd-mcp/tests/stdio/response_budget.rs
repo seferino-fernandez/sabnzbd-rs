@@ -320,7 +320,7 @@ async fn call(
     call_once(server, &config, KEY, tool, arguments).await
 }
 
-// Hand-written large reply: the captures contain only small ID lists.
+// Hand-written large reply: the recorded replies contain only small ID lists.
 fn large_job_ids() -> Vec<String> {
     (0..2_000)
         .map(|index| format!("00000000-0000-4000-8000-{index:012}"))
@@ -406,7 +406,7 @@ async fn delete_by_id_counts_deleted_and_missing_ids_before_capping_either_list(
     Ok(())
 }
 
-// Hand-written large replies exercise the captured wire shapes at a scale absent from the rig.
+// Hand-written large replies exercise the recorded wire shapes at a larger scale.
 async fn large_write(tool: &str, arguments: Value, reply: Value) -> anyhow::Result<Value> {
     let server = MockServer::start().await;
     Mock::given(method("POST"))

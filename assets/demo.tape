@@ -1,14 +1,12 @@
 # Demo GIF for the README.
 #
-# Regenerate with `vhs assets/demo.tape` from the repository root, against the
-# throwaway SABnzbd that `rig/rig.sh up` starts. Add its news server with
+# Regenerate with `vhs assets/demo.tape` from the repository root, against a
+# throwaway SABnzbd that has a working news server.
 #
-#   sabnzbd instance-config save-server fakenews --host fakenews --port 1119 \
-#     --connections 2 --no-tls --enabled --yes
-#
-# Copy the rig's small.nzb and slow-alpha.nzb from rig/.state/nzb to a directory
-# as alpine-standard-3.23.0-x86_64.nzb and debian-13.2.0-amd64-netinst.nzb.
-# Export DEMO_NZBS (that directory), SABNZBD_BASE_URL and SABNZBD_API_KEY.
+# Put two NZBs in a directory, named alpine-standard-3.23.0-x86_64.nzb and
+# debian-13.2.0-amd64-netinst.nzb. The second must still be downloading when the
+# queue is listed. Export DEMO_NZBS (that directory), SABNZBD_BASE_URL and
+# SABNZBD_API_KEY.
 
 Output assets/demo.gif
 

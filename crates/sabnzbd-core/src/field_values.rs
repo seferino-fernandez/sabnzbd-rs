@@ -85,3 +85,29 @@ impl Serialize for Secret {
         serializer.serialize_str(self.expose().unwrap_or(WIRE_WITHHELD_SENTINEL))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{MASKED_VALUE, Secret};
+
+    #[test]
+    fn a_sent_secret_is_readable_and_serializes_as_sent() {
+        let secret: Secret = serde_json::from_str(r#""hunter2""#).unwrap();
+        assert_eq!(secret.expose(), Some("hunter2"));
+        assert_eq!(serde_json::to_string(&secret).unwrap(), r#""hunter2""#);
+        assert_eq!(format!("{secret:?}"), MASKED_VALUE);
+    }
+
+    #[test]
+    fn a_withheld_secret_has_no_value_and_serializes_as_the_placeholder() {
+        let secret: Secret = serde_json::from_str(r#""**********""#).unwrap();
+        assert_eq!(secret.expose(), None);
+        assert_eq!(serde_json::to_string(&secret).unwrap(), r#""**********""#);
+        assert_eq!(format!("{secret:?}"), MASKED_VALUE);
+    }
+
+    #[test]
+    fn a_supplied_secret_of_ten_asterisks_is_not_withheld() {
+        assert_eq!(Secret::from("**********").expose(), Some("**********"));
+    }
+}

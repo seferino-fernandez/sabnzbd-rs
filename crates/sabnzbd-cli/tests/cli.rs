@@ -1173,7 +1173,7 @@ async fn server_statistics_snapshots_each_format() {
 
 #[tokio::test]
 async fn server_statistics_csv_keeps_each_period_distinct() {
-    // Hand-written: the rig's captures/50-status/08-server-stats.json has equal period totals.
+    // Hand-written: the recorded 50-status/08-server-stats.json has equal period totals.
     // Distinct totals let the CSV test tell the periods apart.
     let reply = r#"{"total":1000,"month":900,"week":800,"day":700,"servers":{"alpha":{"total":400,"month":300,"week":200,"day":100,"daily":{},"articles_tried":{},"articles_success":{}},"beta":{"total":40,"month":30,"week":20,"day":10,"daily":{},"articles_tried":{},"articles_success":{}}}}"#;
     let server = MockServer::start().await;
@@ -2425,7 +2425,7 @@ async fn instance_errors_preserve_chains_hints_and_exit_codes() {
 
 #[tokio::test]
 async fn oversized_gzip_reply_exits_with_unknown_outcome() {
-    // Hand-written: the rig cannot produce a gzip version reply padded past the 64 MiB limit.
+    // Hand-written: a gzip version reply padded past the 64 MiB limit.
     let gzip = include_bytes!("../../sabnzbd-core/tests/hand-written/oversized-version.json.gz");
     let server = MockServer::start().await;
     Mock::given(method("POST"))
@@ -2449,13 +2449,9 @@ async fn oversized_gzip_reply_exits_with_unknown_outcome() {
 
 #[tokio::test]
 async fn denial_without_a_reason_suggests_version() {
-    // This capture records an empty reply body when API warnings are off.
-    let http = capture("95-api-warnings-off/03-nzb-key-on-queue.http").unwrap();
-    assert!(http.starts_with(b"# call: queue\n# note: \n# body: (empty)"));
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        // Hand-written: replay the empty 403 from captures/95-api-warnings-off/03-nzb-key-on-queue.http
-        // as a version reply, omitting the captured headers. The rig recorded this denial for queue.
+        // SABnzbd sends an empty 403 when API warnings are off.
         .respond_with(ResponseTemplate::new(403))
         .expect(1)
         .mount(&server)
@@ -2468,7 +2464,7 @@ async fn denial_without_a_reason_suggests_version() {
 async fn http_429_exits_one_and_500_exits_four() {
     for (status, code) in [(429, 1), (500, 4)] {
         let server = MockServer::start().await;
-        // Hand-written proxy failure: the capture rig does not generate these statuses.
+        // Hand-written proxy failure: SABnzbd does not send these statuses.
         Mock::given(method("POST"))
             .and(path("/api"))
             .respond_with(ResponseTemplate::new(status).set_body_string(format!(
@@ -3106,7 +3102,7 @@ async fn queue_list_and_files_snapshot_every_format() {
 
 #[tokio::test]
 async fn queue_table_escapes_instance_control_characters() {
-    // Edited capture: captures/35-files/02-queue-partway.json. Replace the first job's filename
+    // Edited reply: 35-files/02-queue-partway.json. Replace the first job's filename
     // and the queue status with strings containing control characters to test table escaping.
     let mut reply: serde_json::Value =
         serde_json::from_slice(&capture("35-files/02-queue-partway.json").unwrap()).unwrap();
@@ -3139,7 +3135,7 @@ async fn queue_table_escapes_instance_control_characters() {
 
 #[tokio::test]
 async fn add_table_escapes_instance_job_id() {
-    // Edited capture: captures/30-queue/10-addurl.json. Replace the first returned job ID with
+    // Edited reply: 30-queue/10-addurl.json. Replace the first returned job ID with
     // a string containing control characters to test escaping in the add confirmation.
     let mut reply: serde_json::Value =
         serde_json::from_slice(&capture("30-queue/10-addurl.json").unwrap()).unwrap();
@@ -3165,7 +3161,7 @@ async fn add_table_escapes_instance_job_id() {
 
 #[tokio::test]
 async fn history_retry_table_escapes_instance_job_id() {
-    // Edited capture: captures/40-history/29-retry.json. Replace the returned job ID with
+    // Edited reply: 40-history/29-retry.json. Replace the returned job ID with
     // a string containing control characters to test escaping in the retry confirmation.
     let mut reply: serde_json::Value =
         serde_json::from_slice(&capture("40-history/29-retry.json").unwrap()).unwrap();
@@ -3198,7 +3194,7 @@ async fn history_retry_table_escapes_instance_job_id() {
 
 #[tokio::test]
 async fn instance_config_set_table_escapes_stored_value() {
-    // Edited capture: captures/60-config/22-set-config-list.json. Replace the first unwanted
+    // Edited reply: 60-config/22-set-config-list.json. Replace the first unwanted
     // extension with a string containing control characters to test escaping of the stored value.
     let mut reply: serde_json::Value =
         serde_json::from_slice(&capture("60-config/22-set-config-list.json").unwrap()).unwrap();
@@ -3367,7 +3363,7 @@ async fn a_short_queue_page_does_not_report_truncation() {
 
 #[tokio::test]
 async fn a_cut_short_queue_listing_reports_truncation_in_quiet_mode() -> Result<()> {
-    // Edited capture: captures/30-queue/20-queue-limit.json. Repeat jobs with distinct IDs
+    // Edited reply: 30-queue/20-queue-limit.json. Repeat jobs with distinct IDs
     // to fill the default page and raise the match total to leave one job beyond it.
     let reply = full_default_page("30-queue/20-queue-limit.json", "queue")?;
     assert_quiet_listing_notice(
@@ -3385,7 +3381,7 @@ async fn a_cut_short_queue_listing_reports_truncation_in_quiet_mode() -> Result<
 
 #[tokio::test]
 async fn a_cut_short_history_listing_reports_truncation_in_quiet_mode() -> Result<()> {
-    // Edited capture: captures/40-history/04-history-page.json. Repeat jobs with distinct IDs
+    // Edited reply: 40-history/04-history-page.json. Repeat jobs with distinct IDs
     // to fill the default page and raise the history total to leave one job beyond it.
     let reply = full_default_page("40-history/04-history-page.json", "history")?;
     assert_quiet_listing_notice(
@@ -4367,7 +4363,7 @@ async fn history_list_snapshots_every_format() {
 
 #[tokio::test]
 async fn history_list_reads_stage_logs_only_for_json() {
-    // Edited capture: captures/40-history/04-history-page.json. Replace one stage log with a
+    // Edited reply: 40-history/04-history-page.json. Replace one stage log with a
     // string, which core cannot read, to show which formats read it.
     let mut reply: serde_json::Value =
         serde_json::from_slice(&capture("40-history/04-history-page.json").unwrap()).unwrap();

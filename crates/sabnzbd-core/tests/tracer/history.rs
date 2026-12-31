@@ -456,7 +456,7 @@ async fn a_password_or_script_line_that_looks_like_an_empty_marker_is_kept() {
 
 #[tokio::test]
 async fn history_decodes_encodings_and_returns_text_as_sent() {
-    // Hand-written: captures have no history URL with query credentials, mixed-case status,
+    // Hand-written: no recorded reply has a history URL with query credentials, mixed-case status,
     // or exact size beyond the safe floating-point integer range.
     let body = include_bytes!("../hand-written/history-encodings-and-credentials.json");
     let history = history_reply(body.to_vec()).await.unwrap();
@@ -532,7 +532,7 @@ async fn history_decodes_encodings_and_returns_text_as_sent() {
 
 #[tokio::test]
 async fn history_rejects_malformed_stage_log_and_unexpected_no_change() {
-    // Hand-written: the instance replies in the captures only with string stage actions.
+    // Hand-written: the recorded replies have only string stage actions.
     let bad = include_bytes!("../hand-written/history-bad-stage-log.json");
     for (body, field) in [
         (bad.to_vec(), "stage_log.actions"),
@@ -564,7 +564,7 @@ async fn history_without_stage_logs_changes_nothing_else() {
     }
     assert_eq!(history_reply_to(&query, body).await.unwrap(), expected);
 
-    // Hand-written: the instance replies in the captures only with string stage actions.
+    // Hand-written: the recorded replies have only string stage actions.
     let bad = include_bytes!("../hand-written/history-bad-stage-log.json");
     let skipped = history_reply_to(&query, bad.to_vec()).await.unwrap();
     assert!(skipped.jobs.iter().all(|job| job.stage_log.is_empty()));

@@ -2,7 +2,6 @@
 
 mod support;
 mod tracer {
-    mod captures;
     mod errors;
     mod history;
     mod instance;

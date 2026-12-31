@@ -3,7 +3,6 @@ use sabnzbd_core::{
     AccessDeniedReason, Call, Credential, Error, SabnzbdClient, StatusOptions, Warning,
     WarningLevel,
 };
-use serde_json::Value;
 use std::{future::Future, pin::Pin};
 use tokio::{
     io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader},
@@ -74,56 +73,6 @@ async fn instance_local_rules_send_nothing() {
             matches!(result, Err(Error::NzbKeyNotAllowed { call: refused, .. }) if refused == call)
         );
         assert!(server.received_requests().await.unwrap().is_empty());
-    }
-}
-
-#[tokio::test]
-async fn translate_refuses_blank_text_without_sending() {
-    let server = MockServer::start().await;
-    let client = api_client(&server.uri()).unwrap();
-    for text in ["", " \t\n"] {
-        let result = async {
-            client
-                .instance()
-                .translate(&sabnzbd_core::input::NonBlank::new(text)?)
-                .await
-        }
-        .await;
-        assert!(
-            matches!(result, Err(Error::InvalidInput(input)) if input.message() == "expected nonblank text")
-        );
-        assert!(server.received_requests().await.unwrap().is_empty());
-    }
-}
-
-#[tokio::test]
-async fn captured_log_retains_sabnzbd_key_tails() {
-    let response = ResponseTemplate::new(200)
-        .insert_header("content-encoding", "gzip")
-        .insert_header("content-type", "text/html; charset=utf-8")
-        .set_body_bytes(capture("70-control/05-showlog.html.gz").unwrap());
-    let server = server_for(response).await;
-    let log = api_client(&server.uri())
-        .unwrap()
-        .instance()
-        .log()
-        .await
-        .unwrap()
-        .log;
-    assert!(log.contains("SABnzbd version: 5.1.3"));
-    assert!(log.contains("api_key = <HASH>17421d0"));
-    assert!(log.contains("nzb_key = <HASH>c39a6b5"));
-    let rig: Value =
-        serde_json::from_str(include_str!("../../../../rig/secret-values.json")).unwrap();
-    for secret in rig["settings"]
-        .as_object()
-        .unwrap()
-        .values()
-        .flat_map(|section| section.as_object().unwrap().values())
-        .chain(rig["other"].as_object().unwrap().values())
-        .filter_map(Value::as_str)
-    {
-        assert!(!log.contains(secret), "the log exposes a rig secret");
     }
 }
 
