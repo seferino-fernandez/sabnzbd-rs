@@ -17,14 +17,14 @@ rust-version = "1.100"
 
 [workspace.dependencies]
 jiff = { version = "1.1.1", default-features = false, features = ["std", "serde"] }
-tokio = { version = "1.55.0", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
-reqwest = { version = "0.13.5", default-features = false, features = ["form", "multipart", "gzip"] }
-thiserror = "2.0.21"
+serde_json = "1.0.158"
+reqwest = { version = "0.13.6", default-features = false, features = ["form", "multipart", "gzip"] }
+thiserror = "2.0.28"
 secrecy = "0.10.3"
 dirs = "7.0.0"
-uuid = { version = "1.29.3", features = ["v4", "serde"] }
+uuid = { version = "1.30.1", features = ["v4", "serde"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 anyhow = "1.0.105"
@@ -36,7 +36,7 @@ clap_complete_nushell = "4.6.3"
 clap_mangen = "0.3.4"
 clap-verbosity-flag = { version = "3.0.4", default-features = false, features = ["tracing"] }
 comfy-table = "8.0.1"
-rmcp = "3.16.0"
+rmcp = "3.17.1"
 base64 = "0.23.1"
 insta = { version = "1.49.0", default-features = false, features = ["json"] }
 wiremock = "0.6.5"
