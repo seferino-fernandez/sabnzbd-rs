@@ -167,6 +167,11 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
             Status::Failure,
             Some("run sabnzbd local-config show to see the base URL in use"),
         ),
+        // An unknown path is a 404 on SABnzbd 5.1 and a redirect from 5.2 on.
+        Error::Redirected { .. } | Error::UnexpectedHttpStatus { status: 404, .. } => (
+            Status::Failure,
+            Some("the base URL may be wrong; run sabnzbd local-config show to see it"),
+        ),
         Error::NzbKeyNotAllowed { .. } => (
             Status::Failure,
             Some("this command needs the API key; set SABNZBD_API_KEY or api_key"),
@@ -177,6 +182,15 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
         } => (
             Status::Failure,
             Some("run sabnzbd check-credential and sabnzbd local-config show"),
+        ),
+        Error::AccessDenied {
+            reason: AccessDeniedReason::HostnameVerificationFailed,
+            ..
+        } => (
+            Status::Failure,
+            Some(
+                "use SABnzbd's IP address in the base URL, or add this host name to host_whitelist in SABnzbd under Config > Special",
+            ),
         ),
         Error::AccessDenied {
             reason: AccessDeniedReason::NotStated,
@@ -190,7 +204,6 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
         Error::InstanceFailure(_)
         | Error::Unsupported { .. }
         | Error::InstanceConfigLocked
-        | Error::Redirected { .. }
         | Error::NotFound { .. }
         | Error::LocalConfig(_)
         | Error::AccessDenied { .. }
