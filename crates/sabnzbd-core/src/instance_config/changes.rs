@@ -74,12 +74,12 @@ impl FormValue for QuotaChange {
 }
 
 macro_rules! list_values {
-    ($($ty:ty, $as_str:expr;)*) => {$(
+    ($($ty:ty, $as_str:expr, $when_empty:expr;)*) => {$(
         impl FormValue for Vec<$ty> {
-            /// Sends the key once per entry. An empty value clears the list.
+            /// Sends the key once per entry, or once with the value that stands for an empty list.
             fn append_to(&self, key: &'static str, form: &mut FormParams) {
                 if self.is_empty() {
-                    form.push(key, "");
+                    form.push(key, $when_empty);
                 }
                 for value in self.iter().map($as_str) {
                     form.push(key, value);
@@ -90,9 +90,10 @@ macro_rules! list_values {
 }
 
 list_values! {
-    String, String::as_str;
-    CategoryName, CategoryName::as_str;
-    SorterJobType, |kind| kind.wire_value();
+    String, String::as_str, "";
+    CategoryName, CategoryName::as_str, "";
+    // SABnzbd 5.2 fails on a blank job type. No job types and all of them mean the same to it.
+    SorterJobType, |kind| kind.wire_value(), SorterJobType::All.wire_value();
 }
 
 macro_rules! setter {
@@ -217,6 +218,8 @@ change_builder! {
 }
 
 change_builder! {
+    ///
+    /// `SABnzbd` 5.2 and later ignore an empty `urls` list and keep the URLs they have.
     #[doc(alias = "rss")]
     RssFeed, RssFeedChanges {
         urls: owned(Vec<String>) => "uri",
@@ -229,6 +232,9 @@ change_builder! {
 }
 
 change_builder! {
+    ///
+    /// An empty `job_types` list is sent as [`SorterJobType::All`], which means the same to
+    /// `SABnzbd`. The saved sorter then lists `All`.
     Sorter, SorterChanges {
         order: const(u32) => "order",
         min_size_bytes: const(u64) => "min_size",
@@ -237,5 +243,27 @@ change_builder! {
         categories: owned(Vec<CategoryName>) => "sort_cats",
         job_types: owned(Vec<SorterJobType>) => "sort_type",
         active: const(bool) => "is_active",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SorterChanges;
+    use crate::form::FormParams;
+
+    #[test]
+    fn an_empty_job_type_list_is_sent_as_all() {
+        let mut form = FormParams::new();
+        SorterChanges::new()
+            .categories(vec![])
+            .job_types(vec![])
+            .append(&mut form);
+        assert_eq!(
+            form.pairs(),
+            &[
+                ("sort_cats", String::new()),
+                ("sort_type", String::from("0"))
+            ]
+        );
     }
 }
