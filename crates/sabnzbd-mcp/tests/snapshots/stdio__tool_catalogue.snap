@@ -13,7 +13,7 @@ expression: list
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Aborts post-processing for one history job and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd 5.1.3 checks only the first job in post-processing and can report another existing job as missing.",
+      "description": "Aborts post-processing for one history job and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd also accepts a job that is still waiting for post-processing, but processes that job anyway. Before 5.2.1, SABnzbd checks only the first job in post-processing and can report another existing job as missing.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -733,7 +733,7 @@ expression: list
         "openWorldHint": true,
         "readOnlyHint": true
       },
-      "description": "Gets the instance status with the folders the instance is using now, its servers, warnings and orphaned jobs. The sabnzbd_get_instance_config tool gives the settings behind those folders. The dashboard is skipped by default. Including it asks an outside service for the instance's public address, which can be rate-limited or take 3 to 8 seconds without working DNS.",
+      "description": "Gets the instance status with the folders the instance is using now, its servers, warnings and orphaned jobs. The sabnzbd_get_instance_config tool gives the settings behind those folders. The dashboard is skipped by default. Including it asks an outside service for the instance's public address, which can be rate-limited or take 3 to 8 seconds without working DNS; from SABnzbd 5.2 on, a successful answer is kept for 10 minutes.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

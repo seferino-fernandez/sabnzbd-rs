@@ -16,7 +16,7 @@ SABnzbd queues a placeholder for a URL and fetches the NZB later. A successful r
 
 SABnzbd treats name{{password}} and name/password as job names with an embedded archive password.
 
-SABnzbd 5.1.3 accepted a valid NZB uploaded as small.txt. The upload filename's extension is unchecked. An archive of NZBs can return several job IDs.";
+The upload filename's extension is unchecked, so a valid NZB named small.txt is accepted. An archive of NZBs can return several job IDs.";
 pub(crate) const EXAMPLES: &str = "Examples:
   sabnzbd add https://indexer.example/jobs/episode.nzb
   sabnzbd add ./episode.nzb --paused

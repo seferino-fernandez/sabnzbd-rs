@@ -90,7 +90,7 @@ pub struct ServerStatistic {
         schemars(with = "BTreeMap<crate::decode::Date, u32>")
     )]
     pub articles_tried: BTreeMap<Date, u32>,
-    /// Failed articles by day, reported as `articles_success` by `SABnzbd` 5.1.3.
+    /// Failed articles by day.
     #[cfg_attr(
         feature = "schema",
         schemars(with = "BTreeMap<crate::decode::Date, u32>")

@@ -35,7 +35,7 @@ pub(crate) enum HistoryCommand {
     Retry(RetryArgs),
     /// Abort a job's post-processing.
     #[command(
-        long_about = format!("Abort a job's post-processing. SABnzbd 5.1.3 checks only the first job in post-processing, so it can report an existing job as not found.\n\n{ACCEPTANCE}"),
+        long_about = format!("Abort a job's post-processing. SABnzbd also accepts a job that is still waiting for post-processing, but processes that job anyway. Before 5.2.1, SABnzbd checks only the first job in post-processing, so it can report an existing job as not found.\n\n{ACCEPTANCE}"),
         after_help = "Examples:\n  sabnzbd history abort-post-processing abb107bb-e47c-4400-b73c-7abaccad0489"
     )]
     AbortPostProcessing {

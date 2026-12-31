@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Show the instance status. The dashboard asks an outside service for the instance's public address. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.
+Show the instance status. The dashboard asks an outside service for the instance's public address. SABnzbd 5.1 asks on every call. From 5.2 on, it keeps a successful answer for 10 minutes. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.
 
 Usage: sabnzbd instance status [OPTIONS]
 

@@ -117,6 +117,7 @@ fn decode_retry_id(value: &WireValue<'_>, field: &'static str) -> Decoded<JobId>
     let id = if let Ok(text) = value.text(field) {
         text
     } else {
+        // Before 5.2, SABnzbd nests the new ID of a failed URL fetch: `["OK", ["id"]]`.
         let (status, ids) = value.tuple2(field)?;
         if !status.is_string("OK") {
             return Err(field);

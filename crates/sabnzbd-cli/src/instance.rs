@@ -16,7 +16,7 @@ use crate::{
     output::{self, ACCEPTANCE, CsvColumn, CsvSpec, OutputFormat, Reply, TableColumn, TableSpec},
 };
 
-const DASHBOARD_CAVEAT: &str = "The dashboard asks an outside service for the instance's public address. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.";
+pub(crate) const DASHBOARD_CAVEAT: &str = "The dashboard asks an outside service for the instance's public address. SABnzbd 5.1 asks on every call. From 5.2 on, it keeps a successful answer for 10 minutes. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.";
 const LIFECYCLE_ACCEPTANCE: &str = "SABnzbd reports only whether it accepted the request. An HTTP 200 response whose body is cut short counts as acceptance.";
 const PERFORMANCE_TEST_TIMEOUT_FLOOR: Duration = Duration::from_mins(10);
 

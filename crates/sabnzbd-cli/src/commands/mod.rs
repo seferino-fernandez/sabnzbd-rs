@@ -13,7 +13,7 @@ use crate::{
     cli_docs::{self, CompletionShell},
     diagnostic::{self, CliError, Status},
     history::{HistoryCommand, PreparedHistory},
-    instance::InstanceCommand,
+    instance::{DASHBOARD_CAVEAT, InstanceCommand},
     instance_config::{InstanceConfigCommand, PreparedInstanceConfig},
     io::{Io, LocalZone},
     local_config,
@@ -38,7 +38,7 @@ pub(crate) enum Command {
     Add(AddArgs),
     #[command(
         about = "Show the instance status (shortcut for 'instance status').",
-        long_about = "Show the instance status (shortcut for 'instance status'). The dashboard asks an outside service for the instance's public address. In testing, the service returned HTTP 429 starting with the fifth request, and status took 3 to 8 seconds without working DNS.",
+        long_about = format!("Show the instance status (shortcut for 'instance status'). {DASHBOARD_CAVEAT}"),
         after_help = "Examples:\n  sabnzbd status\n  sabnzbd status --skip-dashboard"
     )]
     Status {

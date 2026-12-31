@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Abort a job's post-processing. SABnzbd 5.1.3 checks only the first job in post-processing, so it can report an existing job as not found.
+Abort a job's post-processing. SABnzbd also accepts a job that is still waiting for post-processing, but processes that job anyway. Before 5.2.1, SABnzbd checks only the first job in post-processing, so it can report an existing job as not found.
 
 SABnzbd reports only whether it accepted the request.
 

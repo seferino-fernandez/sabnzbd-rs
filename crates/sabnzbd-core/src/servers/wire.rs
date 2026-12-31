@@ -34,6 +34,7 @@ fn decode_totals(object: &WireObject<'_>) -> Decoded<(u64, u64, u64, u64)> {
 
 fn decode_statistic(stat: &WireObject<'_>) -> Decoded<ServerStatistic> {
     let (total_bytes, month_bytes, week_bytes, day_bytes) = decode_totals(stat)?;
+    // Before 5.2, SABnzbd reports the failed articles as `articles_success`.
     let articles_failed = match (stat.get("articles_failed"), stat.get("articles_success")) {
         (Some(value), None) | (None, Some(value)) => value
             .object("articles_failed")?

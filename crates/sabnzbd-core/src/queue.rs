@@ -62,8 +62,7 @@ impl QueueHandle<'_> {
     /// Uploads an NZB or an archive of NZBs, and returns the assigned job IDs.
     ///
     /// Sends `addfile` with a multipart body. An archive of NZBs can yield several IDs. The
-    /// upload filename's extension is unchecked: `SABnzbd` 5.1.3 accepts a valid NZB named
-    /// `small.txt`.
+    /// upload filename's extension is unchecked, so a valid NZB named `small.txt` is accepted.
     /// See [`Self::add_url`] for failed-history replies and passwords embedded in job names.
     ///
     /// # Errors
