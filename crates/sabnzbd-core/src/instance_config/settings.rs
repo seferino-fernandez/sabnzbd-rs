@@ -400,7 +400,132 @@ impl From<Secret> for SettingValue {
 
 #[cfg(test)]
 mod tests {
-    use super::{SettingValue, Settings, encode_list, reads_lone_entry_as_text};
+    use super::{
+        Section, SettingValue, Settings, encode_list, lookup, reads_lone_entry_as_text, writable,
+    };
+    use crate::{Error, InvalidInput, NotFoundKind, Secret, decode::test_reply};
+    use serde_json::json;
+
+    fn encode(name: &str, value: SettingValue) -> Result<String, InvalidInput> {
+        lookup(None, name).unwrap().encode(value)
+    }
+
+    #[test]
+    fn a_value_is_sent_in_the_form_its_setting_takes() {
+        for (name, value, sent) in [
+            ("history_limit", (-5).into(), "-5"),
+            ("history_limit", " 25 ".into(), "25"),
+            ("pre_check", true.into(), "1"),
+            ("pre_check", "False".into(), "0"),
+            ("req_completion_rate", 100.2.into(), "100.2"),
+            ("req_completion_rate", "100.2".into(), "100.2"),
+            ("bandwidth_max", "10M".into(), "10M"),
+            ("unwanted_extensions", vec!["exe", "com"].into(), "exe, com"),
+            ("unwanted_extensions", "exe,, com ".into(), "exe, com"),
+            ("email_pwd", Secret::from("pw").into(), "pw"),
+            ("email_pwd", Secret::from("").into(), ""),
+        ] {
+            assert_eq!(encode(name, value).unwrap(), sent, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_value_that_does_not_fit_its_setting_is_refused() {
+        const KIND: &str = "the value does not fit the setting's kind";
+        let withheld: Secret = serde_json::from_str(r#""**********""#).unwrap();
+        for (name, value, rule) in [
+            ("history_limit", "many".into(), KIND),
+            ("pre_check", "maybe".into(), KIND),
+            ("req_completion_rate", "NaN".into(), KIND),
+            ("req_completion_rate", f64::INFINITY.into(), KIND),
+            ("bandwidth_max", true.into(), KIND),
+            ("unwanted_extensions", 1.into(), KIND),
+            (
+                "bandwidth_max",
+                Secret::from("pw").into(),
+                "this setting does not take a secret",
+            ),
+            ("email_pwd", "pw".into(), "this setting requires a secret"),
+            (
+                "email_pwd",
+                Secret::from("***").into(),
+                "an all-asterisk secret cannot be set",
+            ),
+            (
+                "email_pwd",
+                SettingValue::Secret(None),
+                "expected an available secret",
+            ),
+            ("email_pwd", withheld.into(), "expected an available secret"),
+        ] {
+            assert_eq!(encode(name, value).unwrap_err().message(), rule, "{name}");
+        }
+    }
+
+    #[test]
+    fn blank_protected_and_unknown_settings_cannot_be_written() {
+        for (name, rule) in [
+            (" ", "expected nonblank text"),
+            ("inet_exposure", "the setting is protected"),
+            ("api_warnings", "the setting is protected"),
+            ("local_ranges", "the setting is protected"),
+        ] {
+            assert!(
+                matches!(
+                    writable(Section::Misc, name),
+                    Err(Error::InvalidInput(refusal)) if refusal.message() == rule
+                ),
+                "{name}"
+            );
+        }
+        for (section, name) in [
+            (Section::Misc, "bogus"),
+            (Section::Misc, "prowl_apikey"),
+            (Section::Logging, "port"),
+        ] {
+            assert!(
+                matches!(
+                    writable(section, name),
+                    Err(Error::NotFound {
+                        what: NotFoundKind::Setting
+                    })
+                ),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_section_is_read_by_the_kinds_in_the_table() {
+        let reply = test_reply(
+            r#"{
+                "port": 8080, "pre_check": "1", "req_completion_rate": 100.2, "language": "zh_CN",
+                "unwanted_extensions": ["exe"], "api_key": "key", "email_pwd": "**********",
+                "password": "", "history_limit": -5, "setting_from_a_later_release": "x"
+            }"#,
+        );
+        let settings = Settings::from_wire(Some(Section::Misc), &reply).unwrap();
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap(),
+            json!({
+                "port": 8080, "pre_check": true, "req_completion_rate": 100.2, "language": "zh_CN",
+                "unwanted_extensions": ["exe"], "api_key": "key", "email_pwd": "**********",
+                "password": null, "history_limit": -5
+            })
+        );
+        let saved = serde_json::to_string(&settings).unwrap();
+        assert_eq!(serde_json::from_str::<Settings>(&saved).unwrap(), settings);
+        assert_eq!(settings.len(), 9);
+        assert_eq!(settings.iter().next().unwrap().0, "api_key");
+        let other_section = Settings::from_wire(Some(Section::Logging), &reply).unwrap();
+        assert!(other_section.is_empty());
+
+        let invalid = test_reply(r#"{"port": true}"#);
+        assert_eq!(
+            Settings::from_wire(Some(Section::Misc), &invalid).unwrap_err(),
+            "port"
+        );
+    }
 
     #[test]
     fn only_versions_before_5_2_read_a_lone_entry_as_text() {

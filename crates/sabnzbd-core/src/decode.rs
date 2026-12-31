@@ -161,3 +161,45 @@ pub(crate) fn outcome(root: &WireObject<'_>) -> Result<Outcome, DecodeError> {
     };
     Ok(Outcome { passed, message })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{outcome, test_reply};
+    use crate::{Outcome, transport::DecodeError};
+
+    #[test]
+    fn an_outcome_has_a_result_and_may_have_a_message() {
+        for (reply, passed, message) in [
+            (
+                r#"{"value": {"result": true, "message": "/a.zip"}}"#,
+                true,
+                Some("/a.zip"),
+            ),
+            (
+                r#"{"value": {"result": 0, "message": "服务器需要密码"}}"#,
+                false,
+                Some("服务器需要密码"),
+            ),
+            (
+                r#"{"value": {"result": false, "message": false}}"#,
+                false,
+                None,
+            ),
+            (r#"{"value": {"result": true}}"#, true, None),
+        ] {
+            let message = message.map(str::to_owned);
+            assert_eq!(
+                outcome(&test_reply(reply)).unwrap(),
+                Outcome { passed, message }
+            );
+        }
+        assert_eq!(
+            outcome(&test_reply(r#"{"value": {"message": "x"}}"#)).unwrap_err(),
+            DecodeError::InvalidOrMissing("value.result")
+        );
+        assert_eq!(
+            outcome(&test_reply(r#"{"value": true}"#)).unwrap_err(),
+            DecodeError::InvalidField("value")
+        );
+    }
+}

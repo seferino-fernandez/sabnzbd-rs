@@ -309,8 +309,221 @@ fn decode_filters(feed: &WireObject<'_>) -> Decoded<Vec<RssFilter>> {
 
 #[cfg(test)]
 mod tests {
-    use super::decode_sorter;
-    use crate::{CategoryName, decode::WireValue};
+    use super::*;
+    use crate::{CredentialKind, Secret, decode::test_reply, instance_config::settings::lookup};
+    use serde_json::{Value, json};
+
+    const CONFIG: &str = r#"{"config": {
+        "misc": {"port": "8080", "api_key": "key"}, "logging": {"log_level": 1},
+        "ncenter": {}, "acenter": {}, "ntfosd": {}, "prowl": {}, "pushover": {},
+        "pushbullet": {}, "apprise": {}, "nscript": {},
+        "servers": [{
+            "name": "backup", "displayname": "Backup", "host": "news.test", "port": 563,
+            "timeout": 60, "username": "user", "password": "**********", "connections": 8,
+            "ssl": 1, "ssl_verify": 3, "ssl_ciphers": "CHACHA20", "enable": 0, "required": 0,
+            "optional": "1", "pipelining_requests": 2, "retention": 3000,
+            "expire_date": "2027-01-31", "quota": "100G", "usage_at_start": 5, "priority": 2,
+            "notes": "yearly"
+        }],
+        "categories": [{
+            "name": "anime", "order": 1, "pp": "2", "script": "ok.sh", "dir": "Anime",
+            "newzbin": "Anime*, TV > Anime", "priority": 1
+        }],
+        "rss": [{
+            "name": "feed", "uri": ["https://user:pw@host/feed"], "cat": "*", "pp": "0",
+            "script": "None", "priority": 0, "enable": "1",
+            "filter10": ["tv", "2", "ok.sh", "from_SHOW_episode", "S01E02", 2, 0],
+            "filter2": ["", "", "deFAult", ">", "50M", -100, 1]
+        }],
+        "sorters": [{
+            "name": "TV 排序", "order": 0, "min_size": "50M", "multipart_label": "cd%1",
+            "sort_string": "%sn", "sort_cats": ["tv"], "sort_type": [1, 4], "is_active": 1
+        }]
+    }}"#;
+
+    fn config_reply() -> Value {
+        serde_json::from_str(CONFIG).unwrap()
+    }
+
+    fn decode(reply: &Value, query: &InstanceConfigQuery) -> Result<InstanceConfig, DecodeError> {
+        decode_config(&test_reply(&reply.to_string()), query)
+    }
+
+    #[test]
+    fn a_config_reply_fills_every_field() {
+        let config = decode(&config_reply(), &InstanceConfigQuery::new()).unwrap();
+        let expected: Value = serde_json::from_str(
+            r#"{
+                "misc": {"port": 8080, "api_key": "key"}, "logging": {"log_level": 1},
+                "ncenter": {}, "acenter": {}, "ntfosd": {}, "prowl": {}, "pushover": {},
+                "pushbullet": {}, "apprise": {}, "nscript": {},
+                "servers": [{
+                    "name": "backup", "display_name": "Backup", "host": "news.test", "port": 563,
+                    "timeout_seconds": 60, "username": "user", "password": "**********",
+                    "connections": 8, "tls": true, "certificate_verification": "strict",
+                    "tls_ciphers": "CHACHA20", "enabled": false, "required": false,
+                    "optional": true, "articles_per_request": 2, "retention_seconds": 259200000,
+                    "account_expiration_date": "2027-01-31", "quota": "100G",
+                    "quota_bytes": 107374182400, "quota_counted_from_bytes": 5, "priority": 2,
+                    "notes": "yearly"
+                }],
+                "categories": [{
+                    "name": "anime", "order": 1, "post_processing_level": "unpack",
+                    "script": "ok.sh", "folder": "Anime",
+                    "indexer_categories": ["Anime*", "TV > Anime"], "priority": "high"
+                }],
+                "rss": [{
+                    "name": "feed", "urls": ["https://user:pw@host/feed"], "category": "*",
+                    "post_processing_level": "download_only", "script": "None",
+                    "priority": "normal", "enabled": true,
+                    "filters": [
+                        {"kind": "at_least", "text": "50M", "category": null,
+                         "post_processing_level": null, "script": null, "priority": null,
+                         "enabled": true},
+                        {"kind": "from_show_episode", "text": "S01E02", "category": "tv",
+                         "post_processing_level": "unpack", "script": "ok.sh",
+                         "priority": "force", "enabled": false}
+                    ]
+                }],
+                "sorters": [{
+                    "name": "TV 排序", "order": 0, "min_size_bytes": 52428800,
+                    "multipart_label": "cd%1", "sort_string": "%sn", "categories": ["tv"],
+                    "job_types": ["tv", "unknown"], "active": true
+                }]
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(serde_json::to_value(&config).unwrap(), expected);
+        assert_eq!(
+            serde_json::from_value::<InstanceConfig>(expected).unwrap(),
+            config
+        );
+    }
+
+    #[test]
+    fn a_query_for_one_section_returns_only_that_section() {
+        for (section, reply) in [
+            (Section::Servers, r#"{"config": {"servers": []}}"#),
+            (Section::Misc, r#"{"config": {"misc": {}}}"#),
+            // A list that is missing is empty.
+            (Section::Rss, r#"{"config": {}}"#),
+        ] {
+            let query = InstanceConfigQuery::new().section(section);
+            let config = decode_config(&test_reply(reply), &query).unwrap();
+            let json = serde_json::to_value(&config).unwrap();
+            let sections: Vec<_> = json.as_object().unwrap().keys().collect();
+            assert_eq!(sections, [section.as_str()]);
+        }
+    }
+
+    #[test]
+    fn a_missing_entry_or_setting_is_not_found() {
+        for (section, what) in [
+            (Section::Servers, NotFoundKind::Server),
+            (Section::Categories, NotFoundKind::Category),
+            (Section::Rss, NotFoundKind::RssFeed),
+            (Section::Sorters, NotFoundKind::Sorter),
+            (Section::Misc, NotFoundKind::Setting),
+        ] {
+            let empty = if section == Section::Misc {
+                json!({})
+            } else {
+                json!([])
+            };
+            let query = InstanceConfigQuery::new().section(section).name("port");
+            for config in [json!({}), json!({section.as_str(): empty})] {
+                assert_eq!(
+                    decode(&json!({"config": config}), &query).unwrap_err(),
+                    DecodeError::NotFound(what)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn blank_server_fields_are_absent_and_other_text_is_kept() {
+        let texts = ["username", "ssl_ciphers", "expire_date", "notes", "quota"];
+        let server = |text: &str| {
+            let mut reply = config_reply();
+            let fields = &mut reply["config"]["servers"][0];
+            for name in texts {
+                fields[name] = json!(text);
+            }
+            fields["password"] = json!("");
+            fields["retention"] = json!(0);
+            let query = InstanceConfigQuery::new().section(Section::Servers);
+            decode(&reply, &query).unwrap().servers.unwrap().remove(0)
+        };
+        let blank = server("");
+        assert_eq!(
+            (blank.username, blank.tls_ciphers, blank.notes),
+            (None, None, None)
+        );
+        assert_eq!(
+            (blank.account_expiration_date, blank.password),
+            (None, None)
+        );
+        assert_eq!((blank.quota, blank.quota_counted_from_bytes), (None, None));
+        assert_eq!(blank.retention, None);
+
+        // SABnzbd stores these words as typed, although they mean "absent" in other replies.
+        let word = server("None");
+        assert_eq!(word.username.as_deref(), Some("None"));
+        assert_eq!(word.tls_ciphers.as_deref(), Some("None"));
+        assert_eq!(word.account_expiration_date.as_deref(), Some("None"));
+        assert_eq!(word.notes.as_deref(), Some("None"));
+        assert_eq!(word.quota.unwrap().bytes(), 0);
+    }
+
+    #[test]
+    fn numbered_choices_are_read_as_names() {
+        for (number, verification) in [
+            (0, CertificateVerification::Disabled),
+            (1, CertificateVerification::Minimal),
+            (2, CertificateVerification::Medium),
+            (3, CertificateVerification::Strict),
+        ] {
+            let mut server = config_reply()["config"]["servers"][0].take();
+            server["ssl_verify"] = json!(number);
+            let server = server.to_string();
+            let decoded = decode_server(&test_reply(&server)).unwrap();
+            assert_eq!(decoded.certificate_verification, verification);
+        }
+        for (number, priority) in [
+            (-100, None),
+            (-1, Some(Priority::Low)),
+            (0, Some(Priority::Normal)),
+            (1, Some(Priority::High)),
+            (2, Some(Priority::Force)),
+            (3, Some(Priority::Repair)),
+        ] {
+            let mut category = config_reply()["config"]["categories"][0].take();
+            category["priority"] = json!(number);
+            let category = category.to_string();
+            assert_eq!(
+                decode_category(&test_reply(&category)).unwrap().priority,
+                priority
+            );
+        }
+    }
+
+    #[test]
+    fn a_category_without_overrides_uses_the_defaults() {
+        let reply = r#"{"name": "tv", "order": 2, "pp": "", "script": "Default", "dir": "",
+            "newzbin": "", "priority": -100}"#;
+        let category = decode_category(&test_reply(reply)).unwrap();
+        assert_eq!(
+            (category.post_processing_level, category.script),
+            (None, None)
+        );
+        assert_eq!((category.priority, category.folder), (None, None));
+        assert_eq!(category.indexer_categories, Vec::<String>::new());
+        // A folder and a label may be called "None" or "-".
+        let named = decode_category(&test_reply(
+            &reply.replace(r#""dir": """#, r#""dir": "None""#),
+        ));
+        assert_eq!(named.unwrap().folder.as_deref(), Some("None"));
+    }
 
     #[test]
     fn a_blank_sorter_category_is_skipped() {
@@ -319,12 +532,122 @@ mod tests {
             (r#"["", "tv"]"#, vec![CategoryName::from("tv".to_owned())]),
         ] {
             let json = format!(
-                r#"{{"name": "s", "order": 0, "min_size": "50M", "multipart_label": "",
+                r#"{{"name": "s", "order": 0, "min_size": "any", "multipart_label": "-",
                     "sort_string": "%sn", "sort_cats": {stored}, "sort_type": [0], "is_active": 1}}"#
             );
-            let root = WireValue::parse(json.as_bytes()).unwrap();
-            let sorter = decode_sorter(&root.as_object().unwrap()).unwrap();
+            let sorter = decode_sorter(&test_reply(&json)).unwrap();
             assert_eq!(sorter.categories, expected);
+            assert_eq!(sorter.min_size_bytes, 0);
+            assert_eq!(sorter.multipart_label.as_deref(), Some("-"));
+        }
+    }
+
+    #[test]
+    fn an_unreadable_config_field_is_named() {
+        for (path, value, field) in [
+            ("/config/misc/port", json!(true), "port"),
+            ("/config/servers", json!({}), "servers"),
+            ("/config/servers/0/port", json!(65_536), "port"),
+            ("/config/servers/0/priority", json!(256), "priority"),
+            (
+                "/config/servers/0/usage_at_start",
+                json!("x"),
+                "usage_at_start",
+            ),
+            ("/config/rss/0/filter2", json!(["", ""]), "filter"),
+            ("/config/rss/0/filter2/6", json!("maybe"), "filter.enabled"),
+            ("/config/sorters/0/sort_type", json!("1"), "sort_type"),
+        ] {
+            let mut reply = config_reply();
+            *reply.pointer_mut(path).unwrap() = value;
+            assert_eq!(
+                decode(&reply, &InstanceConfigQuery::new()).unwrap_err(),
+                DecodeError::InvalidOrMissing(field),
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn saving_returns_the_one_stored_entry() {
+        let save = |reply: &str| decode_saved(&test_reply(reply), Section::Sorters, decode_sorter);
+        assert_eq!(save(CONFIG).unwrap().name, "TV 排序");
+        for reply in [
+            r#"{"config": {}}"#,
+            r#"{"config": {"sorters": []}}"#,
+            r#"{"config": {"sorters": [{}, {}]}}"#,
+        ] {
+            assert_eq!(
+                save(reply).unwrap_err(),
+                DecodeError::InvalidOrMissing("sorters")
+            );
+        }
+    }
+
+    #[test]
+    fn a_stored_setting_is_read_by_its_kind() {
+        let stored = |name: &str, reply: &str| {
+            decode_stored_setting(&test_reply(reply), lookup(None, name).unwrap())
+        };
+        assert_eq!(
+            stored(
+                "history_limit",
+                r#"{"config": {"misc": {"history_limit": 0}}}"#
+            )
+            .unwrap(),
+            SettingValue::Integer(0)
+        );
+        assert_eq!(
+            stored("email_pwd", r#"{"config": {"misc": {"email_pwd": ""}}}"#).unwrap(),
+            SettingValue::Secret(None)
+        );
+        assert_eq!(
+            stored(
+                "prowl_apikey",
+                r#"{"config": {"prowl": {"prowl_apikey": "token"}}}"#
+            )
+            .unwrap(),
+            SettingValue::from(Secret::from("token"))
+        );
+        for reply in [
+            r#"{"config": {}}"#,
+            r#"{"config": {"misc": {"pre_check": "maybe"}}}"#,
+        ] {
+            assert_eq!(
+                stored("pre_check", reply).unwrap_err(),
+                DecodeError::InvalidOrMissing("pre_check")
+            );
+        }
+    }
+
+    #[test]
+    fn a_new_key_is_returned_with_its_kind_and_never_blank() {
+        let api_key = decode_api_key(&test_reply(r#"{"apikey": "new"}"#)).unwrap();
+        assert_eq!(
+            (api_key.kind(), api_key.expose()),
+            (CredentialKind::ApiKey, "new")
+        );
+        let nzb_key = decode_nzb_key(&test_reply(r#"{"nzbkey": "new"}"#)).unwrap();
+        assert_eq!(
+            (nzb_key.kind(), nzb_key.expose()),
+            (CredentialKind::NzbKey, "new")
+        );
+        assert_eq!(
+            decode_api_key(&test_reply(r#"{"apikey": " "}"#)).unwrap_err(),
+            DecodeError::InvalidField("apikey")
+        );
+        assert_eq!(
+            decode_nzb_key(&test_reply(r#"{"nzbkey": ""}"#)).unwrap_err(),
+            DecodeError::InvalidField("nzbkey")
+        );
+    }
+
+    #[test]
+    fn regenerating_certificates_can_do_nothing() {
+        for regenerated in [true, false] {
+            let reply = json!({"value": regenerated}).to_string();
+            let result = decode_certificate_regenerated(&test_reply(&reply)).unwrap();
+            assert_eq!(result.regenerated, regenerated);
         }
     }
 }
