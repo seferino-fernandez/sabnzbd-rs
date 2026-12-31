@@ -43,7 +43,7 @@ impl<T> Sourced<T> {
 
 /// An immutable client for one instance.
 ///
-/// Clones share a credential and an HTTP connection pool.
+/// Clones share a credential. Each call opens its own HTTP connection.
 ///
 /// # Cancel safety
 ///
@@ -340,6 +340,9 @@ impl SabnzbdClientBuilder {
             .connect_timeout(self.connect_timeout)
             .redirect(reqwest::redirect::Policy::none())
             .retry(reqwest::retry::never())
+            // SABnzbd 5.2 closes a connection after 5 idle seconds, and right after an HTTP 500
+            // without announcing it. A call sent on a closing connection fails, so never reuse one.
+            .pool_max_idle_per_host(0)
             .gzip(true)
             .no_deflate()
             .no_brotli()
@@ -439,6 +442,10 @@ fn no_proxy_from_env(env: &impl Fn(&str) -> Option<String>) -> Option<NoProxy> {
 mod tests {
     use super::*;
     use sabnzbd_test_support::{capture, server_for};
+    use tokio::{
+        io::{AsyncReadExt as _, AsyncWriteExt as _},
+        net::TcpListener,
+    };
     use wiremock::{
         Mock, MockServer, ResponseTemplate,
         matchers::{header, method, path},
@@ -480,6 +487,36 @@ mod tests {
             .unwrap();
         assert_eq!(api.credential_kind(), CredentialKind::ApiKey);
         assert_eq!(nzb.credential_kind(), CredentialKind::NzbKey);
+    }
+
+    #[tokio::test]
+    async fn each_call_opens_its_own_connection() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let client = SabnzbdClient::builder(url, Credential::api_key("key"))
+            .request_timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+
+        // Answer once per connection and keep it open. A client that reuses the first connection
+        // never gets its second answer.
+        let instance = async {
+            let mut connections = Vec::new();
+            for _ in 0..2 {
+                let (mut connection, _) = listener.accept().await.unwrap();
+                assert_ne!(connection.read(&mut [0; 4096]).await.unwrap(), 0);
+                let reply = b"HTTP/1.1 200 OK\r\nContent-Length: 19\r\n\r\n{\"version\":\"5.2.1\"}";
+                connection.write_all(reply).await.unwrap();
+                connections.push(connection);
+            }
+            connections
+        };
+        let calls = async {
+            for _ in 0..2 {
+                assert_eq!(client.version().await.unwrap().version, "5.2.1");
+            }
+        };
+        let ((), _connections) = tokio::join!(calls, instance);
     }
 
     #[tokio::test]
