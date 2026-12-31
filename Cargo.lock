@@ -2199,14 +2199,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sabnzbd-test-support"
-version = "0.3.0"
-dependencies = [
- "sabnzbd-core",
- "wiremock",
-]
-
-[[package]]
 name = "schannel"
 version = "0.1.31"
 source = "registry+https://github.com/rust-lang/crates.io-index"

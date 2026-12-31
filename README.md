@@ -93,8 +93,7 @@ allow writes. [MCP server](#mcp-server) covers other clients.
 | [`sabnzbd-mcp`](crates/sabnzbd-mcp/README.md) | MCP server (`sabnzbd-mcp`) for LLM clients |
 
 The CLI and the MCP server both build on the core library, which owns requests,
-credentials, configuration and errors. An unpublished fourth crate,
-`sabnzbd-test-support`, serves recorded SABnzbd replies to the tests.
+credentials, configuration and errors.
 
 ## API client
 

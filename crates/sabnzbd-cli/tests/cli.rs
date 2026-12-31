@@ -1366,7 +1366,7 @@ async fn instance_errors_have_hints_and_exit_codes() {
 
 #[tokio::test]
 async fn oversized_gzip_reply_exits_with_unknown_outcome() {
-    // Hand-written: a gzip version reply padded past the 64 MiB limit.
+    // A gzip version reply padded past the 64 MiB limit.
     let gzip = include_bytes!("../../sabnzbd-core/tests/tracer/oversized-version.json.gz");
     let server = MockServer::start().await;
     Mock::given(method("POST"))
@@ -1425,7 +1425,7 @@ async fn refusals_show_the_stated_reason() {
 async fn http_429_exits_one_and_500_exits_four() {
     for (status, code) in [(429, 1), (500, 4)] {
         let server = MockServer::start().await;
-        // Hand-written proxy failure: SABnzbd does not send these statuses.
+        // A proxy sends these statuses. SABnzbd does not.
         Mock::given(method("POST"))
             .and(path("/api"))
             .respond_with(ResponseTemplate::new(status).set_body_string(format!(
@@ -1471,7 +1471,7 @@ async fn a_missing_path_suggests_checking_the_base_url() {
 #[tokio::test]
 async fn redirect_is_not_followed_and_its_location_is_redacted() {
     let server = MockServer::start().await;
-    // Hand-written intermediary redirect. Its location contains a credential.
+    // A redirect from a proxy. Its location contains a credential.
     Mock::given(method("POST"))
         .and(path("/api"))
         .respond_with(ResponseTemplate::new(302).insert_header(
