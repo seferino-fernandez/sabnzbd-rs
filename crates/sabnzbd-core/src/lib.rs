@@ -36,6 +36,7 @@
 //! | [`SabnzbdClient::history`] | Read, retry, archive or delete jobs that have left the queue. |
 //! | [`SabnzbdClient::instance`] | Inspect status, manage post-processing and control the running instance. |
 //! | [`SabnzbdClient::servers`] | Test Usenet servers, read transfer statistics or unblock a server. |
+//! | [`SabnzbdClient::indexers`] | Test an indexer. |
 //! | [`SabnzbdClient::orphaned_jobs`] | Retry or delete folders in temporary storage that no job owns. |
 //! | [`SabnzbdClient::instance_config`] | Read or change the configuration stored by the instance. |
 //!
@@ -231,6 +232,9 @@ pub use queue::Queue;
 
 mod orphaned_jobs;
 pub use orphaned_jobs::OrphanedJobsHandle;
+
+mod indexers;
+pub use indexers::{IndexerTest, IndexersHandle};
 
 mod servers;
 pub use servers::{

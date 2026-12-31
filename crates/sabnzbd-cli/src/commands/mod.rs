@@ -13,6 +13,7 @@ use crate::{
     cli_docs::{self, CompletionShell},
     diagnostic::{self, CliError, Status},
     history::{HistoryCommand, PreparedHistory},
+    indexers::{IndexersCommand, PreparedIndexers},
     instance::{DASHBOARD_CAVEAT, InstanceCommand},
     instance_config::{InstanceConfigCommand, PreparedInstanceConfig},
     io::{Io, LocalZone},
@@ -80,6 +81,12 @@ pub(crate) enum Command {
     Servers {
         #[command(subcommand)]
         command: ServersCommand,
+    },
+    /// Test an indexer.
+    #[command(after_help = "Examples:\n  sabnzbd indexers test --url https://api.example.com")]
+    Indexers {
+        #[command(subcommand)]
+        command: IndexersCommand,
     },
     /// Retry or delete orphaned jobs.
     #[command(after_help = "Examples:\n  sabnzbd orphaned-jobs retry My.Job")]
@@ -368,6 +375,7 @@ pub(crate) enum InstancePlan {
     History(HistoryCommand),
     Instance(InstanceCommand),
     Servers(ServersCommand),
+    Indexers(IndexersCommand),
     OrphanedJobs(OrphanedJobsCommand),
     InstanceConfig(InstanceConfigCommand),
 }
@@ -380,6 +388,7 @@ enum PreparedCall {
     History(Box<PreparedHistory>),
     Instance(InstanceCommand),
     Servers(PreparedServers),
+    Indexers(PreparedIndexers),
     OrphanedJobs(PreparedOrphanedJobs),
     InstanceConfig(Box<PreparedInstanceConfig>),
 }
@@ -394,6 +403,7 @@ impl Command {
             Self::History { command } => command.calls(),
             Self::Instance { command } => command.calls(),
             Self::Servers { command } => command.calls(),
+            Self::Indexers { command } => command.calls(),
             Self::OrphanedJobs { command } => command.calls(),
             Self::InstanceConfig { command } => command.calls(),
             Self::Version => &[Call::Version],
@@ -448,6 +458,13 @@ impl Command {
                 None,
                 InstancePlan::Servers(command),
             ),
+            Self::Indexers { command } => CommandPlan::instance(
+                OutputSupport::Object,
+                None,
+                None,
+                Some(IndexersCommand::min_request_timeout()),
+                InstancePlan::Indexers(command),
+            ),
             Self::OrphanedJobs { command } => CommandPlan::instance(
                 OutputSupport::Object,
                 command.confirmation(),
@@ -464,17 +481,7 @@ impl Command {
             ),
             Self::LocalConfig {
                 command: LocalConfigCommand::Show,
-            } => CommandPlan {
-                output_support: OutputSupport::Rows,
-                confirmation: None,
-                pre_config_error: None,
-                work: PlannedWork::Configured(ConfiguredPlan {
-                    #[cfg(any(test, debug_assertions))]
-                    output_support: OutputSupport::Rows,
-                    min_request_timeout: None,
-                    target: ConfiguredTarget::LocalConfigShow,
-                }),
-            },
+            } => CommandPlan::local_config_show(),
             Self::Completions { shell } => {
                 CommandPlan::standalone(StandaloneCommand::Completions(shell))
             }
@@ -490,6 +497,20 @@ impl CommandPlan {
             confirmation: None,
             pre_config_error: None,
             work: PlannedWork::Standalone(command),
+        }
+    }
+
+    const fn local_config_show() -> Self {
+        Self {
+            output_support: OutputSupport::Rows,
+            confirmation: None,
+            pre_config_error: None,
+            work: PlannedWork::Configured(ConfiguredPlan {
+                #[cfg(any(test, debug_assertions))]
+                output_support: OutputSupport::Rows,
+                min_request_timeout: None,
+                target: ConfiguredTarget::LocalConfigShow,
+            }),
         }
     }
 
@@ -573,6 +594,7 @@ impl InstancePlan {
             Self::History(command) => Ok(PreparedCall::History(Box::new(command.prepare(io)?))),
             Self::Instance(command) => Ok(PreparedCall::Instance(command)),
             Self::Servers(command) => Ok(PreparedCall::Servers(command.prepare(io)?)),
+            Self::Indexers(command) => Ok(PreparedCall::Indexers(command.prepare(io)?)),
             Self::OrphanedJobs(command) => Ok(PreparedCall::OrphanedJobs(command.prepare()?)),
             Self::InstanceConfig(command) => {
                 Ok(PreparedCall::InstanceConfig(Box::new(command.prepare(io)?)))
@@ -610,6 +632,7 @@ impl PreparedCall {
             Self::History(history) => history.run(client, zone, format).await,
             Self::Instance(instance) => instance.run(client, zone, format).await,
             Self::Servers(servers) => servers.run(client, format).await,
+            Self::Indexers(indexers) => indexers.run(client).await,
             Self::OrphanedJobs(jobs) => jobs.run(client).await,
             Self::InstanceConfig(config) => config.run(client, format).await,
         }

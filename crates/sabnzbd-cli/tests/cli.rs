@@ -254,6 +254,10 @@ async fn a_secret_file_is_sent_without_its_line_end() {
             "instance-config save-indexer mine --yes --indexer-key-file",
             "api_key",
         ),
+        (
+            "indexers test --url indexer.test --indexer-key-file",
+            "api_key",
+        ),
     ] {
         // Only the request matters here, so the reply fits none of the commands.
         let server = replying(200, r#"{"status":true}"#).await;
@@ -2195,6 +2199,40 @@ async fn a_script_log_refused_by_an_older_instance_names_the_version_it_needs() 
         .code(1)
         .stdout("")
         .stderr("sabnzbd: instance does not support scriptlog\nhint: script logs need SABnzbd 5.2 or later\n");
+}
+
+#[tokio::test]
+async fn indexer_commands_refused_by_an_older_instance_name_the_version_they_need() {
+    for (args, refusal, call) in [
+        (
+            "instance-config save-indexer mine --yes",
+            "Config item does not exist",
+            "set_config",
+        ),
+        (
+            "instance-config delete-indexer mine --yes",
+            "not implemented",
+            "del_config",
+        ),
+        (
+            "indexers test --url indexer.test",
+            "not implemented",
+            "config/test_indexer",
+        ),
+    ] {
+        let reply = format!(r#"{{"status":false,"error":"{refusal}"}}"#);
+        let server = replying(200, &reply).await;
+        let hint = "hint: indexers need SABnzbd 5.2 or later";
+        instance(&server)
+            .args(args.split(' '))
+            .run()
+            .await
+            .code(1)
+            .stdout("")
+            .stderr(format!(
+                "sabnzbd: instance does not support {call}\n{hint}\n"
+            ));
+    }
 }
 
 #[tokio::test]

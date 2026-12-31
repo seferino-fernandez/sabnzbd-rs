@@ -85,6 +85,7 @@ sabnzbd queue delete "$job_id" --yes
 | `history` | List and manage job history. |
 | `instance` | Inspect and control the running instance. |
 | `servers` | Inspect and test servers and manage their connections. |
+| `indexers` | Test an indexer. |
 | `orphaned-jobs` | Retry or delete orphaned jobs. |
 | `instance-config` | Read or change settings stored on the instance. |
 | `local-config` | Inspect the settings used by this CLI. |

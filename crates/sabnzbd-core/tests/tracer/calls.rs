@@ -7,9 +7,9 @@ use crate::support::KEY;
 use sabnzbd_core::input::{self, ConfigEntryName, NonBlank, NonEmpty};
 use sabnzbd_core::{
     AddOptions, Call, CategoryChanges, Credential, DeleteOptions, Error, FileMove,
-    HistoryBulkFilter, HistoryQuery, IndexerChanges, InstanceConfigQuery, JobFileId, JobId,
-    MiscSettings, NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, RetryOptions,
-    RssFeedChanges, SabnzbdClient, Section, ServerChanges, ServerTest, SortDirection,
+    HistoryBulkFilter, HistoryQuery, IndexerChanges, IndexerTest, InstanceConfigQuery, JobFileId,
+    JobId, MiscSettings, NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey,
+    RetryOptions, RssFeedChanges, SabnzbdClient, Section, ServerChanges, ServerTest, SortDirection,
     SorterChanges, StatusOptions, WritableSetting,
 };
 use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
@@ -624,6 +624,13 @@ pub(super) const ROWS: &[Row] = &[
         "",
         ACCEPTED,
         servers.disconnect()
+    ),
+    row!(
+        IndexersTest,
+        "config",
+        "&name=test_indexer&host=indexer",
+        r#"{"value":{"result":false,"message":"Request failed (HTTP 401)"}}"#,
+        indexers.test(&IndexerTest::new(NonBlank::new("indexer")?))
     ),
     row!(
         OrphanedJobsDelete,

@@ -118,6 +118,9 @@ pub(crate) fn command_tree(env: &impl Env) -> clap::Command {
         "servers" => subcommand.mut_subcommand("help", |help| {
             help.after_help("Examples:\n  sabnzbd servers help statistics")
         }),
+        "indexers" => subcommand.mut_subcommand("help", |help| {
+            help.after_help("Examples:\n  sabnzbd indexers help test")
+        }),
         "orphaned-jobs" => subcommand.mut_subcommand("help", |help| {
             help.after_help("Examples:\n  sabnzbd orphaned-jobs help retry")
         }),

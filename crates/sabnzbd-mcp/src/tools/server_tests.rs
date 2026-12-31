@@ -187,6 +187,7 @@ const NOT_OFFERED: &[(Call, &str)] = &[
         "Size and exposure: a whole log file with a copy of the instance config",
     ),
     (Call::ServersTest, "It needs a server password as input"),
+    (Call::IndexersTest, "It needs an indexer API key as input"),
     (Call::ServersDisconnect, "Troubleshooting only"),
     (
         Call::InstanceTranslate,
