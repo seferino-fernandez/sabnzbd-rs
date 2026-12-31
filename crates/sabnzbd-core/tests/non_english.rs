@@ -9,7 +9,7 @@
 //! and `check_apikey` returns `_MSG_APIKEY_REQUIRED` or `_MSG_APIKEY_INCORRECT`.
 //! The latter function translates the separately logged diagnostic.
 
-use sabnzbd_core::{Credential, Error, SabnzbdClient, ServerTest, StatusOptions, WarningLevel};
+use sabnzbd_core::{Credential, Error, SabnzbdClient, StatusOptions, WarningLevel};
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
 
 async fn reply(body: &'static str) -> Result<(MockServer, SabnzbdClient), Error> {
@@ -92,22 +92,4 @@ async fn non_english_translate_returns_the_catalog_text() {
             .unwrap(),
         "下载"
     );
-}
-
-/// At 5.1.3 `sabnzbd/api.py::_api_config_test_server` returns the boolean and
-/// translated diagnostic from `test_nntp_server_dict`. A failed test is an `Outcome`.
-#[tokio::test]
-async fn non_english_server_test_returns_a_failed_outcome_with_its_message() {
-    let (_server, client) = reply(include_str!("hand-written/server-test-zh-CN.json"))
-        .await
-        .unwrap();
-    let outcome = client
-        .servers()
-        .test(&ServerTest::new(
-            sabnzbd_core::input::NonBlank::new("news.example").unwrap(),
-        ))
-        .await
-        .unwrap();
-    assert!(!outcome.passed);
-    assert_eq!(outcome.message.as_deref(), Some("服务器需要用户名与密码。"));
 }

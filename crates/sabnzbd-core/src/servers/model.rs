@@ -163,6 +163,22 @@ impl From<String> for CertificateVerification {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_certificate_verification_is_read_in_any_case_and_a_new_one_is_kept() {
+        use CertificateVerification::{Disabled, Medium, Minimal, Strict, Unrecognized};
+        for (sent, expected, json) in [
+            ("DISABLED", Disabled, "disabled"),
+            ("Minimal", Minimal, "minimal"),
+            ("medium", Medium, "medium"),
+            ("sTrIcT", Strict, "strict"),
+            ("Future", Unrecognized("Future".into()), "Future"),
+        ] {
+            let read: CertificateVerification = serde_json::from_value(sent.into()).unwrap();
+            assert_eq!(read, expected);
+            assert_eq!(serde_json::to_value(read).unwrap(), json);
+        }
+    }
+
     fn day(year: i16, month: i8, day: i8) -> Date {
         Date::new(year, month, day).expect("valid test date")
     }

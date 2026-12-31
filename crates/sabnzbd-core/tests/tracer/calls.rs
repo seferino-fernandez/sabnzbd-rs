@@ -9,8 +9,8 @@ use sabnzbd_core::{
     AddOptions, Call, CategoryChanges, Credential, DeleteOptions, Error, FileMove,
     HistoryBulkFilter, HistoryQuery, InstanceConfigQuery, JobFileId, JobId, MiscSettings,
     NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, RetryOptions,
-    RssFeedChanges, SabnzbdClient, Section, ServerChanges, SortDirection, SorterChanges,
-    WritableSetting,
+    RssFeedChanges, SabnzbdClient, Section, ServerChanges, ServerTest, SortDirection,
+    SorterChanges, WritableSetting,
 };
 use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
@@ -546,6 +546,62 @@ pub(super) const ROWS: &[Row] = &[
         "&name=purge_log_files",
         ACCEPTED,
         instance_config.delete_logs()
+    ),
+    row!(
+        ServersStatistics,
+        "server_stats",
+        "",
+        r#"{"total":0,"month":0,"week":0,"day":0,"servers":{}}"#,
+        servers.statistics()
+    ),
+    row!(
+        ServersTest,
+        "config",
+        "&name=test_server&host=news",
+        r#"{"value":{"result":false,"message":"481 authentication failed"}}"#,
+        servers.test(&ServerTest::new(NonBlank::new("news")?))
+    ),
+    row!(
+        ServersUnblock,
+        "status",
+        "&name=unblock_server&value=news",
+        ACCEPTED,
+        servers.unblock(&NonBlank::new("news")?)
+    ),
+    row!(
+        ServersDisconnect,
+        "disconnect",
+        "",
+        ACCEPTED,
+        servers.disconnect()
+    ),
+    row!(
+        OrphanedJobsDelete,
+        "status",
+        "&name=delete_orphan&value=Old+job",
+        ACCEPTED,
+        orphaned_jobs.delete(&NonBlank::new("Old job")?)
+    ),
+    row!(
+        OrphanedJobsDeleteAll,
+        "status",
+        "&name=delete_all_orphan",
+        ACCEPTED,
+        orphaned_jobs.delete_all()
+    ),
+    row!(
+        OrphanedJobsRetry,
+        "status",
+        "&name=add_orphan&value=Old+job",
+        ACCEPTED,
+        orphaned_jobs.retry(&NonBlank::new("Old job")?)
+    ),
+    row!(
+        OrphanedJobsRetryAll,
+        "status",
+        "&name=add_all_orphan",
+        ACCEPTED,
+        orphaned_jobs.retry_all()
     ),
 ];
 
