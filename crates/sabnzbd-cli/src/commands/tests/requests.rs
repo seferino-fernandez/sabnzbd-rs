@@ -696,6 +696,13 @@ const ROWS: &[Row] = &[
         Accepted("Requested server disconnection."),
     ),
     row(
+        Call::IndexersTest,
+        "indexers test --url https://api.indexer.test --indexer mine",
+        "mode=config&name=test_indexer&host=https%3A%2F%2Fapi.indexer.test&indexer=mine&api_key=********",
+        r#"{"value":{"result":true,"message":"Connected"}}"#,
+        Table,
+    ),
+    row(
         Call::OrphanedJobsRetry,
         "orphaned-jobs retry Show",
         "mode=status&name=add_orphan&value=Show",

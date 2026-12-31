@@ -10,6 +10,7 @@ mod cli_docs;
 mod commands;
 mod diagnostic;
 mod history;
+mod indexers;
 mod inputs;
 mod instance;
 mod instance_config;

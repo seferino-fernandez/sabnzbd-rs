@@ -40,6 +40,7 @@ fn commands() -> Vec<(String, clap::Command, super::Command)> {
             }
             let method = args[1..].join("-");
             let example: &[&str] = match leaf.get_name() {
+                "test" if group.get_name() == "indexers" => &["--url", "indexer.example.com"],
                 "test" => &["--host", "news.example.com"],
                 "unblock" => &["server"],
                 "set" => &["misc", "history_limit", "25"],

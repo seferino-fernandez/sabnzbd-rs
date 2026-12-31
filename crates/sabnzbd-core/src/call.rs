@@ -266,6 +266,9 @@ define_calls! {
     /// Disconnects the instance from its servers.
     ServersDisconnect => "disconnect", Write, ApiKey;
 
+    /// Tests an indexer.
+    IndexersTest => "config" / "test_indexer", Read, ApiKey;
+
     /// Deletes one orphaned job folder.
     OrphanedJobsDelete => "status" / "delete_orphan", Dangerous, ApiKey;
     /// Deletes all orphaned job folders.
@@ -402,6 +405,7 @@ mod tests {
             Call::InstanceConfigGet,
             Call::ServersStatistics,
             Call::ServersTest,
+            Call::IndexersTest,
         ];
         assert_eq!(calls.collect::<Vec<_>>(), expected);
     }

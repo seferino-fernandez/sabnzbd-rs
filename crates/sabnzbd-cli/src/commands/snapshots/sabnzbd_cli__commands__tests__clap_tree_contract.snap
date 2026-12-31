@@ -664,6 +664,30 @@ sabnzbd servers help test
 sabnzbd servers help unblock
 sabnzbd servers help disconnect
 sabnzbd servers help help
+sabnzbd indexers
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd indexers test
+  url long=Some("url") short=None position=None required=true choices=[] default=[]
+  indexer long=Some("indexer") short=None position=None required=false choices=[] default=[]
+  indexer_key_file long=Some("indexer-key-file") short=None position=None required=false choices=[] default=[]
+  output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
+  config long=Some("config") short=None position=None required=false choices=[] default=[]
+  base_url long=Some("base-url") short=None position=None required=false choices=[] default=[]
+  api_key long=Some("api-key") short=None position=None required=false choices=[] default=[]
+  nzb_key long=Some("nzb-key") short=None position=None required=false choices=[] default=[]
+  verbose long=Some("verbose") short=Some('v') position=None required=false choices=[] default=["0"]
+  quiet long=Some("quiet") short=Some('q') position=None required=false choices=[] default=["0"]
+  help long=Some("help") short=Some('h') position=None required=false choices=[] default=[]
+sabnzbd indexers help
+sabnzbd indexers help test
+sabnzbd indexers help help
 sabnzbd orphaned-jobs
   output long=Some("output") short=Some('o') position=None required=false choices=["table", "json", "csv"] default=["table"]
   config long=Some("config") short=None position=None required=false choices=[] default=[]
@@ -1054,6 +1078,8 @@ sabnzbd help servers statistics
 sabnzbd help servers test
 sabnzbd help servers unblock
 sabnzbd help servers disconnect
+sabnzbd help indexers
+sabnzbd help indexers test
 sabnzbd help orphaned-jobs
 sabnzbd help orphaned-jobs retry
 sabnzbd help orphaned-jobs delete
