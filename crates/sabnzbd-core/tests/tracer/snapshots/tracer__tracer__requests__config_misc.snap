@@ -118,7 +118,7 @@ expression: decoded
     "pause_on_post_processing": false,
     "pause_on_pwrar": 1,
     "permissions": "",
-    "port": "8080",
+    "port": 8080,
     "pre_check": false,
     "pre_script": "None",
     "preserve_paused_state": false,

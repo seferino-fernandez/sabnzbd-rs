@@ -64,6 +64,24 @@ fn settings_added_in_5_2_are_read_and_all_but_the_protected_one_are_writable() {
 }
 
 #[test]
+fn port_is_a_number_in_both_the_5_1_and_5_2_forms() {
+    for reply in [r#"{"port": "8080"}"#, r#"{"port": 8080}"#] {
+        let wire = crate::decode::WireValue::parse(reply.as_bytes()).unwrap();
+        let settings =
+            Settings::from_wire(Some(Section::Misc), &wire.object("misc").unwrap()).unwrap();
+        assert_eq!(settings.get("port"), Some(&SettingValue::Integer(8080)));
+    }
+    // `https_port` is text, but it is a number after SABnzbd picked a free port itself.
+    let wire = crate::decode::WireValue::parse(br#"{"https_port": 9443}"#).unwrap();
+    let settings = Settings::from_wire(Some(Section::Misc), &wire.object("misc").unwrap()).unwrap();
+    assert_eq!(settings.get("https_port"), Some(&"9443".into()));
+
+    let port = writable(Section::Misc, "port").unwrap();
+    assert_eq!(port.encode("8080".into()).unwrap(), "8080");
+    port.encode("web".into()).unwrap_err();
+}
+
+#[test]
 fn table_setting_names_are_unique_across_sections() {
     let mut sections_by_name = std::collections::BTreeMap::new();
     for row in SETTINGS_TABLE {
