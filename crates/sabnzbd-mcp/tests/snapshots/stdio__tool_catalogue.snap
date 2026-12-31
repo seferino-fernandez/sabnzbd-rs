@@ -757,6 +757,47 @@ expression: list
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "Gets what the script of one history job printed and returns a page of lines with the total in line_count. The default page holds the last 100 lines, and start in the result shows where the page begins. An empty log can mean an unknown job, a job without a script, a script that printed nothing or a job still in post-processing. This needs SABnzbd 5.2 or later, and the log can hold the API key and the job's password, because SABnzbd gives both to every script and does not mask what it prints.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "History job ID from `sabnzbd_list_history`.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "description": "Maximum lines to return. The default is 100.",
+            "format": "uint",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "start": {
+            "description": "Number of lines to skip from the top. Omitted, the page holds the last lines of the log.",
+            "format": "uint",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "type": "object"
+      },
+      "name": "sabnzbd_get_script_log",
+      "title": "Get script log"
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Gets server statistics and returns transfer totals for the instance and each server. Per-day figures are omitted unless days is given. The window ends on the newest day any server has figures for. On an instance idle for a week, days: 7 returns the week before it went idle.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

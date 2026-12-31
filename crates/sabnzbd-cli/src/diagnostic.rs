@@ -1,7 +1,7 @@
 //! Terminal exit codes, typed CLI errors, and actionable hints for core diagnostics.
 
 use crate::io::Io;
-use sabnzbd_core::{AccessDeniedReason, Error, InvalidInput, LocalConfigError};
+use sabnzbd_core::{AccessDeniedReason, Call, Error, InvalidInput, LocalConfigError};
 use std::{
     fmt::{self, Display},
     io::Write as _,
@@ -200,6 +200,13 @@ fn core_diagnostic(error: &Error) -> (Status, Option<&'static str>) {
             Some(
                 "run sabnzbd version, which needs no key; if that is refused too, SABnzbd is refusing your address or host name",
             ),
+        ),
+        Error::Unsupported {
+            call: Call::HistoryScriptLog,
+            ..
+        } => (
+            Status::Failure,
+            Some("script logs need SABnzbd 5.2 or later"),
         ),
         Error::InstanceFailure(_)
         | Error::Unsupported { .. }

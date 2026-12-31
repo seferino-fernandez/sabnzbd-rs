@@ -15,6 +15,7 @@ use super::{
 
 const LIST: &str = "sabnzbd_list_history";
 const RETRY: &str = "sabnzbd_retry_history_job";
+const SCRIPT_LOG: &str = "sabnzbd_get_script_log";
 
 #[test]
 fn history_schema_only_relaxes_core_stage_log_requirement() {
@@ -84,6 +85,28 @@ async fn history_reads_stage_logs_only_when_asked() {
     let (_, failed) = run_tool(LIST, args, &unreadable).await;
     let message = error_text(&failed);
     assert!(message.contains("stage_log"), "{message}");
+}
+
+#[tokio::test]
+async fn a_script_log_page_is_the_end_of_the_log_unless_start_is_given() {
+    let log: Vec<_> = (1..=101).map(|line| line.to_string()).collect();
+    for (paging, start, end) in [
+        (json!({}), 1, 101),
+        (json!({"limit": 2}), 99, 101),
+        (json!({"limit": 200}), 0, 101),
+        (json!({"start": 0, "limit": 2}), 0, 2),
+        (json!({"start": 100}), 100, 101),
+        (json!({"start": 101}), 101, 101),
+    ] {
+        let mut arguments = paging.clone();
+        arguments["job_id"] = json!("a");
+        let (_, result) = run_tool(SCRIPT_LOG, arguments, &log.join("\n")).await;
+        let page = json!({"line_count": 101, "start": start, "lines": log[start..end]});
+        assert_eq!(structured(result), page, "{paging}");
+    }
+    let (_, empty) = run_tool(SCRIPT_LOG, json!({"job_id": "a"}), "").await;
+    let page = json!({"line_count": 0, "start": 0, "lines": []});
+    assert_eq!(structured(empty), page);
 }
 
 #[tokio::test]

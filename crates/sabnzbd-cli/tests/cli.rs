@@ -2172,6 +2172,24 @@ async fn instance_log_prints_windows_line_endings_as_newlines() {
 }
 
 #[tokio::test]
+async fn a_script_log_refused_by_an_older_instance_names_the_version_it_needs() {
+    let server = MockServer::start().await;
+    let refusal = r#"{"status":false,"error":"not implemented"}"#;
+    let json = ResponseTemplate::new(200).set_body_raw(refusal, "application/json;charset=UTF-8");
+    Mock::given(method("POST"))
+        .respond_with(json)
+        .mount(&server)
+        .await;
+    instance(&server)
+        .args(["history", "script-log", "a"])
+        .run()
+        .await
+        .code(1)
+        .stdout("")
+        .stderr("sabnzbd: instance does not support scriptlog\nhint: script logs need SABnzbd 5.2 or later\n");
+}
+
+#[tokio::test]
 async fn instance_usage_errors_send_nothing() {
     let server = MockServer::start().await;
     let command = || {

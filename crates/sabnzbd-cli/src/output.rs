@@ -110,6 +110,13 @@ impl Reply {
         })
     }
 
+    /// Creates a [`Reply::Sentence`] payload from a log, whose lines can end with CRLF.
+    pub(crate) fn log(model: &impl Serialize, log: &str) -> Result<Self, CliError> {
+        let text = log.replace("\r\n", "\n");
+        // Printing adds the final newline back.
+        Self::sentence(model, text.strip_suffix('\n').unwrap_or(&text))
+    }
+
     /// Creates a [`Reply::Scalar`] payload with `Setting`/`Value` table headers.
     pub(crate) fn scalar(
         name: &'static str,

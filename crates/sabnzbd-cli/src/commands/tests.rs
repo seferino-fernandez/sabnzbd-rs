@@ -56,6 +56,7 @@ fn commands() -> Vec<(String, clap::Command, super::Command)> {
                 | "resume-jobs"
                 | "stop"
                 | "abort-post-processing"
+                | "script-log"
                 | "mark-completed" => &["job"],
                 "add" => &["job.nzb"],
                 "set-priority" => &["job", "high"],

@@ -312,6 +312,7 @@ async fn check_catalogue(
                 "sabnzbd_check_credential",
                 "sabnzbd_get_instance_config",
                 "sabnzbd_get_instance_status",
+                "sabnzbd_get_script_log",
                 "sabnzbd_get_server_statistics",
                 "sabnzbd_get_version",
                 "sabnzbd_list_categories",

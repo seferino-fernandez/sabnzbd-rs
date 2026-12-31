@@ -3,7 +3,10 @@ mod reply;
 pub(crate) use reply::{DecodeError, ReplyId};
 use reply::{PositionShape, RefusalMode};
 use reqwest::multipart::{Form, Part};
-use reqwest::{Client, Response, StatusCode, header::LOCATION};
+use reqwest::{
+    Client, Response, StatusCode,
+    header::{CONTENT_TYPE, LOCATION},
+};
 use std::{error, io, time::Instant};
 use url::Url;
 
@@ -222,13 +225,27 @@ impl<'a, B: IntoRequestBody<'a>> CallRequest<'a, B> {
         reply::position(call, &bytes, PositionShape::Nested, &transport.credential)
     }
 
-    /// Reads plain-text UTF-8 log output.
+    /// Reads plain-text UTF-8 log output. A reply sent as JSON is a refusal, not a log.
     pub(crate) async fn log(self) -> Result<String, Error> {
         let transport = self.transport;
         let call = self.call;
-        let bytes = transport
-            .send_bytes(call, self.body.into_request_body())
+        let (is_json, bytes) = transport
+            .send_request(call, self.body.into_request_body(), async |response| {
+                let is_json = is_json(&response);
+                let bytes = read_body(response, REPLY_LIMIT)
+                    .await
+                    .map_err(|error| transport.reply_body_error(call, error))?;
+                Ok((is_json, bytes))
+            })
             .await?;
+        if is_json {
+            reply::acknowledged(call, &bytes, RefusalMode::Standard, &transport.credential)?;
+            return Err(Error::decode(
+                call,
+                "expected plain text",
+                &transport.credential,
+            ));
+        }
         reply::log(call, bytes, &transport.credential)
     }
 
@@ -414,6 +431,14 @@ impl Transport {
 enum BodyError {
     Read(reqwest::Error),
     TooLarge,
+}
+
+fn is_json(response: &Response) -> bool {
+    response
+        .headers()
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("application/json"))
 }
 
 async fn read_body(mut response: Response, limit: usize) -> Result<Vec<u8>, BodyError> {
