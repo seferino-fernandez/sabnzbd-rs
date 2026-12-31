@@ -153,7 +153,6 @@ fn public_objects_are_closed_and_only_absent_parts_are_optional() -> Result<(), 
         "action_line",
         "md5sum",
         "duplicate_key",
-        "series",
         "password",
     ])?;
     object::<models::StageLogEntry>(&[])?;

@@ -348,7 +348,6 @@ const HISTORY_JOBS: TableSpec<HistoryJob, LocalZone> = TableSpec {
         "action_line",
         "md5sum",
         "duplicate_key",
-        "series",
         "password",
         "archived",
         "post_processing_active",
@@ -395,7 +394,7 @@ mod tests {
         "url_info": "", "report": "", "storage": "/done/Show", "path": "/temp/Show",
         "bytes": 20480, "download_time": 6, "postproc_time": 2, "completed": 1795385010,
         "time_added": 1795384961, "fail_message": "", "script_line": "", "action_line": "",
-        "stage_log": [], "md5sum": "", "duplicate_key": "show/1/2", "series": "",
+        "stage_log": [], "md5sum": "", "duplicate_key": "show/1/2",
         "password": "pw", "archive": false, "loaded": false, "retry": 1
     }"#;
 
@@ -426,8 +425,8 @@ mod tests {
         );
         let csv = printed(&["history", "list"], "csv", &reply).await;
         assert_eq!(csv, "\
-id,name,nzb_name,status,category,post_processing_level,script,source_url,details_url,report,completed_folder,temporary_folder,size_bytes,download_time_seconds,post_processing_time_seconds,completed_at,added_at,failure_message,script_last_line,action_line,md5sum,duplicate_key,series,password,archived,post_processing_active,retryable
-job-1,Show,show.nzb,completed,*,delete,ok.sh,https://host/show.nzb,,,/done/Show,/temp/Show,20480,6,2,2026-11-22T22:03:30Z,2026-11-22T22:02:41Z,,,,,show/1/2,,pw,false,false,true
+id,name,nzb_name,status,category,post_processing_level,script,source_url,details_url,report,completed_folder,temporary_folder,size_bytes,download_time_seconds,post_processing_time_seconds,completed_at,added_at,failure_message,script_last_line,action_line,md5sum,duplicate_key,password,archived,post_processing_active,retryable
+job-1,Show,show.nzb,completed,*,delete,ok.sh,https://host/show.nzb,,,/done/Show,/temp/Show,20480,6,2,2026-11-22T22:03:30Z,2026-11-22T22:02:41Z,,,,,show/1/2,pw,false,false,true
 ");
         let json = printed(&["history", "list"], "json", &reply).await;
         output::assert_model_coverage(

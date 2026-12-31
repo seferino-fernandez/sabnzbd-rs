@@ -63,7 +63,6 @@ fn decode_job(job: &WireObject<'_>, query: &HistoryQuery) -> Decoded<HistoryJob>
         },
         md5sum: job.optional_text("md5sum")?,
         duplicate_key: job.optional_text("duplicate_key")?,
-        series: job.optional_text("series")?,
         password: job.optional_free_text("password")?,
         archived: job.boolean("archive")?,
         post_processing_active: job.boolean("loaded")?,
@@ -179,7 +178,7 @@ mod tests {
             "fail_message": "重复的 NZB 文件", "script_line": "脚本退出代码为 1",
             "action_line": "正在执行脚本",
             "stage_log": [{"name": "Script", "actions": ["password=x", ""]}],
-            "md5sum": "abc", "duplicate_key": "show/1/2", "series": "show",
+            "md5sum": "abc", "duplicate_key": "show/1/2",
             "password": "pw", "archive": "1", "loaded": true, "retry": 0
         }]
     }}"#;
@@ -218,7 +217,7 @@ mod tests {
                     "added_at": "2026-11-22T22:02:51Z", "failure_message": "重复的 NZB 文件",
                     "script_last_line": "脚本退出代码为 1", "action_line": "正在执行脚本",
                     "stage_log": [{"stage": "Script", "lines": ["password=x", ""]}],
-                    "md5sum": "abc", "duplicate_key": "show/1/2", "series": "show",
+                    "md5sum": "abc", "duplicate_key": "show/1/2",
                     "password": "pw", "archived": true, "post_processing_active": true,
                     "retryable": false
                 }]
