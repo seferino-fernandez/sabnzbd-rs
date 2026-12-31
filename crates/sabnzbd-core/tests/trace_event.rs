@@ -2,8 +2,15 @@
 mod support;
 use sabnzbd_core::{Credential, Error, SabnzbdClient};
 use std::{error::Error as _, sync::Arc, time::Duration};
-use support::{KEY, assert_no_held_key, capture, client, server_for};
+use support::{KEY, client, server_for};
 use wiremock::ResponseTemplate;
+
+#[track_caller]
+fn assert_no_held_key(text: &str) {
+    for form in [KEY, "held%2Bkey%26suffix"] {
+        assert!(!text.contains(form), "found held test credential {form}");
+    }
+}
 
 #[tokio::test]
 async fn trace_has_one_event_for_each_request_even_without_headers() {
@@ -15,7 +22,8 @@ async fn trace_has_one_event_for_each_request_even_without_headers() {
         .with_writer(Arc::new(file.as_file().try_clone().unwrap()))
         .finish();
     tracing::subscriber::set_global_default(subscriber).unwrap();
-    let refusal = include_str!("hand-written/refusal.json");
+    let refusal =
+        r#"{"status":false,"error":"refusal: held+key&suffix; password=unrelated-secret"}"#;
     let server = server_for(ResponseTemplate::new(200).set_body_string(refusal)).await;
     let refused = client(&server.uri())
         .unwrap()
@@ -26,7 +34,7 @@ async fn trace_has_one_event_for_each_request_even_without_headers() {
 
     let slow = server_for(
         ResponseTemplate::new(200)
-            .set_body_bytes(capture("10-gates/03-auth-key-api.json").unwrap())
+            .set_body_string(r#"{"auth":"apikey"}"#)
             .set_delay(Duration::from_secs(5)),
     )
     .await;

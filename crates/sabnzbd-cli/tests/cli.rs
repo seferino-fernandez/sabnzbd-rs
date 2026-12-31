@@ -2448,7 +2448,7 @@ async fn instance_errors_preserve_chains_hints_and_exit_codes() {
 #[tokio::test]
 async fn oversized_gzip_reply_exits_with_unknown_outcome() {
     // Hand-written: a gzip version reply padded past the 64 MiB limit.
-    let gzip = include_bytes!("../../sabnzbd-core/tests/hand-written/oversized-version.json.gz");
+    let gzip = include_bytes!("../../sabnzbd-core/tests/tracer/oversized-version.json.gz");
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api"))

@@ -502,8 +502,8 @@ pub enum LocalConfigError {
 
 #[cfg(test)]
 mod tests {
-    use super::{Call, Credential, Error};
-    use crate::MASKED_VALUE;
+    use super::{Call, Credential, Error, NotFoundKind};
+    use crate::{MASKED_VALUE, decode::WireValue};
 
     fn decode_message(message: &str, credential: &Credential) -> String {
         let Error::Deserialization { source, .. } =
@@ -531,10 +531,46 @@ mod tests {
         assert_eq!(decode_message(&long, &credential).len(), 8191);
     }
 
+    /// These texts are constants in `SABnzbd`, also when its language is not English.
+    #[test]
+    fn a_known_refusal_has_its_own_error() {
+        let credential = Credential::api_key("held-key");
+        let refusal = |text: &str| {
+            let json = format!("{text:?}");
+            let value = WireValue::parse(json.as_bytes()).unwrap();
+            Error::refusal(Call::Version, &value, &credential).unwrap()
+        };
+        assert!(matches!(
+            refusal("Configuration locked"),
+            Error::InstanceConfigLocked
+        ));
+        for (text, expected) in [
+            ("item does not exist", "job not found"),
+            ("Config item does not exist", "setting not found"),
+            ("file does not exist", "nzb path not found"),
+        ] {
+            let not_found = refusal(text);
+            assert!(not_found.is_not_found(), "{text}");
+            assert_eq!(not_found.to_string(), expected);
+        }
+        assert!(matches!(
+            refusal("not implemented"),
+            Error::Unsupported {
+                call: Call::Version
+            }
+        ));
+        assert!(matches!(
+            refusal("disk full, held-key"),
+            Error::InstanceFailure(detail)
+                if detail.call() == Call::Version
+                    && detail.message() == Some("disk full, ********")
+        ));
+    }
+
     #[test]
     fn public_message_and_is_not_found_match_error_state() {
         let not_found = Error::NotFound {
-            what: super::NotFoundKind::Job,
+            what: NotFoundKind::Job,
         };
         assert!(not_found.is_not_found());
         assert_eq!(not_found.public_message(), "job not found");

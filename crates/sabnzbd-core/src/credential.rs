@@ -77,3 +77,22 @@ impl Credential {
         self.key.expose_secret()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Credential, CredentialKind};
+
+    #[test]
+    fn a_credential_hides_its_key_in_debug_output() {
+        for (credential, kind) in [
+            (Credential::api_key("held-key"), CredentialKind::ApiKey),
+            (Credential::nzb_key("held-key"), CredentialKind::NzbKey),
+        ] {
+            assert_eq!(credential.kind(), kind);
+            assert_eq!(credential.expose(), "held-key");
+            let debug = format!("{credential:?}");
+            assert!(debug.contains("********"), "{debug}");
+            assert!(!debug.contains("held-key"), "{debug}");
+        }
+    }
+}

@@ -2157,7 +2157,6 @@ dependencies = [
  "jiff",
  "rcgen",
  "reqwest",
- "sabnzbd-test-support",
  "schemars",
  "secrecy",
  "serde",

@@ -273,7 +273,7 @@ mod linux {
             // Reply on either successful handshake so merged roots let the
             // second request succeed and trip the client's assertion.
             if let Ok(stream) = acceptor.accept(stream).await {
-                reply_with_captured_version(BufReader::new(stream)).await?;
+                reply_with_version(BufReader::new(stream)).await?;
             }
         }
         Ok(())
@@ -349,7 +349,7 @@ mod linux {
             let (stream, _) = listener.accept().await?;
             let handshake = acceptor.accept(stream).await;
             if should_connect {
-                reply_with_captured_version(BufReader::new(handshake?)).await?;
+                reply_with_version(BufReader::new(handshake?)).await?;
             } else {
                 assert!(
                     handshake.err().is_some(),
@@ -360,7 +360,7 @@ mod linux {
         Ok(())
     }
 
-    async fn reply_with_captured_version(
+    async fn reply_with_version(
         mut stream: BufReader<tokio_rustls::server::TlsStream<tokio::net::TcpStream>>,
     ) -> std::io::Result<()> {
         let mut line = String::new();
@@ -378,8 +378,7 @@ mod linux {
         stream.read_exact(&mut request).await?;
         assert_eq!(&request, expected);
 
-        let body =
-            include_bytes!("../../sabnzbd-test-support/fixtures/replies/00-fresh/01-version.json");
+        let body = br#"{"version":"5.1.3"}"#;
         let headers = format!(
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             body.len()

@@ -3,11 +3,7 @@
 mod support;
 mod tracer {
     mod calls;
+    mod connection;
     mod errors;
-    mod instance;
     mod instance_config;
-    mod proxy_address;
-    mod requests;
-    mod secrets;
-    mod transport;
 }
