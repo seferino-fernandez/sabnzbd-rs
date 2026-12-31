@@ -200,6 +200,8 @@ pub(super) fn decode_sorter(sorter: &WireObject<'_>) -> Decoded<Sorter> {
         .field("sort_cats")?
         .array("sort_cats")?
         .into_iter()
+        // SABnzbd 5.2 stores an emptied list as one blank entry.
+        .filter(|item| !item.is_string(""))
         .map(|item| item.category_name("sort_cats"))
         .collect::<Decoded<Vec<CategoryName>>>()?;
     let job_types = sorter
@@ -303,4 +305,26 @@ fn decode_filters(feed: &WireObject<'_>) -> Decoded<Vec<RssFilter>> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_sorter;
+    use crate::{CategoryName, decode::WireValue};
+
+    #[test]
+    fn a_blank_sorter_category_is_skipped() {
+        for (stored, expected) in [
+            (r#"[""]"#, vec![]),
+            (r#"["", "tv"]"#, vec![CategoryName::from("tv".to_owned())]),
+        ] {
+            let json = format!(
+                r#"{{"name": "s", "order": 0, "min_size": "50M", "multipart_label": "",
+                    "sort_string": "%sn", "sort_cats": {stored}, "sort_type": [0], "is_active": 1}}"#
+            );
+            let root = WireValue::parse(json.as_bytes()).unwrap();
+            let sorter = decode_sorter(&root.as_object().unwrap()).unwrap();
+            assert_eq!(sorter.categories, expected);
+        }
+    }
 }
