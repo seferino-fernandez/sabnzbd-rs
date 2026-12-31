@@ -50,7 +50,7 @@ async fn default_history_page_fits_in_25000_text_bytes_and_has_budget_guidance()
         "storage": "/config/Downloads/complete/Show/Show.mkv",
         "path": "/config/Downloads/incomplete/Show", "bytes": 1_073_741_824, "completed": 1_795_384_977,
         "time_added": 1_795_384_971, "download_time": 60, "postproc_time": 10,
-        "duplicate_key": "show/1/1", "md5sum": "c3bed20f7d1c9692548a1a9ef9dc61ad", "series": "",
+        "duplicate_key": "show/1/1", "md5sum": "c3bed20f7d1c9692548a1a9ef9dc61ad",
         "password": "", "fail_message": "", "script_line": "", "action_line": "", "loaded": false,
         "archive": false, "retry": 0,
         "stage_log": [{"name": "Unpack", "actions": ["x".repeat(2_000)]}]

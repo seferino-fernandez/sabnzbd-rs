@@ -151,9 +151,6 @@ pub struct HistoryJob {
     /// Key used by the instance for duplicate detection.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub duplicate_key: Option<String>,
-    /// Series information reported by the instance.
-    #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
-    pub series: Option<String>,
     /// Job archive password.
     #[cfg_attr(feature = "schema", schemars(skip_serializing_if = "Option::is_none"))]
     pub password: Option<String>,

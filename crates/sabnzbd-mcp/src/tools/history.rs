@@ -189,9 +189,6 @@ struct ProjectedHistoryJob {
     /// Key used by the instance for duplicate detection.
     #[schemars(skip_serializing_if = "Option::is_none")]
     duplicate_key: Option<String>,
-    /// Series information reported by the instance.
-    #[schemars(skip_serializing_if = "Option::is_none")]
-    series: Option<String>,
     /// Job archive password.
     #[schemars(skip_serializing_if = "Option::is_none")]
     password: Option<String>,
@@ -251,7 +248,6 @@ impl ProjectedHistoryJob {
             stage_log: include_stage_log.then_some(job.stage_log),
             md5sum: job.md5sum,
             duplicate_key: job.duplicate_key,
-            series: job.series,
             password: job.password,
             archived: job.archived,
             post_processing_active: job.post_processing_active,

@@ -62,7 +62,7 @@ const HISTORY: &str = r#"{"history":{
         "download_time":5,"duplicate_key":"","fail_message":"Unpacking failed","loaded":false,
         "md5sum":"c3bed20f","name":"Show","nzb_name":"show.nzb","nzo_id":"job-1","password":"",
         "path":"/temp/Show","postproc_time":1,"pp":"D","report":"","retry":1,"script":"None",
-        "script_line":"","series":"","stage_log":[{"name":"Unpack","actions":["No space"]}],
+        "script_line":"","stage_log":[{"name":"Unpack","actions":["No space"]}],
         "status":"Failed","storage":"","time_added":1795384940,"url":"","url_info":""
     }],
     "day_size":"1 KB","week_size":"2 KB","month_size":"3 KB","total_size":"4 KB","noofslots":9,
@@ -283,7 +283,7 @@ pub(crate) const TOOL_CASES: &[ToolCase] = &[
             "post_processing_time_seconds":1,"completed_at":"2026-11-22T22:02:26Z",
             "added_at":"2026-11-22T22:02:20Z","failure_message":"Unpacking failed",
             "script_last_line":null,"action_line":null,"md5sum":"c3bed20f","duplicate_key":null,
-            "series":null,"password":null,"archived":true,"post_processing_active":false,
+            "password":null,"archived":true,"post_processing_active":false,
             "retryable":true}]}"#,
     ),
     case(
