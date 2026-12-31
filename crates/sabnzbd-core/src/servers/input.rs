@@ -119,3 +119,69 @@ impl ServerTest {
         form
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Secret;
+
+    fn test_of(host: &str) -> ServerTest {
+        ServerTest::new(NonBlank::new(host).unwrap())
+    }
+
+    fn password(text: &str) -> ServerPassword {
+        Secret::from(text).try_into().unwrap()
+    }
+
+    #[test]
+    fn a_server_test_sends_only_what_was_set() {
+        assert_eq!(test_of("news").form().text_pairs(), [("host", "news")]);
+        let options = test_of("news")
+            .port(1119)
+            .username("user")
+            .password(password("pass+word&"))
+            .connections(1)
+            .tls(false)
+            .certificate_verification(CertificateVerification::Disabled)
+            .tls_ciphers("HIGH:!aNULL")
+            .articles_per_request(4);
+        assert_eq!(
+            options.form().text_pairs(),
+            [
+                ("host", "news"),
+                ("port", "1119"),
+                ("username", "user"),
+                ("password", "pass+word&"),
+                ("connections", "1"),
+                ("ssl", "0"),
+                ("ssl_verify", "0"),
+                ("ssl_ciphers", "HIGH:!aNULL"),
+                ("pipelining_requests", "4"),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_last_of_a_password_and_a_saved_one_wins() {
+        let saved = || NonBlank::new("saved server").unwrap();
+        let from_saved = test_of("news")
+            .password(password("x"))
+            .saved_password_of(saved());
+        assert_eq!(
+            from_saved.form().text_pairs()[1..],
+            [("server", "saved server"), ("password", "********")]
+        );
+        for text in ["", " ********** "] {
+            let given = test_of("news")
+                .saved_password_of(saved())
+                .password(password(text));
+            assert_eq!(given.form().text_pairs()[1..], [("password", text)]);
+        }
+    }
+
+    #[test]
+    fn a_server_test_hides_its_password_in_debug_output() {
+        let options = test_of("news").password(password("supplied-secret"));
+        assert!(!format!("{options:?}").contains("supplied-secret"));
+    }
+}

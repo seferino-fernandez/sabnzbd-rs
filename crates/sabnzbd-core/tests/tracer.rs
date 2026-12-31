@@ -9,6 +9,5 @@ mod tracer {
     mod proxy_address;
     mod requests;
     mod secrets;
-    mod servers;
     mod transport;
 }
