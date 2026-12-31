@@ -113,17 +113,6 @@ const ROWS: &[Row] = &[
         )
     ),
     form_row!(
-        "config_save_category_one_pattern",
-        InstanceConfigSaveCategory,
-        "set_config",
-        "60-config/29-set-config-category-create.json",
-        "&section=categories&name=anime&newzbin=TV+%3E+Anime%2C",
-        instance_config.save_category(
-            &input::ConfigEntryName::new("Anime")?,
-            &CategoryChanges::new().indexer_categories(vec!["TV > Anime".into()])
-        )
-    ),
-    form_row!(
         "config_save_rss_urls",
         InstanceConfigSaveRssFeed,
         "set_config",

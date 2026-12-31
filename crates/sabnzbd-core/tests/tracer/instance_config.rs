@@ -5,7 +5,7 @@ use sabnzbd_core::{
     RssFilterKind, SabnzbdClient, ScriptChoice, Secret, Section, ServerQuota, SettingValue,
 };
 use sabnzbd_core::{CategoryChanges, RssFeedChanges, ServerChanges, SorterChanges};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::future::Future;
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::body_string_contains};
 
@@ -53,6 +53,17 @@ async fn config_local_rules_send_nothing() {
         assert!(server.received_requests().await.unwrap().is_empty());
     }
     let nzb = crate::support::client(&server.uri()).unwrap();
+    let lone_entry = CategoryChanges::new().indexer_categories(vec!["TV > Anime".into()]);
+    assert!(matches!(
+        nzb.instance_config()
+            .save_category(&input::ConfigEntryName::new("anime").unwrap(), &lone_entry)
+            .await,
+        Err(Error::NzbKeyNotAllowed {
+            call: Call::InstanceConfigSaveCategory,
+            ..
+        })
+    ));
+    assert!(server.received_requests().await.unwrap().is_empty());
     assert!(matches!(
         nzb.instance_config().get(&InstanceConfigQuery::new()).await,
         Err(Error::NzbKeyNotAllowed {
@@ -765,4 +776,75 @@ fn server_quota_keeps_spelling_and_truncates_scaled_bytes() {
         ServerQuota::from(u64::MAX),
         ServerQuota::new(u64::MAX.to_string()).unwrap()
     );
+}
+
+/// `SABnzbd` before 5.2 splits a lone list entry on spaces unless a comma follows it. Later versions
+/// store that comma.
+#[tokio::test]
+async fn a_lone_list_entry_with_a_space_gets_a_comma_only_before_5_2() {
+    for (version, comma) in [("5.1.3", "%2C"), ("5.2.1", "")] {
+        let server = MockServer::start().await;
+        Mock::given(body_string_contains("mode=version"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"version": version})))
+            .expect(3)
+            .mount(&server)
+            .await;
+        for (section, reply) in [
+            ("categories", "29-set-config-category-create.json"),
+            ("rss", "30-set-config-rss-create.json"),
+            ("sorters", "31-set-config-sorter-create.json"),
+        ] {
+            let reply = capture(format!("60-config/{reply}")).unwrap();
+            Mock::given(body_string_contains(format!("section={section}")))
+                .respond_with(ResponseTemplate::new(200).set_body_bytes(reply))
+                .expect(1)
+                .mount(&server)
+                .await;
+        }
+        let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+            .build()
+            .unwrap();
+        let config = client.instance_config();
+        let name = input::ConfigEntryName::new("example").unwrap();
+
+        let category = CategoryChanges::new().indexer_categories(vec!["TV > Anime".into()]);
+        config.save_category(&name, &category).await.unwrap();
+        let feed = RssFeedChanges::new().urls(vec!["https://example.com/a b".into()]);
+        config.save_rss_feed(&name, &feed).await.unwrap();
+        let sorter =
+            SorterChanges::new().categories(vec![input::CategoryName::new("my cat").unwrap()]);
+        config.save_sorter(&name, &sorter).await.unwrap();
+
+        let requests = server.received_requests().await.unwrap();
+        let saved: Vec<_> = requests
+            .iter()
+            .filter_map(|request| {
+                let body = str::from_utf8(&request.body).unwrap();
+                body.split_once("&name=example&").map(|(_, list)| list)
+            })
+            .collect();
+        let expected = [
+            format!("newzbin=TV+%3E+Anime{comma}"),
+            format!("uri=https%3A%2F%2Fexample.com%2Fa+b{comma}"),
+            format!("sort_cats=my+cat{comma}"),
+        ];
+        assert_eq!(saved, expected, "{version}");
+    }
+}
+
+#[tokio::test]
+async fn a_lone_list_entry_is_not_saved_when_the_version_is_unknown() {
+    let server = server_for(ResponseTemplate::new(500)).await;
+    let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY))
+        .build()
+        .unwrap();
+    let changes = CategoryChanges::new().indexer_categories(vec!["TV > Anime".into()]);
+    let result = client
+        .instance_config()
+        .save_category(&input::ConfigEntryName::new("example").unwrap(), &changes)
+        .await;
+    assert!(matches!(result, Err(Error::UnexpectedHttpStatus { .. })));
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1);
+    assert!(requests[0].body.starts_with(b"mode=version&"));
 }

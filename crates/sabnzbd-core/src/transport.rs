@@ -284,6 +284,14 @@ impl Transport {
         }
     }
 
+    /// Refuses a call that the held key cannot make, before anything is sent.
+    pub(crate) fn check_key_allows(&self, call: Call) -> Result<(), Error> {
+        if self.credential.kind() == CredentialKind::NzbKey && !call.allows_nzb_key() {
+            return Err(Error::NzbKeyNotAllowed { call });
+        }
+        Ok(())
+    }
+
     async fn send_bytes(&self, call: Call, body: RequestBody<'_>) -> Result<Vec<u8>, Error> {
         self.send_request(call, body, async |response| {
             read_body(response, REPLY_LIMIT)
@@ -299,9 +307,7 @@ impl Transport {
         body: RequestBody<'_>,
         read: impl AsyncFnOnce(Response) -> Result<T, Error>,
     ) -> Result<T, Error> {
-        if self.credential.kind() == CredentialKind::NzbKey && !call.allows_nzb_key() {
-            return Err(Error::NzbKeyNotAllowed { call });
-        }
+        self.check_key_allows(call)?;
         let mut reserved = self.reserved_form_fields(call);
         let start = Instant::now();
         let request = self.http.post(self.endpoint.clone());
