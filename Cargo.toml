@@ -138,8 +138,3 @@ codegen-units = 1  # Reduce Parallel Code Generation Units to Increase Optimizat
 inherits = "release"
 debug = true
 strip = false
-
-# Build profile for `cargo mutants` (see .cargo/mutants.toml).
-[profile.mutants]
-inherits = "test"
-debug = "none"
