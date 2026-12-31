@@ -516,44 +516,123 @@ fn files_reply(result: &JobFiles, format: OutputFormat) -> Result<Reply, CliErro
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::output;
-    use anyhow::Context as _;
+    use crate::{
+        Status,
+        output::assert_model_coverage,
+        test_run::{printed, run},
+    };
+    use serde_json::Value;
+
+    const JOB: &str = r#"{
+        "nzo_id": "job-1", "index": 0, "filename": "Show, part 1", "status": "Downloading",
+        "priority": "Force", "unpackopts": "3", "cat": "*", "script": "ok.sh", "password": "pw",
+        "labels": [], "mb": "2.00", "mbleft": "1.50", "mbmissing": "0.25", "percentage": "25",
+        "direct_unpack": "02/11", "timeleft": "1:23:20", "avg_age": "2d", "time_added": 1795384961
+    }"#;
+
+    fn queue(jobs: &[&str], jobs_matching_search: u32) -> String {
+        format!(
+            r#"{{"queue": {{
+                "version": "5.1.3", "status": "Downloading", "paused": false, "paused_all": false,
+                "pause_int": "0", "kbpersec": "2048.00", "speedlimit_abs": "0", "mb": "2.00",
+                "mbleft": "1.50", "timeleft": "1:23:20", "noofslots": {jobs_matching_search},
+                "noofslots_total": 1, "diskspace1": "1.00", "diskspacetotal1": "1.00",
+                "diskspace2": "1.00", "diskspacetotal2": "1.00", "have_quota": false,
+                "quota": "0 B", "left_quota": "0 B", "cache_art": "0", "cache_size": "0 B",
+                "have_warnings": "0", "finishaction": null, "slots": [{}]
+            }}}}"#,
+            jobs.join(",")
+        )
+    }
 
     #[tokio::test]
-    async fn queue_jobs_table_spec_matches_serialized_model() -> anyhow::Result<()> {
-        let (_server, client) = crate::capture_client("35-files/02-queue-partway.json").await?;
-        let job = client
-            .queue()
-            .list(&QueueQuery::new())
-            .await?
-            .jobs
-            .into_iter()
-            .next()
-            .context("capture must contain a queue job")?;
-        output::assert_model_coverage(
+    async fn a_queue_prints_as_a_table_and_as_csv() {
+        let reply = queue(&[JOB], 1);
+        let table = printed(&["queue", "list"], "table", &reply).await;
+        assert_eq!(
+            table,
+            "\
+Queue: downloading | 2.0 MiB/s | 1.5 MiB left
++---+--------------+-------+-------------+---------+------+-----------+
+| # | Name         | ID    | Status      | Left    | Done | Time left |
++=====================================================================+
+| 0 | Show, part 1 | job-1 | downloading | 1.5 MiB | 25%  | 1h 23m    |
++---+--------------+-------+-------------+---------+------+-----------+
+"
+        );
+        let csv = printed(&["queue", "list"], "csv", &reply).await;
+        assert_eq!(csv, "\
+id,position,name,status,priority,category,post_processing_level,script,password,size_bytes,size_left_bytes,missing_bytes,percentage,time_left_seconds,average_age_seconds,added_at
+job-1,0,\"Show, part 1\",downloading,force,*,delete,ok.sh,pw,2097152,1572864,262144,25,5000,172800,2026-11-22T22:02:41Z
+");
+        let json = printed(&["queue", "list"], "json", &reply).await;
+        assert_model_coverage(
             "QUEUE_JOBS",
             &QUEUE_JOBS,
-            &job,
+            &serde_json::from_str::<Value>(&json).unwrap()["jobs"][0],
             &[
                 ("labels", "an array of localized labels"),
                 ("direct_unpack", "an optional object with unpack progress"),
             ],
             &[],
         )
+        .unwrap();
     }
 
     #[tokio::test]
-    async fn job_files_table_spec_matches_serialized_model() -> anyhow::Result<()> {
-        let (_server, client) = crate::capture_client("35-files/01-get-files-partway.json").await?;
-        let job_id = JobId::new("745397fa-4954-4481-aa0e-970db15ed158")?;
-        let file = client
-            .queue()
-            .files(&job_id)
-            .await?
-            .job_files
-            .into_iter()
-            .next()
-            .context("capture must contain a job file")?;
-        output::assert_model_coverage("JOB_FILES", &JOB_FILES, &file, &[], &[])
+    async fn job_files_print_as_a_table_and_as_csv() {
+        let reply = r#"{"files": [{
+            "nzf_id": "file-1", "filename": "show.vol0+2.par2", "status": "queued", "mb": "2.00",
+            "mbleft": "1.50", "bytes": "2097152.00", "age": "2d", "set": "show"
+        }]}"#;
+        let table = printed(&["queue", "files", "job-1"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++------------------+--------+--------+---------+---------+--------+
+| Name             | ID     | Status | Size    | Left    | Age    |
++=================================================================+
+| show.vol0+2.par2 | file-1 | queued | 2.0 MiB | 1.5 MiB | 48h 0m |
++------------------+--------+--------+---------+---------+--------+
+"
+        );
+        let csv = printed(&["queue", "files", "job-1"], "csv", reply).await;
+        assert_eq!(
+            csv,
+            "\
+id,name,status,size_bytes,size_left_bytes,age_seconds,par2_set
+file-1,show.vol0+2.par2,queued,2097152,1572864,172800,show
+"
+        );
+        let json = printed(&["queue", "files", "job-1"], "json", reply).await;
+        let files: Value = serde_json::from_str(&json).unwrap();
+        assert_model_coverage("JOB_FILES", &JOB_FILES, &files["job_files"][0], &[], &[]).unwrap();
+    }
+
+    /// The count of matching jobs ignores the category and priority filters.
+    #[tokio::test]
+    async fn a_full_default_page_says_that_there_are_more_jobs() {
+        let reply = queue(&[JOB; 50], 51);
+        for (options, notice) in [
+            (
+                &[][..],
+                "sabnzbd: showed 50 of 51 jobs; use --all for the rest\n",
+            ),
+            (
+                &["--category", "tv"],
+                "sabnzbd: showed 50 jobs; there may be more; use --all for the rest\n",
+            ),
+            (&["--limit", "50"], ""),
+            (&["--all"], ""),
+        ] {
+            let args: Vec<&str> = ["queue", "list", "-q"]
+                .iter()
+                .chain(options)
+                .copied()
+                .collect();
+            let listed = run(&args, &reply).await;
+            assert_eq!(listed.status, Status::Success);
+            assert_eq!(listed.stderr, notice, "{options:?}");
+        }
     }
 }

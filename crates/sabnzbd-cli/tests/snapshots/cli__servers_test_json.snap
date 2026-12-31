@@ -1,8 +1,0 @@
----
-source: crates/sabnzbd-cli/tests/cli.rs
-expression: stdout
----
-{
-  "passed": true,
-  "message": "Connection Successful!"
-}

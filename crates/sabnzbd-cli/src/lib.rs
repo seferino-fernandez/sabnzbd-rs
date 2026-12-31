@@ -20,6 +20,8 @@ mod orphaned_jobs;
 mod output;
 mod queue;
 mod servers;
+#[cfg(test)]
+mod test_run;
 
 pub(crate) use app::command_tree;
 use tracing_subscriber::filter::LevelFilter;
@@ -32,14 +34,3 @@ pub use app::{App, run_cli};
 pub use diagnostic::Status;
 #[doc(hidden)]
 pub use io::Io;
-
-#[cfg(test)]
-pub(crate) async fn capture_client(
-    file: &str,
-) -> anyhow::Result<(wiremock::MockServer, sabnzbd_core::SabnzbdClient)> {
-    let reply = sabnzbd_test_support::json_reply(file)?;
-    Ok(
-        sabnzbd_test_support::instance_for(sabnzbd_core::Credential::api_key("test"), reply)
-            .await?,
-    )
-}

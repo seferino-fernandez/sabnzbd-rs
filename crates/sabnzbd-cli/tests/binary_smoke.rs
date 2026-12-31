@@ -5,8 +5,6 @@ use assert_cmd::Command;
 use predicates::prelude::PredicateBooleanExt;
 use predicates::str::contains;
 #[cfg(target_os = "linux")]
-use sabnzbd_test_support::capture;
-#[cfg(target_os = "linux")]
 use std::time::Duration;
 #[cfg(target_os = "linux")]
 use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
@@ -129,9 +127,7 @@ fn stdout_write_errors_exit_one() {
 async fn data_output_handles_closed_and_failed_writes() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .respond_with(
-            ResponseTemplate::new(200).set_body_bytes(capture("00-fresh/01-version.json").unwrap()),
-        )
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"version":"5.1.3"}"#))
         .expect(2)
         .mount(&server)
         .await;

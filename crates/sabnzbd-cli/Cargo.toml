@@ -44,7 +44,6 @@ comfy-table.workspace = true
 jiff = { workspace = true, features = ["tz-system", "tzdb-zoneinfo", "tzdb-bundle-platform", "tzdb-concatenated"] }
 
 [dev-dependencies]
-sabnzbd-test-support = { path = "../sabnzbd-test-support" }
 insta.workspace = true
 assert_cmd.workspace = true
 predicates.workspace = true

@@ -359,25 +359,106 @@ fn retry_all_reply(outcome: &RetryAllOutcome) -> Result<Reply, CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anyhow::Context as _;
+    use crate::{
+        Status,
+        test_run::{printed, run},
+    };
+    use serde_json::Value;
+
+    const JOB: &str = r#"{
+        "nzo_id": "job-1", "name": "Show", "nzb_name": "show.nzb", "status": "Completed",
+        "category": "*", "pp": "D", "script": "ok.sh", "url": "https://host/show.nzb",
+        "url_info": "", "report": "", "storage": "/done/Show", "path": "/temp/Show",
+        "bytes": 20480, "download_time": 6, "postproc_time": 2, "completed": 1795385010,
+        "time_added": 1795384961, "fail_message": "", "script_line": "", "action_line": "",
+        "stage_log": [], "md5sum": "", "duplicate_key": "show/1/2", "series": "",
+        "password": "pw", "archive": false, "loaded": false, "retry": 1
+    }"#;
+
+    fn history(jobs: &[&str], total: u32) -> String {
+        format!(
+            r#"{{"history": {{
+                "version": "5.1.3", "total_size": "0", "month_size": "0", "week_size": "0",
+                "day_size": "0", "noofslots": {total}, "ppslots": 0, "last_history_update": 1,
+                "slots": [{}]
+            }}}}"#,
+            jobs.join(",")
+        )
+    }
 
     #[tokio::test]
-    async fn history_jobs_table_spec_matches_serialized_model() -> anyhow::Result<()> {
-        let (_server, client) = crate::capture_client("40-history/04-history-page.json").await?;
-        let job = client
-            .history()
-            .list(&HistoryQuery::new())
-            .await?
-            .jobs
-            .into_iter()
-            .next()
-            .context("capture must contain a history job")?;
+    async fn history_prints_as_a_table_and_as_csv() {
+        let reply = history(&[JOB], 1);
+        let table = printed(&["history", "list"], "table", &reply).await;
+        assert_eq!(
+            table,
+            "\
++------------------+------+-------+-----------+----------+----------+
+| Completed at     | Name | ID    | Status    | Category | Size     |
++===================================================================+
+| 2026-11-22 15:03 | Show | job-1 | completed | Default  | 20.0 KiB |
++------------------+------+-------+-----------+----------+----------+
+"
+        );
+        let csv = printed(&["history", "list"], "csv", &reply).await;
+        assert_eq!(csv, "\
+id,name,nzb_name,status,category,post_processing_level,script,source_url,details_url,report,completed_folder,temporary_folder,size_bytes,download_time_seconds,post_processing_time_seconds,completed_at,added_at,failure_message,script_last_line,action_line,md5sum,duplicate_key,series,password,archived,post_processing_active,retryable
+job-1,Show,show.nzb,completed,*,delete,ok.sh,https://host/show.nzb,,,/done/Show,/temp/Show,20480,6,2,2026-11-22T22:03:30Z,2026-11-22T22:02:41Z,,,,,show/1/2,,pw,false,false,true
+");
+        let json = printed(&["history", "list"], "json", &reply).await;
         output::assert_model_coverage(
             "HISTORY_JOBS",
             &HISTORY_JOBS,
-            &job,
+            &serde_json::from_str::<Value>(&json).unwrap()["jobs"][0],
             &[("stage_log", "an array of stage log entries")],
             &[],
         )
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn stage_logs_are_read_only_for_json() {
+        let job = JOB.replace(r#""stage_log": []"#, r#""stage_log": "unreadable""#);
+        let reply = history(&[&job], 1);
+        for (format, status) in [
+            ("table", Status::Success),
+            ("csv", Status::Success),
+            ("json", Status::Queued),
+        ] {
+            let listed = run(&["history", "list", "--output", format], &reply).await;
+            assert_eq!(listed.status, status, "{format}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_full_default_page_says_how_many_jobs_there_are() {
+        let listed = run(&["history", "list", "-q"], &history(&[JOB; 50], 51)).await;
+        assert_eq!(
+            listed.stderr,
+            "sabnzbd: showed 50 of 51 jobs; use --all for the rest\n"
+        );
+    }
+
+    #[tokio::test]
+    async fn retrying_all_jobs_prints_the_new_ids_and_the_failures() {
+        let reply = r#"{"status": ["a", null, "b"]}"#;
+        let table = printed(&["history", "retry", "--all"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++---------+-------+
+| Setting | Value |
++=================+
+| job_ids | a, b  |
+|---------+-------|
+| failed  | 1     |
++---------+-------+
+"
+        );
+        let json = printed(&["history", "retry", "--all"], "json", reply).await;
+        assert_eq!(
+            serde_json::from_str::<Value>(&json).unwrap(),
+            serde_json::json!({"job_ids": ["a", "b"], "failed": 1})
+        );
     }
 }

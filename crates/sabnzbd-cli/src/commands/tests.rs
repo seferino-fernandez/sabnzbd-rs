@@ -1,16 +1,18 @@
 mod readme;
+mod requests;
 
-use super::{CommandOutcome, ConfiguredTarget, OutputSupport, PlannedWork, finish_outcome};
+use super::{CommandOutcome, OutputSupport, finish_outcome};
 use crate::{
     app::Cli,
     command_tree,
     diagnostic::{CliError, Status},
     io::Io,
-    local_config,
     output::{OutputFormat, Reply},
+    test_run::printed,
 };
 use clap::FromArgMatches;
-use sabnzbd_core::{Call, Config, Credential, env::MapEnv};
+use sabnzbd_core::{Call, env::MapEnv};
+use serde_json::Value;
 use std::fmt::Write as _;
 
 const NOT_OFFERED: &[(Call, &str)] = &[
@@ -310,133 +312,38 @@ fn output_support_phase_2_validation_matches_declared_capability() {
     );
 }
 
-const PARITY_CASES: &[(&[&str], Option<&str>, bool)] = &[
-    // All 9 OutputSupport::Rows commands -> Reply::Listing (supports CSV).
-    (&["sabnzbd", "local-config", "show"], None, true),
-    (
-        &["sabnzbd", "queue", "list"],
-        Some("00-fresh/03-queue-empty.json"),
-        true,
-    ),
-    (
-        &[
-            "sabnzbd",
-            "queue",
-            "files",
-            "745397fa-4954-4481-aa0e-970db15ed158",
-        ],
-        Some("35-files/01-get-files-partway.json"),
-        true,
-    ),
-    (
-        &["sabnzbd", "history", "list"],
-        Some("00-fresh/04-history-empty.json"),
-        true,
-    ),
-    (
-        &["sabnzbd", "instance", "warnings"],
-        Some("00-fresh/09-warnings.json"),
-        true,
-    ),
-    (
-        &["sabnzbd", "instance", "categories"],
-        Some("00-fresh/10-get-cats.json"),
-        true,
-    ),
-    (
-        &["sabnzbd", "instance", "scripts"],
-        Some("00-fresh/11-get-scripts.json"),
-        true,
-    ),
-    (
-        &["sabnzbd", "servers", "statistics"],
-        Some("00-fresh/08-server-stats.json"),
-        true,
-    ),
-    (
-        &["sabnzbd", "instance-config", "get"],
-        Some("00-fresh/12-get-config.json"),
-        true,
-    ),
-    // Representative OutputSupport::Object commands covering all 5 non-Listing Reply variants.
-    (
-        &["sabnzbd", "version"],
-        Some("00-fresh/01-version.json"),
-        false,
-    ),
-    (
-        &["sabnzbd", "queue", "pause"],
-        Some("90-config-locked/13-pause.json"),
-        false,
-    ),
-    (
-        &["sabnzbd", "instance", "status", "--skip-dashboard"],
-        Some("00-fresh/06-status-skip-dashboard.json"),
-        false,
-    ),
-    (
-        &["sabnzbd", "servers", "test", "--host", "news.example.com"],
-        Some("60-config/60-test-server.json"),
-        false,
-    ),
-    (
-        &[
-            "sabnzbd",
-            "instance-config",
-            "regenerate",
-            "api-key",
-            "--yes",
-        ],
-        Some("60-config/70-set-apikey.json"),
-        false,
-    ),
-    (
-        &[
-            "sabnzbd",
-            "instance-config",
-            "regenerate",
-            "certificates",
-            "--yes",
-        ],
-        Some("60-config/67-regenerate-certs.json"),
-        false,
-    ),
-];
-
 #[tokio::test]
-async fn command_plan_output_support_matches_reply_csv_capability() {
-    let tree = command_tree(&MapEnv::new());
-    for &(argv, capture, expected_rows) in PARITY_CASES {
-        let matches = tree.clone().try_get_matches_from(argv).unwrap();
-        let cli = Cli::from_arg_matches(&matches).unwrap();
-        let plan = cli.command.plan(false);
-        let declared_rows = plan.output_support() == OutputSupport::Rows;
-        assert_eq!(declared_rows, expected_rows, "{argv:?}");
-
-        let PlannedWork::Configured(configured) = plan.into_work() else {
-            panic!("{argv:?} should be a configured plan");
-        };
-        let mut io = Io::in_memory();
-        let outcome = match configured.target {
-            ConfiguredTarget::LocalConfigShow => {
-                let mut config = Config::default();
-                config.credential = Some(Credential::api_key("test"));
-                local_config::show(&config, None, OutputFormat::Table).unwrap()
-            }
-            ConfiguredTarget::Instance(instance_plan) => {
-                let (_server, client) = crate::capture_client(capture.unwrap()).await.unwrap();
-                let prepared = instance_plan.prepare(&mut io).unwrap();
-                prepared
-                    .run(&client, io.time_zone(), OutputFormat::Table)
-                    .await
-                    .unwrap()
-            }
-        };
-        assert_eq!(
-            outcome.reply.supports_csv(),
-            declared_rows,
-            "{argv:?}: CommandPlan OutputSupport and Reply::supports_csv() diverged"
-        );
+async fn a_single_value_is_printed_with_its_name() {
+    for (command, reply, table, json) in [
+        (
+            "version",
+            r#"{"version": "5.1.3"}"#,
+            "\
++---------+-------+
+| Setting | Value |
++=================+
+| version | 5.1.3 |
++---------+-------+
+",
+            r#"{"version": "5.1.3"}"#,
+        ),
+        (
+            "check-credential",
+            r#"{"auth": "nzbkey"}"#,
+            "\
++------------+---------+
+| Setting    | Value   |
++======================+
+| credential | nzb key |
++------------+---------+
+",
+            r#"{"credential": "nzb_key"}"#,
+        ),
+    ] {
+        assert_eq!(printed(&[command], "table", reply).await, table);
+        let result: Value =
+            serde_json::from_str(&printed(&[command], "json", reply).await).unwrap();
+        assert_eq!(result, serde_json::from_str::<Value>(json).unwrap());
     }
 }
 
