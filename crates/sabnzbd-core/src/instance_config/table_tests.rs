@@ -1,6 +1,6 @@
 use super::{
     Section, SettingValue, Settings,
-    settings::lookup,
+    settings::{lookup, writable},
     settings_table::{SETTINGS_TABLE, SettingKind},
 };
 use serde_json::Value;
@@ -20,6 +20,48 @@ const CAPTURES: &[(Section, &str)] = &[
     (Section::Apprise, "60-config/09-get-config-apprise.json"),
     (Section::Nscript, "60-config/10-get-config-nscript.json"),
 ];
+
+/// The `misc` settings that 5.2 added, so the 5.1.3 replies do not have them.
+const ADDED_IN_5_2: &[&str] = &[
+    "direct_decode",
+    "enable_nzbsearch",
+    "par2_file_threads",
+    "par2_quick_verify",
+    "par2_threads",
+    "xff_trusted_hosts",
+];
+
+#[test]
+fn settings_added_in_5_2_are_read_and_all_but_the_protected_one_are_writable() {
+    let reply = crate::decode::WireValue::parse(
+        br#"{
+            "direct_decode": 1,
+            "enable_nzbsearch": false,
+            "par2_file_threads": 0,
+            "par2_quick_verify": true,
+            "par2_threads": 4,
+            "xff_trusted_hosts": ["172.18.0.5"]
+        }"#,
+    )
+    .unwrap();
+    let settings =
+        Settings::from_wire(Some(Section::Misc), &reply.object("misc").unwrap()).unwrap();
+    for (&name, value) in ADDED_IN_5_2.iter().zip([
+        SettingValue::Boolean(true),
+        SettingValue::Boolean(false),
+        SettingValue::Integer(0),
+        SettingValue::Boolean(true),
+        SettingValue::Integer(4),
+        SettingValue::from(vec!["172.18.0.5"]),
+    ]) {
+        assert_eq!(settings.get(name), Some(&value), "{name}");
+        assert_eq!(
+            writable(Section::Misc, name).is_ok(),
+            name != "xff_trusted_hosts",
+            "{name}"
+        );
+    }
+}
 
 #[test]
 fn table_setting_names_are_unique_across_sections() {
@@ -76,8 +118,9 @@ fn captured_settings_decode_as_their_table_kind() {
         }
     }
 }
+
 #[test]
-fn every_table_setting_appears_in_its_section_capture() {
+fn the_table_matches_the_5_1_replies_apart_from_settings_added_in_5_2() {
     let mut captured = std::collections::BTreeSet::new();
     for &(section, file) in CAPTURES {
         let capture: Value =
@@ -90,10 +133,10 @@ fn every_table_setting_appears_in_its_section_capture() {
             captured.insert((section.as_str(), name.clone()));
         }
     }
-    assert_eq!(SETTINGS_TABLE.len(), 307);
     for row in SETTINGS_TABLE {
-        assert!(
+        assert_eq!(
             captured.remove(&(row.section, row.name.to_owned())),
+            !ADDED_IN_5_2.contains(&row.name),
             "{}.{}",
             row.section,
             row.name

@@ -1,4 +1,4 @@
-// The public flat settings declared in SABnzbd 5.1.3 cfg.py.
+// The public flat settings declared in cfg.py by SABnzbd 5.1.3 or 5.2.1.
 
 use SettingKind::{Boolean, Decimal, Integer, List, Text};
 
@@ -191,6 +191,7 @@ pub(super) const SETTINGS_TABLE: &[Setting] = &[
     Setting::new("misc", "config_conversion_version", Integer, false, false),
     Setting::new("misc", "config_lock", Boolean, false, false),
     Setting::new("misc", "deobfuscate_final_filenames", Boolean, false, false),
+    Setting::new("misc", "direct_decode", Boolean, false, false),
     Setting::new("misc", "direct_unpack", Boolean, false, false),
     Setting::new("misc", "direct_unpack_threads", Integer, false, false),
     Setting::new("misc", "direct_write", Boolean, false, false),
@@ -217,6 +218,7 @@ pub(super) const SETTINGS_TABLE: &[Setting] = &[
     Setting::new("misc", "enable_filejoin", Boolean, false, false),
     Setting::new("misc", "enable_https", Boolean, false, false),
     Setting::new("misc", "enable_https_verification", Boolean, false, false),
+    Setting::new("misc", "enable_nzbsearch", Boolean, false, false),
     Setting::new("misc", "enable_par_cleanup", Boolean, false, false),
     Setting::new("misc", "enable_recursive", Boolean, false, false),
     Setting::new("misc", "enable_season_sorting", Boolean, false, false),
@@ -333,6 +335,9 @@ pub(super) const SETTINGS_TABLE: &[Setting] = &[
     Setting::new("misc", "nzb_key", Text, true, false),
     Setting::new("misc", "outgoing_nntp_ip", Text, false, false),
     Setting::new("misc", "overwrite_files", Boolean, false, false),
+    Setting::new("misc", "par2_file_threads", Integer, false, false),
+    Setting::new("misc", "par2_quick_verify", Boolean, false, false),
+    Setting::new("misc", "par2_threads", Integer, false, false),
     Setting::new("misc", "par_option", Text, false, false),
     Setting::new("misc", "password", Text, true, false),
     Setting::new("misc", "password_file", Text, false, false),
@@ -520,4 +525,5 @@ pub(super) const SETTINGS_TABLE: &[Setting] = &[
     Setting::new("misc", "web_dir", Text, false, false),
     Setting::new("misc", "win_process_prio", Integer, false, false),
     Setting::new("misc", "x_frame_options", Boolean, false, false),
+    Setting::new("misc", "xff_trusted_hosts", List, false, true),
 ];
