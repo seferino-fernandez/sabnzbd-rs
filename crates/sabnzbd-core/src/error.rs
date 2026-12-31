@@ -330,7 +330,9 @@ pub enum AccessDeniedReason {
     /// The instance disallows this external client.
     #[doc(alias = "inet_exposure")]
     ExternalAccessDenied,
-    /// The request hostname is outside the instance allow list.
+    /// The request hostname is not in the instance's `host_whitelist`. An IP address, `localhost`
+    /// and a name ending in `.local` are always accepted. A username and password on the instance
+    /// turn the check off, but from 5.2.1 on not for a local client when `inet_exposure` is 5.
     HostnameVerificationFailed,
     /// The refusal had no text. `SABnzbd` sends none when its API warnings are off.
     NotStated,

@@ -56,7 +56,8 @@ impl InstanceHandle<'_> {
     /// Returns the instance's status, with its dashboard unless skipped.
     ///
     /// Sends `status`. With the dashboard included, the instance asks an outside service for
-    /// its public address. That service can answer HTTP 429 from the fifth request on, and
+    /// its public address. `SABnzbd` 5.1 asks on every call. From 5.2 on, it keeps a successful
+    /// answer for 10 minutes. That service can answer HTTP 429 from the fifth request on, and
     /// without working DNS the status takes 3 to 8 seconds. Use
     /// [`StatusOptions::skip_dashboard`] to omit the dashboard. A client that times out waiting
     /// for this lookup receives a [transport error](Error::Transport) that

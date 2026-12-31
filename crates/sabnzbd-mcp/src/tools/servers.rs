@@ -61,7 +61,7 @@ struct ProjectedServerStatistic {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "BTreeMap<String, u32>")]
     articles_tried: Option<BTreeMap<String, u32>>,
-    /// Failed articles by day, reported as `articles_success` by `SABnzbd` 5.1.3.
+    /// Failed articles by day.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(with = "BTreeMap<String, u32>")]
     articles_failed: Option<BTreeMap<String, u32>>,

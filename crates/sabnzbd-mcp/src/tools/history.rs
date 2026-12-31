@@ -445,7 +445,7 @@ fn register_reads_and_retries(registry: &mut ToolRegistry) {
             Call::HistoryAbortPostProcessing,
             "sabnzbd_abort_post_processing",
             "Abort post-processing",
-            "Aborts post-processing for one history job and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd 5.1.3 checks only the first job in post-processing and can report another existing job as missing.",
+            "Aborts post-processing for one history job and returns an empty object on acceptance or a tool error if the instance refuses the call. SABnzbd also accepts a job that is still waiting for post-processing, but processes that job anyway. Before 5.2.1, SABnzbd checks only the first job in post-processing and can report another existing job as missing.",
         )
         .non_idempotent(),
         abort_post_processing,

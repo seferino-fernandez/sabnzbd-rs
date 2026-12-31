@@ -47,7 +47,7 @@ fn register_reads(registry: &mut ToolRegistry) {
             Call::InstanceStatus,
             "sabnzbd_get_instance_status",
             "Get instance status",
-            "Gets the instance status with the folders the instance is using now, its servers, warnings and orphaned jobs. The sabnzbd_get_instance_config tool gives the settings behind those folders. The dashboard is skipped by default. Including it asks an outside service for the instance's public address, which can be rate-limited or take 3 to 8 seconds without working DNS.",
+            "Gets the instance status with the folders the instance is using now, its servers, warnings and orphaned jobs. The sabnzbd_get_instance_config tool gives the settings behind those folders. The dashboard is skipped by default. Including it asks an outside service for the instance's public address, which can be rate-limited or take 3 to 8 seconds without working DNS; from SABnzbd 5.2 on, a successful answer is kept for 10 minutes.",
         )
         .open_world(),
         get_instance_status,

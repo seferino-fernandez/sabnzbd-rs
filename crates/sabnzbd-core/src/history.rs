@@ -183,8 +183,7 @@ impl HistoryHandle<'_> {
 
     /// Retries a job, optionally with a replacement NZB, and returns the new job ID.
     ///
-    /// Sends `retry`, as multipart when a replacement NZB is given. The new ID is found in both
-    /// forms the instance uses: a string, or the nested array it returns for a failed URL fetch.
+    /// Sends `retry`, as multipart when a replacement NZB is given.
     ///
     /// # Errors
     /// Returns [`Error::NotFound`] with [`NotFoundKind::Job`](crate::NotFoundKind::Job) when
@@ -223,8 +222,10 @@ impl HistoryHandle<'_> {
 
     /// Aborts the post-processing of one job.
     ///
-    /// Sends `cancel_pp`. Success means the instance accepted the call. `SABnzbd` 5.1.3 checks
-    /// only the first job in post-processing and can report that an existing job was not found.
+    /// Sends `cancel_pp`. Success means the instance accepted the call. It also accepts a job that
+    /// is still waiting for post-processing, but processes that job anyway. Before 5.2.1,
+    /// `SABnzbd` checks only the first job in post-processing and can report that an existing job
+    /// was not found.
     ///
     /// # Errors
     /// Returns [`Error::NotFound`] with [`NotFoundKind::Job`](crate::NotFoundKind::Job) when
