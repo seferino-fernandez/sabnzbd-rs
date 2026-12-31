@@ -33,9 +33,16 @@ features, the core tests without TLS and with native TLS only, rustdoc, the
 minimum Rust version, `cargo deny`, `cargo shear` and the public API of
 `sabnzbd-core`. `just fmt` fixes most formatting and Clippy findings.
 
-The tests need no SABnzbd: a mock server sends them replies recorded from SABnzbd
-5.1.3, kept in `crates/sabnzbd-test-support/fixtures/replies/`. Review changed
-snapshots with `cargo insta review` and commit them with the change.
+The tests need no SABnzbd: a mock server sends them short replies written in the
+tests. Each crate has one table with the exact form of every request, and a new
+operation needs a row in it:
+
+- `crates/sabnzbd-core/tests/tracer/calls.rs`
+- `crates/sabnzbd-cli/src/commands/tests/requests.rs`
+- `crates/sabnzbd-mcp/src/tools/request_tests.rs`
+
+The command trees, the settings lists and the tool catalogue have snapshots.
+Review changed ones with `cargo insta review` and commit them with the change.
 
 ## Adding an operation
 

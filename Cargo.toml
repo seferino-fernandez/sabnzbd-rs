@@ -4,7 +4,6 @@ members = [
   "crates/sabnzbd-core",
   "crates/sabnzbd-cli",
   "crates/sabnzbd-mcp",
-  "crates/sabnzbd-test-support",
 ]
 
 [workspace.package]

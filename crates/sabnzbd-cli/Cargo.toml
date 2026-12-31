@@ -10,7 +10,7 @@ description = "Terminal CLI for the SABnzbd API"
 readme = "README.md"
 keywords = ["sabnzbd", "usenet", "nzb", "cli"]
 categories = ["command-line-utilities"]
-exclude = ["tests/", "src/commands/tests.rs", "src/commands/snapshots/"]
+exclude = ["tests/", "src/commands/tests.rs", "src/commands/snapshots/", "src/test_run.rs"]
 
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/v{ version }/sabnzbd-{ target }.{ archive-format }"
