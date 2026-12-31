@@ -2400,7 +2400,7 @@ async fn instance_errors_preserve_chains_hints_and_exit_codes() {
             403,
             "10-gates/24-host-not-whitelisted.html",
             1,
-            "access denied with api key: hostname verification failed",
+            "access denied with api key: hostname verification failed\nhint: use SABnzbd's IP address in the base URL, or add this host name to host_whitelist in SABnzbd under Config > Special",
         ),
         (
             200,
@@ -2532,6 +2532,24 @@ async fn http_429_exits_one_and_500_exits_four() {
 }
 
 #[tokio::test]
+async fn a_missing_path_suggests_checking_the_base_url() {
+    let server = MockServer::start().await;
+    // SABnzbd 5.1 answers a path it does not know with a 404. From 5.2 on it redirects.
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(404))
+        .expect(1)
+        .mount(&server)
+        .await;
+    instance(&server)
+        .arg("version")
+        .run()
+        .await
+        .code(1)
+        .stdout("")
+        .stderr("sabnzbd: unexpected http status 404\nhint: the base URL may be wrong; run sabnzbd local-config show to see it\n");
+}
+
+#[tokio::test]
 async fn redirect_is_not_followed_and_its_location_is_redacted() {
     let server = MockServer::start().await;
     // Hand-written intermediary redirect. Its location contains a credential.
@@ -2551,7 +2569,7 @@ async fn redirect_is_not_followed_and_its_location_is_redacted() {
         .code(1)
         .stdout("")
         .stderr(
-            "sabnzbd: redirected (http 302) to https://elsewhere.example/x?password=********\n",
+            "sabnzbd: redirected (http 302) to https://elsewhere.example/x?password=********\nhint: the base URL may be wrong; run sabnzbd local-config show to see it\n",
         );
 }
 
