@@ -168,6 +168,8 @@ define_calls! {
     HistoryList => "history", Read, ApiKey;
     /// Lists history or the archive when the counter has changed.
     HistoryListIfChanged => "history", Read, ApiKey;
+    /// Reads what a history job's script printed.
+    HistoryScriptLog => "scriptlog", Read, ApiKey;
     /// Deletes selected history jobs.
     HistoryDelete => "history" / "delete", Dangerous, ApiKey;
     /// Deletes matching history jobs.
@@ -268,10 +270,6 @@ define_calls! {
     OrphanedJobsRetry => "status" / "add_orphan", Write, ApiKey;
     /// Retries all orphaned jobs.
     OrphanedJobsRetryAll => "status" / "add_all_orphan", Write, ApiKey;
-
-    // A new call goes last until the next breaking release, because its place is its public number.
-    /// Reads what a history job's script printed.
-    HistoryScriptLog => "scriptlog", Read, ApiKey;
 }
 
 impl Call {
@@ -390,6 +388,7 @@ mod tests {
             Call::QueueFiles,
             Call::HistoryList,
             Call::HistoryListIfChanged,
+            Call::HistoryScriptLog,
             Call::InstanceStatus,
             Call::InstanceWarnings,
             Call::InstanceLog,
@@ -399,7 +398,6 @@ mod tests {
             Call::InstanceConfigGet,
             Call::ServersStatistics,
             Call::ServersTest,
-            Call::HistoryScriptLog,
         ];
         assert_eq!(calls.collect::<Vec<_>>(), expected);
     }
