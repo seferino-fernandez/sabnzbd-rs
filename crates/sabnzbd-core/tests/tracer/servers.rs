@@ -248,7 +248,7 @@ async fn server_statistics_decodes_articles_success_and_articles_failed() {
 
 #[tokio::test]
 async fn server_statistics_decodes_each_period_independently() {
-    // Hand-written reply follows the root and server object shape of captures/50-status/08-server-stats.json.
+    // Hand-written reply follows the root and server object shape of 50-status/08-server-stats.json.
     let reply = include_bytes!("../hand-written/server-statistics-distinct-periods.json");
     let server = server_for(ResponseTemplate::new(200).set_body_bytes(reply.as_slice())).await;
     let model = api_client(&server)

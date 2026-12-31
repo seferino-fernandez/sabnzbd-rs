@@ -288,8 +288,7 @@ async fn config_object_local_rules_send_nothing() {
             "expected a nonblank name without square brackets"
         );
     }
-    // captures/65-config-resets/13-del-config-category-star.json records the
-    // acceptance that would otherwise reset the built-in categories on read.
+    // SABnzbd 5.1.3 accepts this deletion, then resets the built-in categories on the next read.
     refused!(
         server,
         handle.delete_category(&input::ConfigEntryName::new("*")?.try_into()?),

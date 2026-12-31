@@ -133,7 +133,6 @@ mod linux {
 
     /// On Linux, both backends load `SSL_CERT_FILE` as a platform trust source.
     /// This override does not configure the macOS or Windows system trust stores.
-    /// The live suite's HTTPS stage tracks live certificate coverage.
     #[tokio::test]
     async fn supplied_bundle_excludes_platform_roots() {
         const CHILD_URL: &str = "SABNZBD_TEST_PLATFORM_ROOT_URL";
@@ -379,7 +378,8 @@ mod linux {
         stream.read_exact(&mut request).await?;
         assert_eq!(&request, expected);
 
-        let body = include_bytes!("../../../captures/00-fresh/01-version.json");
+        let body =
+            include_bytes!("../../sabnzbd-test-support/fixtures/replies/00-fresh/01-version.json");
         let headers = format!(
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
             body.len()

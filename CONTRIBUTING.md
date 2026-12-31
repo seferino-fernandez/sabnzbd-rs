@@ -33,15 +33,9 @@ features, the core tests without TLS and with native TLS only, rustdoc, the
 minimum Rust version, `cargo deny`, `cargo shear` and the public API of
 `sabnzbd-core`. `just fmt` fixes most formatting and Clippy findings.
 
-The tests need no server: they replay the exchanges in [`captures/`](captures/README.md),
-recorded from a throwaway SABnzbd container. Review changed snapshots with
-`cargo insta review` and commit them with the change.
-
-`just integration` runs the core library against a disposable SABnzbd in Docker.
-CI does not run it. Run it when you change what a call sends or how a reply is
-read, and when you move the rig to a new SABnzbd version. The
-[rig instructions](rig/README.md) explain how to record a new exchange. Never
-point the rig at a real instance.
+The tests need no SABnzbd: a mock server sends them replies recorded from SABnzbd
+5.1.3, kept in `crates/sabnzbd-test-support/fixtures/replies/`. Review changed
+snapshots with `cargo insta review` and commit them with the change.
 
 ## Adding an operation
 

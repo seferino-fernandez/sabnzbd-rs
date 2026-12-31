@@ -1,4 +1,4 @@
-// Generated from SABnzbd 5.1.3 cfg.py by ./rig/rig.sh settings-table.
+// The public flat settings declared in SABnzbd 5.1.3 cfg.py.
 
 use SettingKind::{Boolean, Decimal, Integer, List, Text};
 

@@ -2092,8 +2092,7 @@ const ROWS: &[Row] = &[
     ),
 ];
 
-// A binary probe catches accidental text conversion or trimming. The live suite
-// sends the actual NZBs and archive.
+// A binary probe catches accidental text conversion or trimming.
 const UPLOAD_BYTES: &[u8] = b"\x00\xff\r\n";
 
 #[derive(Debug)]

@@ -950,7 +950,7 @@ async fn files_page_returns_a_slice_and_counts_every_file() {
 
 #[tokio::test]
 async fn files_page_reads_only_its_own_files() {
-    // Edited capture: captures/35-files/01-get-files-partway.json. Break the last file.
+    // Edited reply: 35-files/01-get-files-partway.json. Break the last file.
     let mut reply: Value =
         serde_json::from_slice(&capture("35-files/01-get-files-partway.json").unwrap()).unwrap();
     *reply.pointer_mut("/files/3/bytes").unwrap() = json!("unreadable");

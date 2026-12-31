@@ -1,4 +1,4 @@
-//! Capture-backed HTTP fixtures shared by the core and adapter test suites.
+//! Recorded HTTP replies and helpers shared by the core and adapter test suites.
 
 #[cfg(test)]
 mod tests;
@@ -10,22 +10,18 @@ use wiremock::{
     matchers::{method, path},
 };
 
-/// The rig's tiny NZB, for file, symlink and stdin uploads.
+/// A tiny NZB, for file, symlink and stdin uploads.
 pub const TINY_NZB_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/tiny.nzb");
 /// The bytes at [`TINY_NZB_PATH`].
 pub const TINY_NZB: &[u8] = include_bytes!("../fixtures/tiny.nzb");
 
-/// Directory of recorded HTTP exchanges.
-pub fn captures() -> &'static Path {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../captures"))
-}
-
-/// Reads a recorded body without changing its bytes.
+/// Reads a recorded reply from `fixtures/replies` without changing its bytes.
 ///
 /// # Errors
-/// Returns the filesystem error when the capture cannot be read.
+/// Returns the filesystem error when the reply cannot be read.
 pub fn capture(name: impl AsRef<Path>) -> io::Result<Vec<u8>> {
-    std::fs::read(captures().join(name))
+    let replies = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/replies"));
+    std::fs::read(replies.join(name))
 }
 
 /// Serves a recorded JSON reply.

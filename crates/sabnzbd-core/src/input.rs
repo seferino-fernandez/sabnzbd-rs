@@ -682,7 +682,7 @@ impl TryFrom<crate::Secret> for ServerPassword {
 
 #[cfg(test)]
 mod tests {
-    use super::{CategoryName, NonEmpty, NzbUrl, SpeedLimitPercent};
+    use super::{CategoryName, NonBlank, NonEmpty, NzbUrl, SpeedLimitPercent};
     use crate::JobId;
 
     #[test]
@@ -695,6 +695,14 @@ mod tests {
             NonEmpty::<u32>::new([]).unwrap_err().message(),
             "expected at least one value"
         );
+    }
+
+    #[test]
+    fn blank_text_is_refused() {
+        for blank in ["", " \t\n"] {
+            let refusal = NonBlank::new(blank).unwrap_err();
+            assert_eq!(refusal.message(), "expected nonblank text");
+        }
     }
 
     #[test]

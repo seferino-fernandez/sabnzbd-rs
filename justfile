@@ -81,10 +81,6 @@ fmt:
 coverage:
     cargo llvm-cov nextest --open --html
 
-# Run core's live tests against a disposable Docker rig
-integration:
-    rig/rig.sh integration
-
 # Print a static CLI completion script (bash|elvish|fish|nushell|powershell|zsh); redirect to install
 completions shell="zsh":
     cargo run --quiet -p sabnzbd-cli -- completions {{shell}}
