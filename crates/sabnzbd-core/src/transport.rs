@@ -525,7 +525,13 @@ mod tests {
         let external = "External internet access denied - https://sabnzbd.org/access-denied";
         let explained = format!("{external} - X-Forwarded-For from 10.0.0.2, key held-key");
         for (body, expected, text) in [
+            ("API Key Required", AccessDeniedReason::KeyRequired, None),
             ("API Key Incorrect", AccessDeniedReason::KeyIncorrect, None),
+            (
+                "Access denied - Hostname verification failed: https://sabnzbd.org/hostname-check",
+                AccessDeniedReason::HostnameVerificationFailed,
+                None,
+            ),
             (external, AccessDeniedReason::ExternalAccessDenied, None),
             (
                 &explained,

@@ -10,7 +10,7 @@ use sabnzbd_core::{
     HistoryBulkFilter, HistoryQuery, InstanceConfigQuery, JobFileId, JobId, MiscSettings,
     NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey, RetryOptions,
     RssFeedChanges, SabnzbdClient, Section, ServerChanges, ServerTest, SortDirection,
-    SorterChanges, WritableSetting,
+    SorterChanges, StatusOptions, WritableSetting,
 };
 use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
@@ -21,7 +21,7 @@ pub(super) struct Row {
     pub(super) call: Call,
     form: &'static str,
     reply: &'static str,
-    invoke: fn(&SabnzbdClient) -> Invoked<'_>,
+    pub(super) invoke: fn(&SabnzbdClient) -> Invoked<'_>,
 }
 
 macro_rules! row {
@@ -72,7 +72,30 @@ const EMPTY_QUEUE: &str = r#"{"queue":{
     "finishaction":null,"slots":[]
 }}"#;
 
+const VERSION: &str = r#"{"version":"5.1.3"}"#;
+const STATUS: &str = r#"{"status":{
+    "version":"5.1.3","paused":false,"paused_all":false,"diskspace1":"1.00",
+    "diskspacetotal1":"1.00","diskspace2":"1.00","diskspacetotal2":"1.00","have_quota":false,
+    "cache_art":"0","cache_size":"0 B","have_warnings":"0","uptime":"6m","pid":153,
+    "active_lang":"en","rtl":false,"confighelpuri":"","windows":false,"macos":false,
+    "power_options":false,"pp_pause_event":false,"cache_buster":"","my_lcldata":"","my_home":"",
+    "webdir":"","downloaddir":"","completedir":"","configfn":"","loglevel":"1",
+    "delayed_assembler":0,"folders":[],"warnings":[],"dnslookup":true,"servers":[]
+}}"#;
+
 pub(super) const ROWS: &[Row] = &[
+    Row {
+        call: Call::Version,
+        form: "mode=version&output=json",
+        reply: VERSION,
+        invoke: |client| Box::pin(async move { client.version().await.map(drop) }),
+    },
+    Row {
+        call: Call::CheckCredential,
+        form: "mode=auth&output=json&key=held%2Bkey%26suffix",
+        reply: r#"{"auth":"apikey"}"#,
+        invoke: |client| Box::pin(async move { client.check_credential().await.map(drop) }),
+    },
     row!(
         QueueList,
         "queue",
@@ -603,9 +626,120 @@ pub(super) const ROWS: &[Row] = &[
         ACCEPTED,
         orphaned_jobs.retry_all()
     ),
+    row!(
+        InstanceStatus,
+        "status",
+        "",
+        STATUS,
+        instance.status(&StatusOptions::new())
+    ),
+    row!(
+        InstanceStatus,
+        "status",
+        "&skip_dashboard=1",
+        STATUS,
+        instance.status(&StatusOptions::new().skip_dashboard())
+    ),
+    row!(
+        InstanceTestPerformance,
+        "status",
+        "&calculate_performance=1",
+        STATUS,
+        instance.test_performance()
+    ),
+    row!(
+        InstanceWarnings,
+        "warnings",
+        "",
+        r#"{"warnings":[]}"#,
+        instance.warnings()
+    ),
+    row!(
+        InstanceClearWarnings,
+        "warnings",
+        "&name=clear",
+        ACCEPTED,
+        instance.clear_warnings()
+    ),
+    row!(InstanceLog, "showlog", "", "the log", instance.log()),
+    row!(
+        InstanceCategories,
+        "get_cats",
+        "",
+        r#"{"categories":["*"]}"#,
+        instance.categories()
+    ),
+    row!(
+        InstanceScripts,
+        "get_scripts",
+        "",
+        r#"{"scripts":["None"]}"#,
+        instance.scripts()
+    ),
+    row!(
+        InstanceTranslate,
+        "translate",
+        "&value=No+such+phrase",
+        r#"{"value":"No such phrase"}"#,
+        instance.translate(&NonBlank::new("No such phrase")?)
+    ),
+    row!(
+        InstancePausePostProcessing,
+        "pause_pp",
+        "",
+        ACCEPTED,
+        instance.pause_post_processing()
+    ),
+    row!(
+        InstanceResumePostProcessing,
+        "resume_pp",
+        "",
+        ACCEPTED,
+        instance.resume_post_processing()
+    ),
+    row!(
+        InstanceReadRssFeeds,
+        "rss_now",
+        "",
+        ACCEPTED,
+        instance.read_rss_feeds()
+    ),
+    row!(
+        InstanceScanWatchedFolder,
+        "watched_now",
+        "",
+        ACCEPTED,
+        instance.scan_watched_folder()
+    ),
+    row!(
+        InstanceResetQuota,
+        "reset_quota",
+        "",
+        ACCEPTED,
+        instance.reset_quota()
+    ),
+    row!(
+        InstanceShutDown,
+        "shutdown",
+        "",
+        ACCEPTED,
+        instance.shut_down()
+    ),
+    row!(InstanceRestart, "restart", "", ACCEPTED, instance.restart()),
+    row!(
+        InstanceRestartAndRepairQueue,
+        "restart_repair",
+        "",
+        ACCEPTED,
+        instance.restart_and_repair_queue()
+    ),
 ];
 
-async fn serve(reply: &str) -> Result<(MockServer, SabnzbdClient), Error> {
+pub(super) fn row(call: Call) -> Option<&'static Row> {
+    ROWS.iter().find(|row| row.call == call)
+}
+
+pub(super) async fn serve(reply: &str) -> Result<(MockServer, SabnzbdClient), Error> {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .respond_with(ResponseTemplate::new(200).set_body_string(reply))
@@ -613,6 +747,17 @@ async fn serve(reply: &str) -> Result<(MockServer, SabnzbdClient), Error> {
         .await;
     let client = SabnzbdClient::builder(server.uri(), Credential::api_key(KEY)).build()?;
     Ok((server, client))
+}
+
+#[test]
+fn every_call_has_a_row() {
+    for call in Call::ALL {
+        // An upload is not a form. It has its own test below.
+        assert!(
+            row(*call).is_some() || *call == Call::QueueAddUpload,
+            "{call}"
+        );
+    }
 }
 
 #[tokio::test]
@@ -627,6 +772,34 @@ async fn each_call_sends_its_form_and_accepts_the_reply() {
             .collect();
         assert_eq!(sent, [row.form]);
         result.unwrap_or_else(|error| panic!("{}: {error}", row.call));
+    }
+}
+
+#[tokio::test]
+async fn a_request_is_a_form_post_without_the_key_in_its_address() {
+    let (server, _) = serve(ACCEPTED).await.unwrap();
+    let client = SabnzbdClient::builder(
+        format!("{}/prefix/api/", server.uri()),
+        Credential::api_key(KEY),
+    )
+    .user_agent_product("test/1")
+    .build()
+    .unwrap();
+    client.queue().pause().await.unwrap();
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].method, "POST");
+    assert_eq!(requests[0].url.path(), "/prefix/api");
+    assert_eq!(requests[0].url.query(), None);
+    for (name, value) in [
+        ("content-type", "application/x-www-form-urlencoded"),
+        ("accept-encoding", "gzip"),
+        (
+            "user-agent",
+            concat!("test/1 sabnzbd-rs/", env!("CARGO_PKG_VERSION")),
+        ),
+    ] {
+        assert_eq!(requests[0].headers[name], value);
     }
 }
 
@@ -667,9 +840,8 @@ async fn a_refusal_without_a_reason_means_an_unknown_job_only_for_some_calls() {
             false,
         ),
     ] {
-        let row = ROWS.iter().find(|row| row.call == call).unwrap();
         let (_server, client) = serve(reply).await.unwrap();
-        let error = (row.invoke)(&client).await.unwrap_err();
+        let error = (row(call).unwrap().invoke)(&client).await.unwrap_err();
         if unknown_job {
             assert!(
                 matches!(
@@ -766,4 +938,11 @@ async fn a_deletion_lists_the_ids_that_were_not_found() {
     let deleted_files = client.queue().delete_files(&jobs[0], &files).await.unwrap();
     assert_eq!(deleted_files.deleted_job_file_ids, files[..1]);
     assert_eq!(deleted_files.not_found_job_file_ids, files[1..]);
+}
+
+#[tokio::test]
+async fn the_log_is_returned_as_sent() {
+    let sent = "WARNING::[downloader:579] 没有活动的服务器！\npassword=pw held+key&suffix\n";
+    let (_server, client) = serve(sent).await.unwrap();
+    assert_eq!(client.instance().log().await.unwrap().log, sent);
 }

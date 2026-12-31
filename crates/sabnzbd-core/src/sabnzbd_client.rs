@@ -441,7 +441,6 @@ fn no_proxy_from_env(env: &impl Fn(&str) -> Option<String>) -> Option<NoProxy> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sabnzbd_test_support::{capture, server_for};
     use tokio::{
         io::{AsyncReadExt as _, AsyncWriteExt as _},
         net::TcpListener,
@@ -451,11 +450,18 @@ mod tests {
         matchers::{header, method, path},
     };
 
+    fn version_reply() -> ResponseTemplate {
+        ResponseTemplate::new(200).set_body_string(r#"{"version":"5.1.3"}"#)
+    }
+
     async fn version_proxy() -> MockServer {
-        server_for(
-            ResponseTemplate::new(200).set_body_bytes(capture("00-fresh/01-version.json").unwrap()),
-        )
-        .await
+        let proxy = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(version_reply())
+            .expect(1)
+            .mount(&proxy)
+            .await;
+        proxy
     }
 
     #[test]
@@ -487,6 +493,66 @@ mod tests {
             .unwrap();
         assert_eq!(api.credential_kind(), CredentialKind::ApiKey);
         assert_eq!(nzb.credential_kind(), CredentialKind::NzbKey);
+    }
+
+    #[test]
+    fn builder_refuses_invalid_addresses_and_blank_keys() {
+        for url in [
+            "not a url",
+            "ftp://host",
+            "http://",
+            "https://host/?",
+            "http://host/#",
+            "http://held-key@host",
+            "http://:held-key@host",
+            "http://@host",
+        ] {
+            let Err(Error::LocalConfig(error @ LocalConfigError::InvalidBaseUrl { .. })) =
+                SabnzbdClient::builder(url, Credential::api_key("key")).build()
+            else {
+                panic!("accepted or misclassified an invalid base URL");
+            };
+            assert!(!error.to_string().contains("held-key"));
+        }
+        for key in ["", " \n\t"] {
+            assert!(matches!(
+                SabnzbdClient::builder("http://localhost", Credential::nzb_key(key)).build(),
+                Err(Error::LocalConfig(LocalConfigError::EmptyKey { .. }))
+            ));
+        }
+    }
+
+    #[test]
+    fn builder_refuses_zero_timeouts() {
+        let new_builder = || SabnzbdClient::builder("http://localhost", Credential::api_key("key"));
+        for (name, builder) in [
+            (
+                "request_timeout",
+                new_builder().request_timeout(Duration::ZERO),
+            ),
+            (
+                "connect_timeout",
+                new_builder().connect_timeout(Duration::ZERO),
+            ),
+        ] {
+            let Err(error) = builder.build() else {
+                panic!("builder accepted zero for {name}");
+            };
+            assert!(
+                matches!(&error, Error::LocalConfig(LocalConfigError::InvalidValue { setting, layer: "builder", .. }) if setting == name),
+                "{error:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn builder_accepts_positive_subsecond_timeouts() {
+        let timeout = Duration::from_millis(500);
+        SabnzbdClient::builder("http://localhost", Credential::api_key("key"))
+            .request_timeout(timeout)
+            .connect_timeout(timeout)
+            .build()
+            .unwrap();
     }
 
     #[tokio::test]
@@ -529,10 +595,7 @@ mod tests {
                 "user-agent",
                 concat!("sabnzbd-rs/", env!("CARGO_PKG_VERSION")),
             ))
-            .respond_with(
-                ResponseTemplate::new(200)
-                    .set_body_bytes(capture("00-fresh/01-version.json").unwrap()),
-            )
+            .respond_with(version_reply())
             .expect(2)
             .mount(&local)
             .await;

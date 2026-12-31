@@ -54,7 +54,6 @@ url.workspace = true
 schemars = { workspace = true, optional = true }
 
 [dev-dependencies]
-sabnzbd-test-support = { path = "../sabnzbd-test-support" }
 insta.workspace = true
 tracing-subscriber.workspace = true
 wiremock.workspace = true
