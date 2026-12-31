@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.3.1...v0.4.0) - 2026-12-31
+
+### Added
+
+- search indexers and list their categories
+- test an indexer
+- read, save and delete indexers in the instance configuration
+- [**breaking**] remove the unused series field from history
+
+### Other
+
+- *(core)* [**breaking**] move HistoryScriptLog next to the history calls
+
 ## [0.3.1](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.3.0...v0.3.1) - 2026-12-31
 
 ### Added
