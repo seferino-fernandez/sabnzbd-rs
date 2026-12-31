@@ -590,7 +590,7 @@ async fn flat_settings_apply_table_kinds_and_drop_unknowns() {
             .collect::<Vec<_>>(),
         ["port", "pre_check", "socks5_proxy_url"]
     );
-    assert_eq!(misc.get("port"), Some(&SettingValue::from("8080")));
+    assert_eq!(misc.get("port"), Some(&SettingValue::from(8080)));
     assert_eq!(misc.get("pre_check"), Some(&SettingValue::from(true)));
     assert_eq!(
         misc.get("socks5_proxy_url"),

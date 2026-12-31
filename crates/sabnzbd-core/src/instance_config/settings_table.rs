@@ -344,7 +344,7 @@ pub(super) const SETTINGS_TABLE: &[Setting] = &[
     Setting::new("misc", "pause_on_post_processing", Boolean, false, false),
     Setting::new("misc", "pause_on_pwrar", Integer, false, false),
     Setting::new("misc", "permissions", Text, false, false),
-    Setting::new("misc", "port", Text, false, false),
+    Setting::new("misc", "port", Integer, false, false),
     Setting::new("misc", "pre_check", Boolean, false, false),
     Setting::new("misc", "pre_script", Text, false, false),
     Setting::new("misc", "preserve_paused_state", Boolean, false, false),
