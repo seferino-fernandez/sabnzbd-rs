@@ -116,4 +116,10 @@ mod tests {
         let example = SettingRow::new(&config, "http.request_timeout_secs", value)?;
         output::assert_model_coverage("LOCAL_SETTINGS", &LOCAL_SETTINGS, &example, &[], &[])
     }
+
+    #[test]
+    fn the_table_says_when_there_is_no_config_file() {
+        let row = SettingRow::new(&Config::default(), "config_file", Value::Null).unwrap();
+        assert_eq!(row.table_value(), "None found");
+    }
 }

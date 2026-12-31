@@ -225,3 +225,28 @@ pub(super) fn speed_limit_percent(text: &str) -> Result<SpeedLimitPercent, Strin
     let percent = text.parse::<u8>().unwrap_or(u8::MAX);
     SpeedLimitPercent::try_from(percent).map_err(|error| error.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn durations_and_speeds_are_read_with_their_units() {
+        for (text, minutes) in [("30m", 30), ("2h", 120), ("1h30m", 90), ("1h2h3m4m", 187)] {
+            let expected = PauseMinutes::try_from(Duration::from_mins(minutes)).unwrap();
+            assert_eq!(pause_duration(text).unwrap(), expected, "{text}");
+        }
+        for (text, bytes) in [
+            ("101", 101),
+            ("200K", 204_800),
+            ("200k", 204_800),
+            ("2M", 2_097_152),
+            ("2g", 2_147_483_648),
+        ] {
+            let expected = SpeedLimit::try_from(bytes).unwrap();
+            assert_eq!(speed_limit(text).unwrap(), expected, "{text}");
+        }
+        let half = SpeedLimitPercent::try_from(50).unwrap();
+        assert_eq!(speed_limit_percent("50").unwrap(), half);
+    }
+}

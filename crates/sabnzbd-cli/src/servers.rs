@@ -230,23 +230,42 @@ fn statistics_reply(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anyhow::Context as _;
+    use crate::{
+        Status,
+        test_run::{printed, run},
+    };
+    use serde_json::Value;
 
     #[tokio::test]
-    async fn server_statistics_table_spec_matches_serialized_model() -> anyhow::Result<()> {
-        let (_server, client) = crate::capture_client("50-status/08-server-stats.json").await?;
-        let stat = client
-            .servers()
-            .statistics()
-            .await?
-            .servers
-            .into_values()
-            .next()
-            .context("capture must contain a server statistic")?;
+    async fn statistics_print_as_a_table_and_as_csv() {
+        let reply = r#"{"total": 5000, "month": 400, "week": 30, "day": 2, "servers": {"news": {
+            "total": 4096, "month": 300, "week": 20, "day": 1,
+            "daily": {}, "articles_tried": {}, "articles_success": {}
+        }}}"#;
+        let table = printed(&["servers", "statistics"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++------+---------+-------+------+-----+
+| Name | Total   | Month | Week | Day |
++=====================================+
+| news | 4.0 KiB | 300 B | 20 B | 1 B |
++------+---------+-------+------+-----+
+"
+        );
+        let csv = printed(&["servers", "statistics"], "csv", reply).await;
+        assert_eq!(
+            csv,
+            "\
+name,total_bytes,month_bytes,week_bytes,day_bytes
+news,4096,300,20,1
+"
+        );
+        let json = printed(&["servers", "statistics"], "json", reply).await;
         crate::output::assert_model_coverage(
             "SERVER_STATISTICS",
             &SERVER_STATISTICS,
-            &stat,
+            &serde_json::from_str::<Value>(&json).unwrap()["servers"]["news"],
             &[
                 ("daily_bytes", "a map of bytes by day"),
                 ("articles_tried", "a map of article attempts by day"),
@@ -254,5 +273,26 @@ mod tests {
             ],
             &["name"],
         )
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failed_server_test_prints_the_reason_and_has_its_own_status() {
+        let reply = r#"{"value": {"result": false, "message": "481 refused"}}"#;
+        let tested = run(&["servers", "test", "--host", "news.test"], reply).await;
+        assert_eq!(tested.status, Status::CheckFailed);
+        assert_eq!(tested.stderr, "");
+        assert_eq!(
+            tested.stdout,
+            "\
++---------+-------------+
+| Setting | Value       |
++=======================+
+| passed  | false       |
+|---------+-------------|
+| message | 481 refused |
++---------+-------------+
+"
+        );
     }
 }

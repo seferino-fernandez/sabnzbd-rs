@@ -187,3 +187,37 @@ fn missing_error<T>(noun: &str, missing: &[T], id: impl Fn(&T) -> &str) -> Optio
         "{noun} IDs not found: {missing}"
     )))
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{Status, test_run::run};
+
+    #[tokio::test]
+    async fn a_deletion_names_the_ids_that_were_not_found_and_fails() {
+        for (args, reply, stdout, stderr) in [
+            (
+                ["queue", "delete", "a", "b", "--yes"],
+                r#"{"status": true, "nzo_ids": ["a"]}"#,
+                "Deleted queue jobs \"a\".\n",
+                "sabnzbd: queue job IDs not found: \"b\"\n",
+            ),
+            (
+                ["queue", "delete", "a", "b", "--yes"],
+                r#"{"status": true, "nzo_ids": []}"#,
+                "Deleted no queue jobs.\n",
+                "sabnzbd: queue job IDs not found: \"a\", \"b\"\n",
+            ),
+            (
+                ["queue", "delete-files", "a", "f", "--yes"],
+                r#"{"status": true, "nzf_ids": []}"#,
+                "Deleted no job files.\n",
+                "sabnzbd: job file IDs not found: \"f\"\n",
+            ),
+        ] {
+            let deleted = run(&args, reply).await;
+            assert_eq!(deleted.status, Status::Failure);
+            assert_eq!(deleted.stdout, stdout);
+            assert_eq!(deleted.stderr, stderr);
+        }
+    }
+}

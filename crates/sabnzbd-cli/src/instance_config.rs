@@ -616,10 +616,205 @@ fn named_config_value(section: &str, setting: &str, value: &Value) -> Result<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_run::{printed, run};
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn config_prints_a_row_per_setting_with_the_section_and_entry_name() {
+        let reply = r#"{"config": {
+            "misc": {"cleanup_list": ["exe", "com"], "history_limit": 25},
+            "logging": {}, "ncenter": {}, "acenter": {}, "ntfosd": {}, "prowl": {}, "pushover": {},
+            "pushbullet": {}, "apprise": {}, "nscript": {"nscript_enable": 1},
+            "servers": [], "sorters": [], "rss": [],
+            "categories": [{
+                "name": "*", "order": 0, "pp": "3", "script": "None", "dir": "",
+                "newzbin": "Anime*, TV", "priority": 0
+            }]
+        }}"#;
+        let table = printed(&["instance-config", "get"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++------------+---------+-----------------------+-----------+
+| section    | name    | setting               | value     |
++==========================================================+
+| categories | Default | folder                |           |
+|------------+---------+-----------------------+-----------|
+| categories | Default | indexer_categories    | Anime*,TV |
+|------------+---------+-----------------------+-----------|
+| categories | Default | order                 | 0         |
+|------------+---------+-----------------------+-----------|
+| categories | Default | post_processing_level | delete    |
+|------------+---------+-----------------------+-----------|
+| categories | Default | priority              | normal    |
+|------------+---------+-----------------------+-----------|
+| categories | Default | script                | None      |
+|------------+---------+-----------------------+-----------|
+| misc       |         | cleanup_list          | exe,com   |
+|------------+---------+-----------------------+-----------|
+| misc       |         | history_limit         | 25        |
+|------------+---------+-----------------------+-----------|
+| nscript    |         | nscript_enable        | true      |
++------------+---------+-----------------------+-----------+
+"
+        );
+        let csv = printed(&["instance-config", "get"], "csv", reply).await;
+        assert_eq!(
+            csv,
+            "\
+section,name,setting,value
+categories,*,folder,
+categories,*,indexer_categories,\"Anime*,TV\"
+categories,*,order,0
+categories,*,post_processing_level,delete
+categories,*,priority,normal
+categories,*,script,None
+misc,,cleanup_list,\"exe,com\"
+misc,,history_limit,25
+nscript,,nscript_enable,true
+"
+        );
+        output::assert_table_spec_layout("CONFIG_ENTRIES", &CONFIG_ENTRIES).unwrap();
+    }
+
+    #[tokio::test]
+    async fn json_config_has_the_entries_as_a_list() {
+        let reply = r#"{"config": {"sorters": [{
+            "name": "shows", "order": 0, "min_size": "50M", "multipart_label": "",
+            "sort_string": "", "sort_cats": [], "sort_type": [], "is_active": 1
+        }]}}"#;
+        let args = ["instance-config", "get", "sorters"];
+        let json: Value = serde_json::from_str(&printed(&args, "json", reply).await).unwrap();
+        assert_eq!(json["sorters"][0]["min_size_bytes"], 52_428_800);
+        let table = printed(&args, "table", reply).await;
+        assert!(table.contains("| sorters | shows | order "), "{table}");
+    }
 
     #[test]
-    fn config_entries_table_spec_is_well_formed() -> anyhow::Result<()> {
-        output::assert_table_spec_layout("CONFIG_ENTRIES", &CONFIG_ENTRIES)
+    fn rss_filters_are_numbered_in_their_order() {
+        let mut rows = Vec::new();
+        let feed = json!({"name": "feed", "filters": [{"text": "a"}, {"text": "b"}]});
+        append_named_config_rows(&mut rows, "rss", feed).unwrap();
+        let listed: Vec<_> = rows
+            .iter()
+            .map(|row| (row.name.as_deref(), row.setting.as_str(), &row.value))
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                (Some("feed"), "filters.1.text", &json!("a")),
+                (Some("feed"), "filters.2.text", &json!("b")),
+            ]
+        );
+    }
+
+    #[test]
+    fn tables_show_the_values_of_named_entries_with_units() {
+        for (section, setting, value, text) in [
+            ("servers", "timeout_seconds", json!(60), "1m"),
+            ("servers", "retention_seconds", json!(null), ""),
+            (
+                "servers",
+                "quota_bytes",
+                json!(107_374_182_400_u64),
+                "100.0 GiB",
+            ),
+            ("servers", "quota_counted_from_bytes", json!(0), "0 B"),
+            ("servers", "port", json!(563), "563"),
+            ("sorters", "min_size_bytes", json!(52_428_800), "50.0 MiB"),
+            ("sorters", "categories", json!(["*", "tv"]), "Default,tv"),
+            ("rss", "category", json!("*"), "Default"),
+            ("rss", "filters.1.category", json!("*"), "Default"),
+            ("rss", "filters.1.category", json!(null), ""),
+            ("rss", "urls", json!(["a", "b"]), "a,b"),
+        ] {
+            let shown = named_config_value(section, setting, &value).unwrap();
+            assert_eq!(shown, text, "{section} {setting}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_saved_entry_prints_its_stored_settings() {
+        let reply = r#"{"config": {"categories": [{
+            "name": "*", "order": 0, "pp": "2", "script": "ok.sh", "dir": "Anime",
+            "newzbin": "Anime*, TV", "priority": 1
+        }]}}"#;
+        let args = ["instance-config", "save-category", "*", "--yes"];
+        let table = printed(&args, "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++-----------------------+-----------+
+| setting               | value     |
++===================================+
+| folder                | Anime     |
+|-----------------------+-----------|
+| indexer_categories    | Anime*,TV |
+|-----------------------+-----------|
+| name                  | Default   |
+|-----------------------+-----------|
+| order                 | 0         |
+|-----------------------+-----------|
+| post_processing_level | unpack    |
+|-----------------------+-----------|
+| priority              | high      |
+|-----------------------+-----------|
+| script                | ok.sh     |
++-----------------------+-----------+
+"
+        );
+        let json = printed(&args, "json", reply).await;
+        let stored: Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(stored["name"], "*");
+        assert_eq!(stored["indexer_categories"], json!(["Anime*", "TV"]));
+    }
+
+    #[tokio::test]
+    async fn set_warns_when_a_different_value_was_stored() {
+        let reply = r#"{"config": {"misc": {"history_limit": 0}}}"#;
+        for (value, warning) in [
+            (
+                "-5",
+                "sabnzbd: warning: SABnzbd did not store history_limit as given. \
+                 It adjusts or refuses some values without an error.\n",
+            ),
+            ("0", ""),
+        ] {
+            let args = [
+                "instance-config",
+                "set",
+                "misc",
+                "history_limit",
+                value,
+                "--yes",
+            ];
+            let set = run(&args, reply).await;
+            assert_eq!(set.status, Status::Success);
+            assert_eq!(set.stdout, "Stored value: 0\n");
+            assert_eq!(set.stderr, warning, "{value}");
+        }
+    }
+
+    #[tokio::test]
+    async fn certificates_that_were_not_regenerated_have_their_own_status() {
+        let args = ["instance-config", "regenerate", "certificates", "--yes"];
+        let kept = run(&args, r#"{"value": false}"#).await;
+        assert_eq!(kept.status, Status::CheckFailed);
+        assert_eq!(
+            kept.stdout,
+            "SABnzbd did not regenerate the HTTPS certificates.\n"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_backup_reports_where_it_was_saved() {
+        let reply = r#"{"value": {"result": true, "message": "/backup.zip"}}"#;
+        let args = ["instance-config", "create-backup"];
+        let json = printed(&args, "json", reply).await;
+        assert_eq!(
+            serde_json::from_str::<Value>(&json).unwrap(),
+            json!({"passed": true, "message": "/backup.zip"})
+        );
     }
 
     #[test]

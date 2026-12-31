@@ -153,6 +153,7 @@ mod tests {
 
     #[test]
     fn table_units_handle_hour_and_binary_size_boundaries() {
+        assert_eq!(duration(Duration::from_secs(59)), "59s");
         assert_eq!(duration(Duration::from_mins(83)), "1h 23m");
         assert_eq!(age(SignedDuration::from_mins(83)), "1h 23m");
         assert_eq!(age(SignedDuration::from_mins(-83)), "-1h 23m");

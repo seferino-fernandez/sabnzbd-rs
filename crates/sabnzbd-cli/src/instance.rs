@@ -389,7 +389,7 @@ fn status_value(name: &str, value: Value, zone: &LocalZone) -> Result<Value, Cli
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anyhow::Context as _;
+    use crate::test_run::{STATUS, printed};
 
     #[test]
     fn performance_timeout_floor_applies_only_to_test_performance() {
@@ -406,37 +406,98 @@ mod tests {
         );
     }
 
-    #[test]
-    fn status_table_formats_quantities_below_zero() {
-        let zone = LocalZone::from(jiff::tz::TimeZone::UTC);
-        for (name, value, expected) in [
-            ("quota_left_bytes", -112_640, "-110.0 KiB"),
-            ("quota_left_bytes", 112_640, "110.0 KiB"),
-            ("uptime_seconds", -86_400, "-24h 0m"),
+    #[tokio::test]
+    async fn the_status_table_shows_sizes_times_and_lists_as_text() {
+        let table = printed(&["instance", "status"], "table", STATUS).await;
+        let cells: Vec<Vec<&str>> = table
+            .lines()
+            .map(|line| line.split('|').map(str::trim).collect())
+            .collect();
+        for (setting, value) in [
+            ("version", "5.1.3"),
+            ("quota_left_bytes", "-110.0 KiB"),
+            ("temporary_folder_speed_bytes_per_second", "457.5 MiB/s"),
+            ("uptime_seconds", "6m"),
+            ("processor_score", "698583"),
+            ("speed_limit_bytes_per_second", ""),
+            // The rows below a list's first line leave the setting empty.
+            ("", r#""Old job""#),
+            ("", r#""logged_at": "2026-11-22 15:02:26 -07:00","#),
         ] {
-            let formatted = status_value(name, value.into(), &zone).ok();
-            assert_eq!(formatted, Some(expected.into()), "{name} {value}");
+            assert!(
+                cells.contains(&vec!["", setting, value, ""]),
+                "{setting} {value}: {table}"
+            );
         }
     }
 
     #[tokio::test]
-    async fn warnings_table_spec_matches_serialized_model() -> anyhow::Result<()> {
-        let (_server, client) = crate::capture_client("50-status/09-warnings.json").await?;
-        let warning = client
-            .instance()
-            .warnings()
-            .await?
-            .warnings
-            .into_iter()
-            .next()
-            .context("capture must contain a warning")?;
-        output::assert_model_coverage("WARNINGS", &WARNINGS, &warning, &[], &[])
+    async fn warnings_print_as_a_table_and_as_csv() {
+        let reply = r#"{"warnings": [
+            {"type": "ERROR", "text": "Disk full, paused", "time": 1795384946, "origin": "a.py1"}
+        ]}"#;
+        let table = printed(&["instance", "warnings"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++----------------------------+-------+-------------------+--------+
+| Logged at                  | Level | Text              | Origin |
++=================================================================+
+| 2026-11-22 15:02:26 -07:00 | error | Disk full, paused | a.py1  |
++----------------------------+-------+-------------------+--------+
+"
+        );
+        let csv = printed(&["instance", "warnings"], "csv", reply).await;
+        assert_eq!(
+            csv,
+            "\
+level,text,logged_at,origin
+error,\"Disk full, paused\",2026-11-22T22:02:26Z,a.py1
+"
+        );
+        let json = printed(&["instance", "warnings"], "json", reply).await;
+        let warnings: Value = serde_json::from_str(&json).unwrap();
+        output::assert_model_coverage("WARNINGS", &WARNINGS, &warnings["warnings"][0], &[], &[])
+            .unwrap();
     }
 
-    #[test]
-    fn name_list_table_specs_are_well_formed() -> anyhow::Result<()> {
-        output::assert_table_spec_layout("CATEGORIES", &CATEGORIES)?;
-        output::assert_table_spec_layout("SCRIPTS", &SCRIPTS)?;
-        Ok(())
+    #[tokio::test]
+    async fn only_the_category_table_names_the_default_category() {
+        let reply = r#"{"categories": ["*", "tv"]}"#;
+        let table = printed(&["instance", "categories"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++---------+
+| Name    |
++=========+
+| Default |
+|---------|
+| tv      |
++---------+
+"
+        );
+        let csv = printed(&["instance", "categories"], "csv", reply).await;
+        assert_eq!(csv, "name\n*\ntv\n");
+        output::assert_table_spec_layout("CATEGORIES", &CATEGORIES).unwrap();
+    }
+
+    #[tokio::test]
+    async fn scripts_print_one_name_per_row() {
+        let reply = r#"{"scripts": ["None", "ok.sh"]}"#;
+        let table = printed(&["instance", "scripts"], "table", reply).await;
+        assert_eq!(
+            table,
+            "\
++-------+
+| Name  |
++=======+
+| ok.sh |
++-------+
+"
+        );
+        let csv = printed(&["instance", "scripts"], "csv", reply).await;
+        assert_eq!(csv, "name\nok.sh\n");
+        output::assert_table_spec_layout("SCRIPTS", &SCRIPTS).unwrap();
     }
 }

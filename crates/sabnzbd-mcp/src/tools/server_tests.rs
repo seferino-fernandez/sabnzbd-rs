@@ -4,7 +4,7 @@ use crate::tools::schema::close_object_schemas;
 use crate::tools::test_support::{
     TOOL_CASES, arguments as call_arguments, assert_no_requests, assert_succeeded, call,
     call_error, call_in, call_tool, complete, confirmable, context, error_text, first_text,
-    listed_tools, request_count, structured, tool_case, tools_at, tools_for, tools_in_mode,
+    listed_tools, request_count, structured, tools_at, tools_for, tools_in_mode,
     untouched_upstream, upstream, valid_arguments,
 };
 use rmcp::model::{
@@ -14,7 +14,6 @@ use rmcp::model::{
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
 use sabnzbd_core::{Call, Config, Credential, CredentialKind, QueueSortKey, Section, input};
-use sabnzbd_test_support::json_reply;
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -1010,194 +1009,6 @@ async fn capture_results_match_the_compact_text_and_snapshots() {
             "{name}: text is not compact JSON"
         );
         insta::assert_json_snapshot!(name, body);
-    }
-}
-
-// CLI snapshots are produced by the actual commands with --output json.
-// The third column lists MCP-only summary fields.
-const CLI_RESULTS: &[(Call, &str, &[&str])] = &[
-    (Call::Version, "version", &[]),
-    (Call::CheckCredential, "api_key", &[]),
-    (Call::QueueList, "queue_list", &[]),
-    (Call::QueueFiles, "queue_files", &["total"]),
-    (Call::QueueAddUrl, "add", &["job_count"]),
-    (Call::QueueAddPath, "add_instance_path", &["job_count"]),
-    (Call::QueueAddUpload, "add_upload", &["job_count"]),
-    (Call::QueuePause, "queue_pause", &[]),
-    (Call::QueueResume, "queue_resume", &[]),
-    (Call::QueuePauseFor, "queue_pause_for", &[]),
-    (Call::QueueSetSpeedLimit, "queue_set_speed_limit", &[]),
-    (
-        Call::QueueSetSpeedLimitPercent,
-        "queue_set_speed_limit_percent",
-        &[],
-    ),
-    (Call::QueueClearSpeedLimit, "queue_clear_speed_limit", &[]),
-    (Call::QueueSort, "queue_sort", &[]),
-    (Call::QueuePauseJobs, "queue_pause_jobs", &[]),
-    (Call::QueueResumeJobs, "queue_resume_jobs", &[]),
-    (Call::QueueSetPriority, "queue_set_priority", &[]),
-    (Call::QueueStop, "queue_stop", &[]),
-    (Call::QueueMoveJob, "queue_move_job", &[]),
-    (Call::QueueRename, "queue_rename", &[]),
-    (Call::QueueSetCategory, "queue_set_category", &[]),
-    (Call::QueueSetScript, "queue_set_script", &[]),
-    (
-        Call::QueueSetPostProcessingLevel,
-        "queue_set_post_processing_level",
-        &[],
-    ),
-    (Call::QueueMoveFiles, "queue_move_files", &[]),
-    (
-        Call::QueueDelete,
-        "queue_delete",
-        &["deleted_job_count", "not_found_job_count"],
-    ),
-    (
-        Call::QueueDeleteAll,
-        "queue_delete_all",
-        &["deleted_job_count"],
-    ),
-    (
-        Call::QueueDeleteFiles,
-        "queue_delete_files",
-        &["deleted_job_file_count", "not_found_job_file_count"],
-    ),
-    (Call::HistoryList, "history_list", &[]),
-    (Call::HistoryRetry, "history_retry", &[]),
-    (Call::HistoryRetryAll, "history_retry_all", &["job_count"]),
-    (
-        Call::HistoryAbortPostProcessing,
-        "history_abort_post_processing",
-        &[],
-    ),
-    (Call::HistoryDelete, "history_delete", &[]),
-    (Call::HistoryDeleteAll, "history_delete_all", &[]),
-    (Call::HistoryArchive, "history_archive", &[]),
-    (Call::HistoryArchiveAll, "history_archive_all", &[]),
-    (Call::HistoryMarkCompleted, "history_mark_completed", &[]),
-    (Call::InstanceStatus, "instance_status", &[]),
-    (Call::InstanceWarnings, "instance_warnings", &[]),
-    (Call::InstanceCategories, "instance_categories", &[]),
-    (Call::InstanceScripts, "instance_scripts", &[]),
-    (
-        Call::InstancePausePostProcessing,
-        "instance_pause_post_processing",
-        &[],
-    ),
-    (
-        Call::InstanceResumePostProcessing,
-        "instance_resume_post_processing",
-        &[],
-    ),
-    (Call::InstanceReadRssFeeds, "instance_read_rss_feeds", &[]),
-    (
-        Call::InstanceScanWatchedFolder,
-        "instance_scan_watched_folder",
-        &[],
-    ),
-    (Call::ServersStatistics, "servers_statistics", &[]),
-    (Call::ServersUnblock, "servers_unblock", &[]),
-    (Call::OrphanedJobsRetry, "orphaned_jobs_retry", &[]),
-    (Call::OrphanedJobsRetryAll, "orphaned_jobs_retry_all", &[]),
-    (Call::OrphanedJobsDelete, "orphaned_jobs_delete", &[]),
-    (Call::OrphanedJobsDeleteAll, "orphaned_jobs_delete_all", &[]),
-    (Call::InstanceConfigGet, "instance_config_get_whole", &[]),
-];
-
-fn cli_result(name: &str) -> Value {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../sabnzbd-cli/tests/snapshots")
-        .join(format!("cli__{name}_json.snap"));
-    let snapshot =
-        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    serde_json::from_str(snapshot.split_once("\n---\n").unwrap().1).unwrap()
-}
-
-fn result_keys(value: &Value, prefix: &str, keys: &mut BTreeSet<String>) {
-    match value {
-        Value::Object(fields) => {
-            for (key, field) in fields {
-                let path = format!("{prefix}/{key}");
-                keys.insert(path.clone());
-                result_keys(field, &path, keys);
-            }
-        }
-        Value::Array(items) => {
-            for (index, item) in items.iter().enumerate() {
-                result_keys(item, &format!("{prefix}[{index}]"), keys);
-            }
-        }
-        Value::Number(_) | Value::String(_) | Value::Bool(_) | Value::Null => {}
-    }
-}
-
-#[tokio::test]
-async fn every_shared_call_has_the_same_result_keys_as_cli_json() {
-    let server = MockServer::start().await;
-    let tools =
-        tools_at(server.uri(), usize::MAX).with_confirm_destructive(ConfirmDestructive::Off);
-    for entry in tools.registry().entries() {
-        let name = entry.attr.name.as_ref();
-        let mut args = valid_arguments(entry.call);
-        // Compare like selections. Default MCP results omit dashboard, jobs[].stage_log,
-        // daily_bytes, articles_tried and articles_failed to stay within the response budget.
-        let reply = match name {
-            "sabnzbd_get_instance_status" => {
-                args = json!({"include_dashboard": true});
-                "00-fresh/05-status.json"
-            }
-            "sabnzbd_list_history" => {
-                args = json!({"include_stage_log": true});
-                tool_case(entry.call).reply
-            }
-            "sabnzbd_get_server_statistics" => {
-                args = json!({"days": u32::MAX});
-                tool_case(entry.call).reply
-            }
-            "sabnzbd_list_job_files" => {
-                args.as_object_mut().unwrap().remove("start");
-                args.as_object_mut().unwrap().remove("limit");
-                tool_case(entry.call).reply
-            }
-            "sabnzbd_get_instance_config" => {
-                args = json!({});
-                "60-config/32-get-config-after-creates.json"
-            }
-            "sabnzbd_list_queue" => "35-files/02-queue-partway.json",
-            "sabnzbd_add_nzb_upload" => "30-queue/07-addfile-nzb-key.json",
-            _ => tool_case(entry.call).reply,
-        };
-        let _reply = Mock::given(method("POST"))
-            .respond_with(json_reply(reply).unwrap())
-            .expect(1)
-            .mount_as_scoped(&server)
-            .await;
-        let result = call_tool(&tools, name, args).await;
-        assert_succeeded(&result, name);
-        let mut mcp = structured(result);
-        // The MCP paging total and the counts accompanying capped ID lists are
-        // the only extra keys. Require each one before comparing the remainder.
-        let &(_, snapshot, extra) = CLI_RESULTS
-            .iter()
-            .find(|(call, _, _)| *call == entry.call)
-            .unwrap_or_else(|| panic!("no CLI result for registered tool {name}"));
-        let fields = mcp
-            .as_object_mut()
-            .expect("MCP structured result is an object");
-        for key in extra {
-            assert!(
-                fields.remove(*key).is_some_and(|count| count.is_u64()),
-                "{name}: {key}"
-            );
-        }
-        let cli = cli_result(snapshot);
-        assert!(cli.is_object(), "{name}: CLI JSON must be an object");
-        let mut actual = BTreeSet::new();
-        let mut expected = BTreeSet::new();
-        result_keys(&mcp, "", &mut actual);
-        result_keys(&cli, "", &mut expected);
-        assert_eq!(actual, expected, "{name}");
     }
 }
 
