@@ -105,9 +105,14 @@ pub(crate) fn duration(value: Duration) -> String {
     }
 }
 
-/// Formats an age, which is negative for a date in the future.
+/// Formats an age, which is negative for a date in the future. An age of a day or more is whole
+/// days, because `SABnzbd` rounds it.
 pub(crate) fn age(value: SignedDuration) -> String {
     let sign = if value.is_negative() { "-" } else { "" };
+    let days = value.unsigned_abs().as_secs() / 86_400;
+    if days > 0 {
+        return format!("{sign}{days}d");
+    }
     format!("{sign}{}", duration(value.unsigned_abs()))
 }
 
@@ -157,6 +162,8 @@ mod tests {
         assert_eq!(duration(Duration::from_mins(83)), "1h 23m");
         assert_eq!(age(SignedDuration::from_mins(83)), "1h 23m");
         assert_eq!(age(SignedDuration::from_mins(-83)), "-1h 23m");
+        assert_eq!(age(SignedDuration::from_hours(-24)), "-1d");
+        assert_eq!(age(SignedDuration::from_hours(24 * 400)), "400d");
         assert_eq!(size(1023), "1023 B");
         assert_eq!(size(1536), "1.5 KiB");
         assert_eq!(size(u64::MAX), "16.0 EiB");

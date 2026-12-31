@@ -82,8 +82,8 @@ pub(crate) enum Command {
         #[command(subcommand)]
         command: ServersCommand,
     },
-    /// Test an indexer.
-    #[command(after_help = "Examples:\n  sabnzbd indexers test --url https://api.example.com")]
+    /// Search or test the indexers set up on the instance.
+    #[command(after_help = "Examples:\n  sabnzbd indexers search \"big buck bunny\"")]
     Indexers {
         #[command(subcommand)]
         command: IndexersCommand,
@@ -459,7 +459,7 @@ impl Command {
                 InstancePlan::Servers(command),
             ),
             Self::Indexers { command } => CommandPlan::instance(
-                OutputSupport::Object,
+                OutputSupport::from_rows(command.returns_rows()),
                 None,
                 None,
                 Some(IndexersCommand::min_request_timeout()),
@@ -632,7 +632,7 @@ impl PreparedCall {
             Self::History(history) => history.run(client, zone, format).await,
             Self::Instance(instance) => instance.run(client, zone, format).await,
             Self::Servers(servers) => servers.run(client, format).await,
-            Self::Indexers(indexers) => indexers.run(client).await,
+            Self::Indexers(indexers) => indexers.run(client, format).await,
             Self::OrphanedJobs(jobs) => jobs.run(client).await,
             Self::InstanceConfig(config) => config.run(client, format).await,
         }

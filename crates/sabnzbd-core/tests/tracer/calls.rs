@@ -7,10 +7,10 @@ use crate::support::KEY;
 use sabnzbd_core::input::{self, ConfigEntryName, NonBlank, NonEmpty};
 use sabnzbd_core::{
     AddOptions, Call, CategoryChanges, Credential, DeleteOptions, Error, FileMove,
-    HistoryBulkFilter, HistoryQuery, IndexerChanges, IndexerTest, InstanceConfigQuery, JobFileId,
-    JobId, MiscSettings, NotFoundKind, NzbUpload, QueueDeleteAll, QueueQuery, QueueSortKey,
-    RetryOptions, RssFeedChanges, SabnzbdClient, Section, ServerChanges, ServerTest, SortDirection,
-    SorterChanges, StatusOptions, WritableSetting,
+    HistoryBulkFilter, HistoryQuery, IndexerChanges, IndexerSearchQuery, IndexerTest,
+    InstanceConfigQuery, JobFileId, JobId, MiscSettings, NotFoundKind, NzbUpload, QueueDeleteAll,
+    QueueQuery, QueueSortKey, RetryOptions, RssFeedChanges, SabnzbdClient, Section, ServerChanges,
+    ServerTest, SortDirection, SorterChanges, StatusOptions, WritableSetting,
 };
 use std::{future::Future, num::NonZeroU32, pin::Pin, time::Duration};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate, matchers::method};
@@ -624,6 +624,24 @@ pub(super) const ROWS: &[Row] = &[
         "",
         ACCEPTED,
         servers.disconnect()
+    ),
+    row!(
+        IndexersSearch,
+        "nzbsearch",
+        "&search=my+show&cat=5000%2C5040",
+        r#"{"nzbsearch":{"query":"my show","results":[],"total":0,"total_available":0}}"#,
+        indexers.search(
+            &IndexerSearchQuery::new()
+                .text(NonBlank::new("my show")?)
+                .categories(NonEmpty::new([5000, 5040])?)
+        )
+    ),
+    row!(
+        IndexersCategories,
+        "nzbsearch",
+        "&name=caps",
+        r#"{"nzbsearch":{"categories":[],"indexers":[]}}"#,
+        indexers.categories()
     ),
     row!(
         IndexersTest,

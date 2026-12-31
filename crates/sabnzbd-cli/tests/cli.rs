@@ -566,6 +566,22 @@ async fn servers_reject_invalid_arguments_without_requests() {
 }
 
 #[tokio::test]
+async fn an_indexer_search_needs_text_or_a_category() {
+    let server = MockServer::start().await;
+    for (args, message) in [
+        (&["search"][..], "<TEXT>"),
+        (&["search", " "], "expected nonblank text"),
+        (&["search", "--category", "TV"], "invalid value"),
+        (&["test"], "--url"),
+    ] {
+        let mut command = vec!["indexers"];
+        command.extend(args);
+        assert_usage_error(&server, &command, message).await;
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn orphaned_jobs_require_a_target_and_confirm_deletions() {
     let server = MockServer::start().await;
     let usage =
@@ -2214,6 +2230,8 @@ async fn indexer_commands_refused_by_an_older_instance_name_the_version_they_nee
             "not implemented",
             "del_config",
         ),
+        ("indexers search show", "not implemented", "nzbsearch"),
+        ("indexers categories", "not implemented", "nzbsearch/caps"),
         (
             "indexers test --url indexer.test",
             "not implemented",

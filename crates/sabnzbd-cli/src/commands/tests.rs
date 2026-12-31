@@ -40,6 +40,7 @@ fn commands() -> Vec<(String, clap::Command, super::Command)> {
             }
             let method = args[1..].join("-");
             let example: &[&str] = match leaf.get_name() {
+                "search" => &["show"],
                 "test" if group.get_name() == "indexers" => &["--url", "indexer.example.com"],
                 "test" => &["--host", "news.example.com"],
                 "unblock" => &["server"],
@@ -301,6 +302,8 @@ fn output_support_phase_2_validation_matches_declared_capability() {
         rows_methods,
         vec![
             "history-list",
+            "indexers-categories",
+            "indexers-search",
             "instance-categories",
             "instance-config-get",
             "instance-scripts",

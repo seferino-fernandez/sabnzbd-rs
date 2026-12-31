@@ -266,6 +266,10 @@ define_calls! {
     /// Disconnects the instance from its servers.
     ServersDisconnect => "disconnect", Write, ApiKey;
 
+    /// Searches the enabled indexers.
+    IndexersSearch => "nzbsearch", Read, ApiKey;
+    /// Lists the categories a search can be limited to.
+    IndexersCategories => "nzbsearch" / "caps", Read, ApiKey;
     /// Tests an indexer.
     IndexersTest => "config" / "test_indexer", Read, ApiKey;
 
@@ -405,6 +409,8 @@ mod tests {
             Call::InstanceConfigGet,
             Call::ServersStatistics,
             Call::ServersTest,
+            Call::IndexersSearch,
+            Call::IndexersCategories,
             Call::IndexersTest,
         ];
         assert_eq!(calls.collect::<Vec<_>>(), expected);

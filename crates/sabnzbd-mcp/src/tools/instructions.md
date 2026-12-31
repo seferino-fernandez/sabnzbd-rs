@@ -1,4 +1,4 @@
-This server works with one SABnzbd instance, a Usenet downloader. Use it to list and add NZB downloads, to pause, resume, reorder, retry and delete them, and to read the queue, the history, the instance status, the warnings and the instance config.
+This server works with one SABnzbd instance, a Usenet downloader. Use it to find, list and add NZB downloads, to pause, resume, reorder, retry and delete them, and to read the queue, the history, the instance status, the warnings and the instance config.
 
 Words. A job is one download, from the moment it is added until it is deleted: a queue job while it waits or downloads, a history job afterwards. The instance is the SABnzbd this server talks to; a server is a Usenet server the instance downloads from. To archive a history job moves it out of the normal history listing; to delete removes it for good. There are four pauses: a queue pause, a timed pause that ends by itself, a job pause for one job, and a post-processing pause.
 

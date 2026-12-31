@@ -36,7 +36,7 @@
 //! | [`SabnzbdClient::history`] | Read, retry, archive or delete jobs that have left the queue. |
 //! | [`SabnzbdClient::instance`] | Inspect status, manage post-processing and control the running instance. |
 //! | [`SabnzbdClient::servers`] | Test Usenet servers, read transfer statistics or unblock a server. |
-//! | [`SabnzbdClient::indexers`] | Test an indexer. |
+//! | [`SabnzbdClient::indexers`] | Search the indexers the instance is set up with, or test one. |
 //! | [`SabnzbdClient::orphaned_jobs`] | Retry or delete folders in temporary storage that no job owns. |
 //! | [`SabnzbdClient::instance_config`] | Read or change the configuration stored by the instance. |
 //!
@@ -74,12 +74,13 @@
 //! # Secrets
 //!
 //! Replies are returned as `SABnzbd` sent them, including the keys, passwords and indexer URLs
-//! they hold. `SABnzbd` itself replaces the passwords it withholds with ten asterisks.
+//! they hold. `SABnzbd` itself replaces the passwords and indexer keys it withholds with ten
+//! asterisks.
 //!
 //! Client credentials and the password and key settings are backed by [`secrecy::SecretString`].
 //! A [`Secret`] is masked in debug output but serializes as the value itself. Other text can hold
-//! a password or key too, such as a job's source URL or the SOCKS5 proxy address. It is readable in
-//! debug output, so do not log whole replies.
+//! a password or key too, such as a job's source URL, the link of an indexer search result or the
+//! SOCKS5 proxy address. It is readable in debug output, so do not log whole replies.
 //!
 //! Core logs no reply data. It masks the client's key in errors and in the debug output of the
 //! client and its configuration.
@@ -234,7 +235,10 @@ mod orphaned_jobs;
 pub use orphaned_jobs::OrphanedJobsHandle;
 
 mod indexers;
-pub use indexers::{IndexerTest, IndexersHandle};
+pub use indexers::{
+    IndexerCategories, IndexerCategory, IndexerSearchQuery, IndexerSearchResult,
+    IndexerSearchResults, IndexerSubcategory, IndexerTest, IndexersHandle,
+};
 
 mod servers;
 pub use servers::{
