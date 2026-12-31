@@ -13,6 +13,3 @@ target/
 .env.local
 .env.development
 .env.production
-
-# cargo-mutants output
-mutants.out*/
