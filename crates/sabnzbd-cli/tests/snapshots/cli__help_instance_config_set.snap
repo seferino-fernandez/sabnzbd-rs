@@ -2,7 +2,7 @@
 source: crates/sabnzbd-cli/tests/cli.rs
 expression: stdout
 ---
-Replace a setting in a flat section. SABnzbd clamps out-of-range numbers, and only the returned value shows the clamp. Use --value-file for a secret setting.
+Replace a setting in a flat section. SABnzbd adjusts or refuses some values without an error. If the stored value differs from the one given, the command prints a warning and still succeeds. Use --value-file for a secret setting.
 
 Usage: sabnzbd instance-config set [OPTIONS] <SECTION> <SETTING> <VALUE|--value-file <FILE>> --yes
 

@@ -439,17 +439,6 @@ async fn instance_config_get_snapshots_whole_section_and_named_queries() {
 
 const CONFIG_WRITES: &[(&str, &[&str], CoreCall, &str)] = &[
     (
-        "set",
-        &["set", "misc", "history_limit", "-5", "--yes"],
-        core_call!(
-            c,
-            c.instance_config().set(
-                sabnzbd_core::WritableSetting::new(Section::Misc, "history_limit")?.change(-5)?
-            )
-        ),
-        "20-errors/67-set-config-out-of-range.json",
-    ),
-    (
         "set_list",
         &["set", "misc", "unwanted_extensions", "exe, com", "--yes"],
         core_call!(
@@ -522,6 +511,39 @@ async fn instance_config_writes_snapshot_each_variant() {
         .await
         .unwrap();
     }
+}
+
+#[tokio::test]
+async fn instance_config_set_warns_when_a_different_value_was_stored() {
+    let server = command_instance(
+        core_call!(
+            c,
+            c.instance_config().set(
+                sabnzbd_core::WritableSetting::new(Section::Misc, "history_limit")?.change(-5)?
+            )
+        ),
+        "20-errors/67-set-config-out-of-range.json",
+        2,
+    )
+    .await
+    .unwrap();
+    let args = "instance-config set misc history_limit -5 --yes --output";
+    for format in ["table", "json"] {
+        let output = instance(&server)
+            .args(args.split(' ').chain([format]))
+            .run()
+            .await
+            .success()
+            .stderr(not_stored_as_given("history_limit"));
+        let stdout = std::str::from_utf8(&output.get_output().stdout).unwrap();
+        insta::assert_snapshot!(format!("instance_config_set_{format}"), stdout);
+    }
+}
+
+fn not_stored_as_given(setting: &str) -> String {
+    format!(
+        "sabnzbd: warning: SABnzbd did not store {setting} as given. It adjusts or refuses some values without an error.\n"
+    )
 }
 
 #[tokio::test]
@@ -3247,7 +3269,7 @@ async fn instance_config_set_table_escapes_stored_value() {
         .run()
         .await
         .success()
-        .stderr("");
+        .stderr(not_stored_as_given("unwanted_extensions"));
     let stdout = std::str::from_utf8(&output.get_output().stdout).unwrap();
     assert!(stdout.chars().all(|c| c == '\n' || !c.is_control()));
     assert_eq!(stdout, "Stored value: e\\u{1b}x\\u{d}e\\u{7},com\n");

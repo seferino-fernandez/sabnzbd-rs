@@ -399,8 +399,8 @@ impl InstanceConfigHandle<'_> {
 
     /// Changes a flat setting, and returns the value now stored.
     ///
-    /// Sends `set_config`. The instance clamps an out-of-range number. The returned value is
-    /// the only indication of the clamp.
+    /// Sends `set_config`. The instance clamps an out-of-range number, and keeps the old value
+    /// when it refuses the new one. The returned value is the only indication of either.
     ///
     /// # Examples
     /// ```no_run
