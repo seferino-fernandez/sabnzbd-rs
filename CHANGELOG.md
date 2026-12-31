@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.2.1...v0.3.0) - 2026-12-31
+
+### Added
+
+- *(cli)* hint at the fix for a wrong base URL and a refused host name
+- *(cli)* warn when set stores a different value than the one given
+- *(core)* [**breaking**] read and set port as a number
+- *(core)* read and set the settings SABnzbd 5.2 added
+
+### Fixed
+
+- *(core)* show SABnzbd's reason when it refuses access
+- *(core)* open a new connection for every call
+- *(core)* save and read empty sorter lists on SABnzbd 5.2
+- *(core)* store a lone list entry with a space as given on SABnzbd 5.2
+
+### Other
+
+- say that SABnzbd 5.2 is supported
+- say which SABnzbd version each note applies to
+- remove the SABnzbd rig, live suite and capture set
+
 ## [0.2.1](https://github.com/seferino-fernandez/sabnzbd-rs/compare/v0.2.0...v0.2.1) - 2026-12-25
 
 ### Other
