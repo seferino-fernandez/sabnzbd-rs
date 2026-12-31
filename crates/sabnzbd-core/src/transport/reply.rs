@@ -20,7 +20,7 @@ impl DecodeError {
             }
             Self::InvalidOrMissing(field) => Error::invalid_or_missing(call, field, credential),
             Self::NotFound(what) => Error::NotFound { what },
-            Self::AccessDenied(reason) => Error::denied(credential, reason),
+            Self::AccessDenied(reason) => Error::denied(credential, reason, None),
         }
     }
 }
@@ -661,6 +661,7 @@ mod tests {
             denied,
             Error::AccessDenied {
                 reason: AccessDeniedReason::KeyIncorrect,
+                explanation: None,
                 kind: CredentialKind::ApiKey,
             }
         ));

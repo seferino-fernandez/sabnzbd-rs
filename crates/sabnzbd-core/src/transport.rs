@@ -13,6 +13,8 @@ use crate::redact::Redactor;
 use crate::{AccessDeniedReason, Call, Credential, CredentialKind, Error, JobId, TransportError};
 
 const REPLY_LIMIT: usize = 64 * 1024 * 1024;
+/// Longest refusal read. `SABnzbd` sends a few hundred bytes at most.
+const DENIAL_LIMIT: usize = 8 * 1024;
 
 /// Own the route, credential, reserved form fields, and reply decoding together
 /// so handles never reach into credentials, duplicate parameters, or mix form
@@ -394,17 +396,13 @@ impl Transport {
             return Ok(response);
         }
         if status == StatusCode::FORBIDDEN {
-            let limit = DENIAL_TEXTS
-                .iter()
-                .map(|(text, _)| text.len())
-                .max()
-                .unwrap_or_default();
-            let reason = match read_body(response, limit).await {
-                Ok(bytes) => denial_reason(&bytes),
-                Err(BodyError::TooLarge) => AccessDeniedReason::NotStated,
-                Err(BodyError::Read(error)) => return Err(self.transport_error(error)),
-            };
-            return Err(Error::denied(&self.credential, reason));
+            return Err(match read_body(response, DENIAL_LIMIT).await {
+                Ok(bytes) => denial(&String::from_utf8_lossy(&bytes), &self.credential),
+                Err(BodyError::TooLarge) => {
+                    Error::denied(&self.credential, AccessDeniedReason::Unrecognized, None)
+                }
+                Err(BodyError::Read(error)) => self.transport_error(error),
+            });
         }
         Err(Error::UnexpectedHttpStatus {
             status: status.as_u16(),
@@ -459,29 +457,41 @@ fn body_was_cut_short(response_error: &reqwest::Error) -> bool {
     )
 }
 
-const DENIAL_TEXTS: [(&[u8], AccessDeniedReason); 4] = [
-    (b"API Key Required", AccessDeniedReason::KeyRequired),
-    (b"API Key Incorrect", AccessDeniedReason::KeyIncorrect),
+const DENIAL_TEXTS: [(&str, AccessDeniedReason); 4] = [
+    ("API Key Required", AccessDeniedReason::KeyRequired),
+    ("API Key Incorrect", AccessDeniedReason::KeyIncorrect),
     (
-        b"External internet access denied - https://sabnzbd.org/access-denied",
+        "External internet access denied - https://sabnzbd.org/access-denied",
         AccessDeniedReason::ExternalAccessDenied,
     ),
     (
-        b"Access denied - Hostname verification failed: https://sabnzbd.org/hostname-check",
+        "Access denied - Hostname verification failed: https://sabnzbd.org/hostname-check",
         AccessDeniedReason::HostnameVerificationFailed,
     ),
 ];
 
-fn denial_reason(bytes: &[u8]) -> AccessDeniedReason {
-    DENIAL_TEXTS
+/// Classifies the body of a 403. From 5.2 on, `SABnzbd` can add ` - ` and an explanation to a
+/// fixed text.
+fn denial(body: &str, credential: &Credential) -> Error {
+    let unknown = if body.is_empty() {
+        AccessDeniedReason::NotStated
+    } else {
+        AccessDeniedReason::Unrecognized
+    };
+    let (reason, explanation) = DENIAL_TEXTS
         .into_iter()
-        .find_map(|(text, reason)| (bytes == text).then_some(reason))
-        .unwrap_or(AccessDeniedReason::NotStated)
+        .find_map(|(text, reason)| match body.strip_prefix(text)? {
+            "" => Some((reason, None)),
+            rest => Some((reason, Some(rest.strip_prefix(" - ")?))),
+        })
+        .unwrap_or((unknown, None));
+    Error::denied(credential, reason, explanation)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{BodyError, read_body};
+    use super::{BodyError, denial, read_body};
+    use crate::{AccessDeniedReason, Credential, Error};
     use tokio::{
         io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader},
         net::TcpListener,
@@ -508,6 +518,46 @@ mod tests {
             stream.get_mut().write_all(&reply).await.unwrap();
         });
         response.unwrap()
+    }
+
+    #[test]
+    fn a_refusal_keeps_its_reason_and_explanation() {
+        let external = "External internet access denied - https://sabnzbd.org/access-denied";
+        let explained = format!("{external} - X-Forwarded-For from 10.0.0.2, key held-key");
+        for (body, expected, text) in [
+            ("API Key Incorrect", AccessDeniedReason::KeyIncorrect, None),
+            (external, AccessDeniedReason::ExternalAccessDenied, None),
+            (
+                &explained,
+                AccessDeniedReason::ExternalAccessDenied,
+                Some("X-Forwarded-For from 10.0.0.2, key ********"),
+            ),
+            ("", AccessDeniedReason::NotStated, None),
+            (
+                "API Key Incorrect\n",
+                AccessDeniedReason::Unrecognized,
+                None,
+            ),
+            (
+                "<html>403 Forbidden</html>",
+                AccessDeniedReason::Unrecognized,
+                None,
+            ),
+        ] {
+            let Error::AccessDenied {
+                reason,
+                explanation,
+                ..
+            } = denial(body, &Credential::api_key("held-key"))
+            else {
+                panic!("expected a refusal for {body:?}");
+            };
+            assert_eq!(
+                (reason, explanation.as_deref()),
+                (expected, text),
+                "{body:?}"
+            );
+        }
     }
 
     #[tokio::test]
